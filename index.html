@@ -80,6 +80,8 @@ td{padding:8px 4px;border-bottom:1px solid var(--ln);vertical-align:top}
 td.n,th.n{text-align:right;white-space:nowrap}
 .res{background:var(--roxo2);color:#fff;border-radius:14px;padding:14px;margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .res small{display:block;font-size:12px;color:#cfc3ea}.res b{font:800 italic 22px Poppins,sans-serif;color:var(--verde);white-space:nowrap}
+.tempo{display:flex;align-items:center;gap:6px}.tempo input{width:64px;text-align:center;padding:11px 6px}.tempo span{color:var(--mut);font-size:14px}
+.mkrow{margin-bottom:4px}
 .mat{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--ln)}
 .mat:first-child{border-top:0}
 .nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
@@ -389,6 +391,13 @@ async function vEvolucao(aid,el){
     openDlg();
   };
 }
+function tempoInput(id,horas,v){const t=v||{};const f=(k,ph,val)=>`<input id="${id}_${k}" inputmode="numeric" pattern="[0-9]*" maxlength="${k==="h"?2:2}" placeholder="${ph}" value="${val??""}" aria-label="${ph}">`;
+  return `<div class="tempo">${horas?f("h","h",t.h)+"<span>h</span>":""}${f("m","min",t.m)}<span>min</span>${f("s","seg",t.s)}<span>s</span></div>`}
+function lerTempo(id){const g=k=>{const e=$(id+"_"+k);return e&&e.value.trim()!==""?parseInt(e.value,10):0};
+  const anyv=["h","m","s"].some(k=>$(id+"_"+k)&&$(id+"_"+k).value.trim()!=="");if(!anyv)return null;
+  const h=g("h"),m=g("m"),x=g("s");if([h,m,x].some(n=>isNaN(n)||n<0))throw new Error("Use só números no tempo.");
+  if(x>59)throw new Error("Os segundos vão até 59.");if(m>59&&$(id+"_h"))throw new Error("Os minutos vão até 59 (use o campo de horas).");
+  const t=h*3600+m*60+x;return t>0?t:null}
 const MARCAS=[["5 km",5],["10 km",10],["Meia maratona",21.0975],["Maratona",42.195]];
 const PCTS=[60,65,70,75,80,85,90,95,100,105,110];
 function bestOf(recs){const b={};(recs||[]).forEach(r=>{if(!b[r.prova]||r.tempo_seg<b[r.prova].tempo_seg)b[r.prova]=r});return Object.values(b).sort((a,c)=>a.distancia_km-c.distancia_km)}
@@ -406,8 +415,8 @@ function bindRitmos(recs){
     $("rTab").innerHTML=`<table><thead><tr><th>%</th><th class="n">Ritmo/km</th><th class="n">400 m</th><th class="n">1000 m</th><th class="n">km/h</th></tr></thead><tbody>${PCTS.map(pc=>{const sk=ritmoPct(r,pc);return `<tr${pc===100?' style="font-weight:700"':""}><td>${pc}%</td><td class="n">${fmtT(sk)}/km</td><td class="n">${fmtT(sk*0.4)}</td><td class="n">${fmtT(sk)}</td><td class="n">${String(Math.round(3600/sk*10)/10).replace(".",",")}</td></tr>`}).join("")}</tbody></table>`};
   $("rRef").onchange=draw;draw();
 }
-function marcasInputs(){return `<div class="g2">${MARCAS.map((m,i)=>`<div><label for="mk${i}">${m[0]}${m[1]>20?` (${String(m[1]).split(".")[0]} km)`:""}</label><input id="mk${i}" placeholder="${m[1]>20?"h:mm:ss":"mm:ss"}" inputmode="numeric"></div>`).join("")}</div>`}
-function lerMarcas(){const out=[];for(let i=0;i<MARCAS.length;i++){const v=$("mk"+i).value.trim();if(!v)continue;const s=segs(v);if(!s)throw new Error("Tempo inválido em "+MARCAS[i][0]+". Use mm:ss ou h:mm:ss.");out.push({prova:MARCAS[i][0],km:MARCAS[i][1],seg:s})}return out}
+function marcasInputs(){return `<div>${MARCAS.map((m,i)=>`<div class="mkrow"><label for="mk${i}_${m[1]>20?"h":"m"}">${m[0]}${m[1]>20?` (${String(m[1]).split(".")[0]} km)`:""}</label>${tempoInput("mk"+i,m[1]>20)}</div>`).join("")}</div>`}
+function lerMarcas(){const out=[];for(let i=0;i<MARCAS.length;i++){let s;try{s=lerTempo("mk"+i)}catch(e){throw new Error(MARCAS[i][0]+": "+e.message)}if(!s)continue;out.push({prova:MARCAS[i][0],km:MARCAS[i][1],seg:s})}return out}
 function openMarcas(aid,done){
   $("dlgBox").innerHTML=`<h2>Suas melhores marcas</h2><p class="muted">Preencha as provas que você já correu. Se não lembrar o tempo exato, coloque o mais próximo.</p>${marcasInputs()}
    <div class="btns"><button class="btn b1" id="mkOk">Salvar</button><button class="btn b3" id="mkNo">Agora não</button></div><div class="msg" id="msg"></div>`;
@@ -423,7 +432,7 @@ function openRec(aid,el){
   $("dlgBox").innerHTML=`<h2>Registrar prova</h2>
    <label for="pP">Prova</label><select id="pP">${PROVAS.map(p=>`<option>${p[0]}</option>`).join("")}</select>
    <div id="pOut" style="display:none"><div class="g2"><div><label for="pNm">Nome da prova</label><input id="pNm" placeholder="Ex.: 15 km"></div><div><label for="pKm">Distância (km)</label><input id="pKm" inputmode="decimal"></div></div></div>
-   <div class="g2"><div><label for="pT">Tempo</label><input id="pT" placeholder="h:mm:ss ou mm:ss" inputmode="numeric"></div><div><label for="pD">Data</label><input id="pD" type="date" value="${hoje()}"></div></div>
+   <div class="g2"><div><label for="pT_h">Tempo</label>${tempoInput("pT",true)}</div><div><label for="pD">Data</label><input id="pD" type="date" value="${hoje()}"></div></div>
    <label for="pL">Local / nome do evento (opcional)</label><input id="pL">
    <div class="btns"><button class="btn b1" id="pOk">Salvar</button><button class="btn b3" id="pNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
   $("pP").onchange=()=>$("pOut").style.display=$("pP").value==="Outra"?"block":"none";
@@ -431,8 +440,8 @@ function openRec(aid,el){
   $("pOk").onclick=async()=>{
     const p=PROVAS.find(x=>x[0]===$("pP").value);let nome=p[0],km=p[1];
     if(km==null){nome=$("pNm").value.trim()||"Prova";km=num($("pKm").value)}
-    const s=segs($("pT").value);
-    if(!km||km<=0)return msg("Coloque a distância.",1);if(!s)return msg("Coloque o tempo (ex.: 52:30).",1);
+    let s;try{s=lerTempo("pT")}catch(e){return msg(e.message,1)}
+    if(!km||km<=0)return msg("Coloque a distância.",1);if(!s)return msg("Coloque o tempo da prova.",1);
     const{error}=await sb.from("recordes").insert({aluno_id:aid,prova:nome.replace(/ \(.*\)/,""),distancia_km:km,tempo_seg:s,data:$("pD").value||hoje(),local:$("pL").value.trim()});
     if(error)return msg(error.message,1);closeDlg();vEvolucao(aid,el);
   };
@@ -452,16 +461,16 @@ async function vMateriais(coach){
      <div class="btns"><button class="btn b1" id="mOk">Adicionar</button></div><div class="msg" id="msg"></div>`:""}
   </section>
   <section class="card"><h2>Calculadora de ritmo</h2>
-   <div class="g2"><div><label for="cK">Distância (km)</label><input id="cK" inputmode="decimal" value="10"></div><div><label for="cT">Tempo</label><input id="cT" placeholder="h:mm:ss ou mm:ss" value="50:00"></div></div>
+   <div class="g2"><div><label for="cK">Distância (km)</label><input id="cK" inputmode="decimal" value="10"></div><div><label for="cT_h">Tempo</label>${tempoInput("cT",true,{h:"",m:50,s:"00"})}</div></div>
    <div class="res" id="cR"></div></section>
   <section class="card"><h2>Previsão de provas</h2><p class="muted" style="margin:0">A partir de uma prova recente (fórmula de Riegel)</p>
-   <div class="g2"><div><label for="vK">Distância feita (km)</label><input id="vK" inputmode="decimal" value="5"></div><div><label for="vT">Tempo</label><input id="vT" value="25:00"></div></div>
+   <div class="g2"><div><label for="vK">Distância feita (km)</label><input id="vK" inputmode="decimal" value="5"></div><div><label for="vT_h">Tempo</label>${tempoInput("vT",true,{h:"",m:25,s:"00"})}</div></div>
    <div id="vR"></div></section>`;
-  const calc=()=>{const k=num($("cK").value),s=segs($("cT").value);
+  const calc=()=>{let s=null;try{s=lerTempo("cT")}catch(e){}const k=num($("cK").value);
     $("cR").innerHTML=k&&s?`<div><small>Ritmo</small><b>${pace(s,k)}</b></div><div><small>Velocidade</small><b>${String(Math.round(k/(s/3600)*10)/10).replace(".",",")} km/h</b></div><div><small>Ritmo por 400 m</small><b>${fmtT(s/k*0.4)}</b></div><div><small>Tempo nos 21 km</small><b>${fmtT(s/k*21.0975)}</b></div>`:`<div><small>Preencha distância e tempo</small><b>—</b></div>`};
-  const prev=()=>{const k=num($("vK").value),s=segs($("vT").value);
+  const prev=()=>{let s=null;try{s=lerTempo("vT")}catch(e){}const k=num($("vK").value);
     $("vR").innerHTML=k&&s?`<table style="margin-top:10px"><thead><tr><th>Prova</th><th class="n">Tempo previsto</th><th class="n">Ritmo</th></tr></thead><tbody>${[[5,"5 km"],[10,"10 km"],[21.0975,"21 km"],[42.195,"42 km"]].map(([d,n])=>{const t=s*Math.pow(d/k,1.06);return `<tr><td>${n}</td><td class="n"><b>${fmtT(t)}</b></td><td class="n">${pace(t,d)}</td></tr>`}).join("")}</tbody></table><p class="muted">É uma estimativa. Depende do treino específico para cada distância.</p>`:""};
-  ["cK","cT"].forEach(i=>$(i).oninput=calc);["vK","vT"].forEach(i=>$(i).oninput=prev);calc();prev();
+  ["cK","cT_h","cT_m","cT_s"].forEach(i=>$(i).oninput=calc);["vK","vT_h","vT_m","vT_s"].forEach(i=>$(i).oninput=prev);calc();prev();
   if(coach){
     $("mOk").onclick=async()=>{const t=$("mT").value.trim(),u=$("mU").value.trim();
       if(!t)return msg("Coloque o título.",1);if(!/^https:\/\//.test(u))return msg("O link precisa começar com https://",1);
