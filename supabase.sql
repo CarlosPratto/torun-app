@@ -176,3 +176,6 @@ alter table public.treinos add column if not exists marca_ref text;
 alter table public.treinos add column if not exists fk_modo text;
 alter table public.treinos add column if not exists fk_a integer;
 alter table public.treinos add column if not exists fk_b integer;
+alter table public.treinos add column if not exists aquecimento text;
+alter table public.treinos add column if not exists aquec_min integer;
+alter table public.treinos add column if not exists forca jsonb not null default '[]'::jsonb;

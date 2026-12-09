@@ -36,6 +36,11 @@ main{padding:16px 0 24px}
 .treino .hd{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
 .treino h3{margin:8px 0 4px}
 .desc{white-space:pre-wrap;margin:6px 0 0}
+.blk{margin-top:10px;padding-top:8px;border-top:1px dashed var(--ln)}
+.fo{margin:6px 0 0;padding-left:18px}.fo li{margin:2px 0}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+.foRow{border:1px solid var(--ln);border-radius:12px;padding:4px 12px 10px;margin-top:10px}
+.lnk{background:none;border:0;color:var(--mut);font:500 13px Poppins,sans-serif;text-decoration:underline;padding:8px 0 0;cursor:pointer}
 .meta{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-top:6px}
 .log{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px dashed var(--ln);font-size:14px}
 label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
@@ -286,7 +291,9 @@ function treinoHtml(t,reg,coach){
   return `<div class="treino"><div class="hd"><span class="tipo">${esc(t.tipo)}</span>${status(t,reg)}</div>
    ${t.titulo?`<h3>${esc(t.titulo)}</h3>`:""}
    ${t.descricao?`<p class="desc">${esc(t.descricao)}</p>`:""}
-   ${metaTreino(t)}
+   ${t.aquecimento||t.aquec_min?`<div class="blk"><b>🔥 Aquecimento${t.aquec_min?" · "+t.aquec_min+" min":""}</b>${t.aquecimento?`<p class="desc">${esc(t.aquecimento)}</p>`:""}</div>`:""}
+   ${(t.aquecimento||t.aquec_min||(t.forca||[]).length)&&metaTreino(t)?`<div class="blk"><b>🏃 Principal</b>${metaTreino(t)}</div>`:metaTreino(t)}
+   ${(t.forca||[]).length?`<div class="blk"><b>💪 Força</b><ul class="fo">${t.forca.map(e=>`<li><b>${esc(e.ex)}</b>${e.se||e.re?` · ${e.se?e.se+" × ":""}${esc(e.re||"")}`:""}${e.ca?` · ${esc(e.ca)}`:""}</li>`).join("")}</ul></div>`:""}
    ${reg?`<div class="log"><b>${reg.feito?"Registro do atleta":"Não realizado"}</b><br>
      ${reg.feito?`${reg.distancia_km?kmf(+reg.distancia_km)+" · ":""}${reg.duracao_min?reg.duracao_min+" min · ":""}${reg.distancia_km&&reg.duracao_min?pace(reg.duracao_min*60,+reg.distancia_km)+" · ":""}PSE ${reg.pse??"—"}${reg.sensacao?" · "+esc(reg.sensacao):""}`:""}
      ${reg.comentario?`<br><i>"${esc(reg.comentario)}"</i>`:""}</div>`:""}
@@ -566,6 +573,12 @@ function openTreino(t){
   const mmss=(id,sec)=>`<div class="tempo"><input id="${id}_m" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${sec?Math.floor(sec/60)||"":""}"><span>min</span><input id="${id}_s" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${sec?sec%60||"":""}"><span>s</span></div>`;
   $("dlgBox").innerHTML=`<h2>${novo?"Novo treino":"Editar treino"}</h2>
    <div class="g2"><div><label for="tD">Data</label><input id="tD" type="date" value="${t.data}"></div><div><label for="tT">Tipo</label><select id="tT">${TIPOS.map(x=>`<option ${t.tipo===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+   <div class="seg" id="tAbas" style="margin:14px 0 4px"><button type="button" data-ab="aq" aria-pressed="false">Aquecimento</button><button type="button" data-ab="pr" aria-pressed="true">Principal</button><button type="button" data-ab="fo" aria-pressed="false">Força</button></div>
+   <div id="pAq" style="display:none">
+   <label>Tempo de aquecimento</label><div class="tempo"><input id="aqMin" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${t.aquec_min??""}"><span>min</span></div>
+   <label for="aqTx">Como fazer o aquecimento</label><textarea id="aqTx" rows="5" placeholder="Ex.: 10 min de trote leve&#10;Educativos: skipping, anfersen, dribling&#10;3 acelerações de 80 m">${esc(t.aquecimento||"")}</textarea>
+   </div>
+   <div id="pPr">
    <label for="tMet">Método da sessão</label><select id="tMet"><option value="">Escolha o método…</option>${METODOS.map(([g,it],gi)=>`<optgroup label="${g}">${it.map((m,mi)=>`<option value="${gi}-${mi}">${m[0]}</option>`).join("")}</optgroup>`).join("")}</select>
    <label for="tTi">Título</label><input id="tTi" value="${esc(t.titulo||"")}" placeholder="Ex.: Tiro curto · 10 × 400 m">
    <div id="bDist">
@@ -590,10 +603,26 @@ function openTreino(t){
    <p style="margin:10px 0 0" id="tVel"></p>
    </div>
    <p class="muted" id="tTot" style="margin:8px 0 0"></p>
-   <label for="tDe">Observações <span class="muted" style="font-weight:400">(opcional)</span></label><textarea id="tDe" rows="2" placeholder="Algum recado para o atleta">${esc(t.descricao||"")}</textarea>
    <div class="log" id="tRit"><b>Ritmo pela % da melhor marca</b><br><span class="muted">Carregando marcas do aluno…</span></div>
+   </div>
+   <div id="pFo" style="display:none">
+   <p class="muted" style="margin:10px 0 0">Fortalecimento, musculação ou treino de força.</p>
+   <div id="foList"></div>
+   <div class="btns" style="margin-top:8px"><button class="btn b2" type="button" id="foAdd">+ Exercício</button></div>
+   </div>
+   <label for="tDe">Observações <span class="muted" style="font-weight:400">(opcional)</span></label><textarea id="tDe" rows="2" placeholder="Algum recado para o atleta">${esc(t.descricao||"")}</textarea>
    <div class="btns"><button class="btn b1" id="tOk">Salvar</button><button class="btn b3" id="tNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
   $("tNo").onclick=closeDlg;
+  document.querySelectorAll("#tAbas button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tAbas button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    ["aq","pr","fo"].forEach(k=>$({aq:"pAq",pr:"pPr",fo:"pFo"}[k]).style.display=k===b.dataset.ab?"":"none")});
+  const foRow=(e={})=>{const d=document.createElement("div");d.className="foRow";
+    d.innerHTML=`<label>Exercício</label><input class="foEx" placeholder="Ex.: Agachamento" value="${esc(e.ex||"")}">
+      <div class="g3"><div><label>Séries</label><input class="foSe" inputmode="numeric" pattern="[0-9]*" placeholder="3" value="${e.se??""}"></div><div><label>Repetições</label><input class="foRe" placeholder="12" value="${esc(e.re??"")}"></div><div><label>Carga</label><input class="foCa" placeholder="Ex.: 20 kg" value="${esc(e.ca||"")}"></div></div>
+      <button type="button" class="lnk foDel">Remover exercício</button>`;
+    d.querySelector(".foDel").onclick=()=>d.remove();$("foList").appendChild(d)};
+  (Array.isArray(t.forca)&&t.forca.length?t.forca:[{}]).forEach(foRow);
+  $("foAdd").onclick=()=>foRow();
+  const lerForca=()=>[...document.querySelectorAll("#foList .foRow")].map(d=>({ex:d.querySelector(".foEx").value.trim(),se:d.querySelector(".foSe").value.replace(/\D/g,"")||null,re:d.querySelector(".foRe").value.trim()||null,ca:d.querySelector(".foCa").value.trim()||null})).filter(e=>e.ex);
   $("tMet").onchange=()=>{const v=$("tMet").value;if(!v)return;const[gi,mi]=v.split("-").map(Number);const m=METODOS[gi][1][mi];
     $("tT").value=m[1];$("tTi").value=m[0];
     if(m[1]==="Fartlek")$("fkM").value=/FC/.test(m[0])?"fc":/tempo/.test(m[0])?"tempo":"dist"};
@@ -662,13 +691,15 @@ function openTreino(t){
     }else row={aluno_id:t.aluno_id,data:$("tD").value,tipo:$("tT").value,titulo:$("tTi").value.trim(),descricao:$("tDe").value.trim(),
       distancia_km:c.totM!=null?c.totM/1000:null,duracao_min:c.totS!=null?Math.round(c.totS/60):null,
       series:c.se,repeticoes:c.re,dist_m:c.dm,dur_seg:c.iv,pausa_seg:c.pa,ritmo_seg:null,intensidade_pct:null,marca_ref:null,fk_modo:null,fk_a:null,fk_b:null};
+    const aqm=$("aqMin").value.replace(/\D/g,"");
+    Object.assign(row,{aquecimento:$("aqTx").value.trim()||null,aquec_min:aqm===""?null:+aqm,forca:lerForca()});
     if(!row.data)return msg("Escolha a data.",1);
     $("tOk").disabled=true;
     const salva=r=>novo?sb.from("treinos").insert(r):sb.from("treinos").update(r).eq("id",t.id);
     let{error}=await salva(row);
-    if(error&&/fk_modo|fk_a|fk_b/.test(error.message)){
-      const{fk_modo,fk_a,fk_b,...base}=row;({error}=await salva(base));
-      if(!error)alert("Treino salvo, mas os dados do fartlek ainda não ficam guardados: rode no Supabase o comando SQL que o Claude passou.")}
+    if(error&&/aquecimento|aquec_min|forca/.test(error.message)){
+      const{aquecimento,aquec_min,forca,...base}=row;({error}=await salva(base));
+      if(!error)alert("Treino salvo, mas aquecimento e força ainda não ficam guardados: rode no Supabase o comando SQL que o Claude passou.")}
     if(error){$("tOk").disabled=false;return msg(error.message,1)}
     closeDlg();reloadSem(alunoSel,$("cBody"),true);
   };
@@ -687,7 +718,7 @@ function openCopy(aid,treinos,el){
     const dest=segunda($("cpS").value||addD(semana,7)),alvo=$("cpA").value;
     const diff=Math.round((parseD(dest)-parseD(semana))/864e5);
     if(diff===0&&alvo===aid)return msg("Escolha outra semana ou outro aluno.",1);
-    const rows=treinos.map(t=>({aluno_id:alvo,data:addD(t.data,diff),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao,distancia_km:t.distancia_km,duracao_min:t.duracao_min,...(t.series!=null||t.repeticoes!=null||t.dist_m!=null||t.dur_seg!=null||t.fk_modo||t.ritmo_seg?{series:t.series,repeticoes:t.repeticoes,dist_m:t.dist_m,dur_seg:t.dur_seg,pausa_seg:t.pausa_seg,ritmo_seg:t.ritmo_seg,intensidade_pct:t.intensidade_pct,marca_ref:t.marca_ref,fk_modo:t.fk_modo,fk_a:t.fk_a,fk_b:t.fk_b}:{})}));
+    const rows=treinos.map(t=>({aluno_id:alvo,data:addD(t.data,diff),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao,distancia_km:t.distancia_km,duracao_min:t.duracao_min,...(t.series!=null||t.repeticoes!=null||t.dist_m!=null||t.dur_seg!=null||t.fk_modo||t.ritmo_seg?{series:t.series,repeticoes:t.repeticoes,dist_m:t.dist_m,dur_seg:t.dur_seg,pausa_seg:t.pausa_seg,ritmo_seg:t.ritmo_seg,intensidade_pct:t.intensidade_pct,marca_ref:t.marca_ref,fk_modo:t.fk_modo,fk_a:t.fk_a,fk_b:t.fk_b}:{}),...(t.aquecimento||t.aquec_min||(t.forca||[]).length?{aquecimento:t.aquecimento,aquec_min:t.aquec_min,forca:t.forca}:{})}));
     const{error}=await sb.from("treinos").insert(rows);if(error)return msg(error.message,1);
     closeDlg();alunoSel=alvo;semana=dest;renderCoach();
   };
