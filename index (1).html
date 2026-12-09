@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1250">
+<title>To Run RP10s – Área do Atleta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;1,700;1,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f0fb;--card:#fff;--tx:#1d1233;--mut:#5b4d78;--ln:#ddd3ef;--roxo:#4b2a85;--roxo2:#2a1250;--verde:#6fd10f;--verdeTx:#10240f;--red:#c62828;--amb:#b26a00}
+@media (prefers-color-scheme:dark){:root{--bg:#150b28;--card:#211038;--tx:#f4f0fb;--mut:#bcaedb;--ln:#3a2463;--red:#ff8a80;--amb:#ffb74d}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.top{background:linear-gradient(160deg,var(--roxo2),#120626);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 18px}
+.top .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font:800 italic 22px Poppins,sans-serif}.brand em{color:var(--verde);font-style:italic}
+.top small{display:block;color:#cfc3ea;font-size:13px}
+.top h1{font-size:clamp(26px,6vw,36px);margin-top:10px}
+.lnk{background:none;border:0;color:#cfc3ea;font:500 14px Poppins,sans-serif;cursor:pointer;padding:8px;min-height:44px}
+main{padding:16px 0 24px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{font-size:22px;margin-bottom:10px}
+.card h3{font-size:18px}
+.muted{color:var(--mut);font-size:14px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--ln);white-space:nowrap}
+.tag.ok{background:var(--verde);border-color:var(--verde);color:var(--verdeTx)}
+.tag.pend{border-color:var(--amb);color:var(--amb)}
+.tag.miss{border-color:var(--red);color:var(--red)}
+.tipo{display:inline-block;font:700 italic 13px Poppins,sans-serif;color:#fff;background:var(--roxo);padding:3px 10px;border-radius:8px}
+.treino{border:1px solid var(--ln);border-radius:14px;padding:14px;margin-top:10px;background:var(--bg)}
+.treino .hd{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.treino h3{margin:8px 0 4px}
+.desc{white-space:pre-wrap;margin:6px 0 0}
+.meta{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-top:6px}
+.log{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px dashed var(--ln);font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;font:16px Poppins,sans-serif;padding:11px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);min-height:46px}
+textarea{min-height:110px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border-radius:999px;font:700 15px Poppins,sans-serif;border:0;cursor:pointer;text-decoration:none}
+.b1{background:var(--verde);color:var(--verdeTx)}.b2{background:var(--roxo);color:#fff}.b3{background:transparent;color:var(--tx);border:1.5px solid var(--ln)}
+.bd{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.full{width:100%}
+.msg{font-size:14px;margin-top:10px;min-height:1.2em}.msg.err{color:var(--red)}
+.pse{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.pse button{min-height:40px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:600 14px Poppins,sans-serif;cursor:pointer;padding:0}
+.pse button[aria-pressed=true]{background:var(--roxo);border-color:var(--roxo);color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:42px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--ln);background:transparent;color:var(--tx);font:500 14px Poppins,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:var(--verdeTx);font-weight:700}
+.wk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.wk button{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font-size:20px;cursor:pointer}
+.wk strong{font-size:15px;text-align:center}
+.day{padding:12px 0;border-top:1px solid var(--ln)}
+.day:first-child{border-top:0}
+.day .dh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.day .dh b{font-style:italic}
+.day.hoje .dh b{color:var(--roxo)}
+@media (prefers-color-scheme:dark){.day.hoje .dh b{color:var(--verde)}}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{background:var(--roxo);color:#fff;border-radius:14px;padding:12px}
+.kpi:nth-child(2){background:var(--verde);color:var(--verdeTx)}
+.kpi small{display:block;font-size:12px;opacity:.85}.kpi b{font:800 italic clamp(20px,5vw,28px) Poppins,sans-serif;white-space:nowrap}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bar{display:grid;grid-template-columns:64px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:13px}
+.bar .tr{height:18px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar .fl{height:100%;background:var(--roxo);border-radius:6px}
+.bar.c .fl{background:var(--verde)}
+.bar span:last-child{text-align:right;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--ln)}
+td{padding:8px 4px;border-bottom:1px solid var(--ln);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.res{background:var(--roxo2);color:#fff;border-radius:14px;padding:14px;margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.res small{display:block;font-size:12px;color:#cfc3ea}.res b{font:800 italic 22px Poppins,sans-serif;color:var(--verde);white-space:nowrap}
+.mat{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--ln)}
+.mat:first-child{border-top:0}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.nav .in{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;max-width:760px;gap:4px}
+.nav button{background:none;border:0;color:var(--mut);font:600 12px Poppins,sans-serif;min-height:56px;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.nav button svg{width:22px;height:22px}
+.nav button[aria-current=page]{color:var(--roxo);background:var(--bg)}
+@media (prefers-color-scheme:dark){.nav button[aria-current=page]{color:var(--verde)}}
+.dlg{position:fixed;inset:0;background:rgba(10,4,20,.6);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.dlg.on{display:flex}
+.dlg .box{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:620px){.dlg{align-items:center}.dlg .box{border-radius:22px}}
+.auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:linear-gradient(160deg,var(--roxo2),#0b0418)}
+.auth .box{background:var(--card);border-radius:22px;padding:24px 20px;width:100%;max-width:400px}
+.auth h1{font-size:32px}.auth h1 em{color:var(--verde)}
+.empty{color:var(--mut);text-align:center;padding:18px 8px}
+.pill{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--ln)}
+.pill:first-child{border-top:0}
+.loading{text-align:center;color:var(--mut);padding:40px}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Carregando…</div></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgBox"></div></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+{
+/* ================= utilidades ================= */
+const cfg=window.TORUN_CONFIG||{};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parseD=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return iso(d)};
+const hoje=()=>iso(new Date());
+const segunda=s=>{const d=parseD(s);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return iso(d)};
+const DIAS=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
+const fmtD=s=>{const d=parseD(s);return pad(d.getDate())+"/"+pad(d.getMonth()+1)};
+const fmtLong=s=>parseD(s).toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+const num=v=>{if(v===""||v==null)return null;const s=String(v).trim().replace(",",".");const n=+s;return isFinite(n)?n:null};
+const segs=t=>{if(!t)return null;const p=String(t).trim().split(":").map(x=>+x);if(p.some(x=>!isFinite(x)))return null;return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:p[0]*60};
+const fmtT=s=>{if(s==null)return"—";s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`};
+const pace=(sec,km)=>km>0?fmtT(sec/km)+"/km":"—";
+const kmf=v=>v==null?"—":String(Math.round(v*100)/100).replace(".",",")+" km";
+const TIPOS=["Rodagem","Intervalado","Tempo run","Longão","Regenerativo","Fortalecimento","Educativos","Prova","Descanso","Outro"];
+const SENS=["Muito bem","Bem","Normal","Cansado","Com dor"];
+const ICON={
+ hoje:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ sem:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+ evo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
+ mat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>',
+ alu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5"/></svg>'
+};
+
+let sb=null,me=null,view="hoje",semana=segunda(hoje()),alunoSel=null,coachSub="treinos",authMode="login",cache={alunos:[]};
+
+/* ================= início ================= */
+if(!cfg.supabaseUrl||cfg.supabaseUrl.startsWith("COLE")||!window.supabase){
+  $("app").innerHTML=`<div class="auth"><div class="box"><h1>To Run <em>RP10s</em></h1><p>Falta configurar o arquivo <b>config.js</b> com a Project URL e a chave publicável do Supabase.</p></div></div>`;
+}else{
+  sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==="PASSWORD_RECOVERY"){authMode="nova";renderAuth();return}
+    if(ev==="SIGNED_OUT"){me=null;authMode="login";renderAuth()}
+  });
+  start();
+}
+async function start(){
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session)return renderAuth();
+  if(authMode==="nova")return renderAuth();
+  const{data,error}=await sb.from("perfis").select("*").eq("id",session.user.id).maybeSingle();
+  if(error||!data){$("app").innerHTML=`<div class="auth"><div class="box"><h1>Ops</h1><p>Não encontramos seu perfil. Saia e entre de novo.</p><button class="btn b2" id="out">Sair</button></div></div>`;$("out").onclick=()=>sb.auth.signOut();return}
+  me=data;
+  if(me.papel==="treinador"){view="alunos";await loadAlunos()}
+  else if(!me.ativo){return renderPendente()}
+  else view="hoje";
+  render();
+}
+
+/* ================= login ================= */
+function renderAuth(){
+  const m=authMode;
+  $("app").innerHTML=`<div class="auth"><div class="box">
+   <h1>To Run <em>RP10s</em></h1><p class="muted">Área do atleta</p>
+   ${m==="nova"?`<label for="aP">Nova senha</label><input id="aP" type="password" autocomplete="new-password" minlength="6">`:`
+   ${m==="cad"?`<label for="aN">Nome completo</label><input id="aN" autocomplete="name">`:""}
+   <label for="aE">E-mail</label><input id="aE" type="email" autocomplete="email" inputmode="email">
+   ${m!=="esq"?`<label for="aP">Senha</label><input id="aP" type="password" autocomplete="${m==="cad"?"new-password":"current-password"}">`:""}`}
+   <button class="btn b1 full" style="margin-top:16px" id="aGo">${{login:"Entrar",cad:"Criar conta",esq:"Enviar link",nova:"Salvar nova senha"}[m]}</button>
+   <div class="msg" id="msg"></div>
+   <div class="btns" style="justify-content:space-between">
+     ${m==="login"?`<button class="lnk" style="color:var(--mut)" id="toCad">Criar conta</button><button class="lnk" style="color:var(--mut)" id="toEsq">Esqueci a senha</button>`:m!=="nova"?`<button class="lnk" style="color:var(--mut)" id="toLog">Voltar para o login</button>`:""}
+   </div></div></div>`;
+  if($("toCad"))$("toCad").onclick=()=>{authMode="cad";renderAuth()};
+  if($("toEsq"))$("toEsq").onclick=()=>{authMode="esq";renderAuth()};
+  if($("toLog"))$("toLog").onclick=()=>{authMode="login";renderAuth()};
+  const go=async()=>{
+    const e=$("aE")?.value.trim(),p=$("aP")?.value;msg("");
+    $("aGo").disabled=true;
+    try{
+      if(m==="login"){const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error;start()}
+      else if(m==="cad"){const n=$("aN").value.trim();if(!n)throw new Error("Coloque seu nome.");if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");
+        const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n},emailRedirectTo:location.origin}});if(error)throw error;
+        if(data.session){start()}else{msg("Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.")}}
+      else if(m==="esq"){const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin});if(error)throw error;msg("Pronto! Enviamos um link para o seu e-mail.")}
+      else if(m==="nova"){if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");const{error}=await sb.auth.updateUser({password:p});if(error)throw error;authMode="login";start()}
+    }catch(err){msg(trad(err.message),1)}
+    if($("aGo"))$("aGo").disabled=false;
+  };
+  $("aGo").onclick=go;
+  document.querySelectorAll(".auth input").forEach(i=>i.onkeydown=ev=>{if(ev.key==="Enter")go()});
+}
+function trad(m){
+  if(/Invalid login/i.test(m))return"E-mail ou senha incorretos.";
+  if(/Email not confirmed/i.test(m))return"Confirme seu e-mail antes de entrar (veja sua caixa de entrada).";
+  if(/already registered/i.test(m))return"Este e-mail já tem cadastro. Use \"Entrar\".";
+  if(/rate limit/i.test(m))return"Muitas tentativas. Aguarde alguns minutos.";
+  return m;
+}
+function msg(t,err){const m=$("msg");if(m){m.textContent=t;m.className="msg"+(err?" err":"")}}
+function renderPendente(){
+  const w=cfg.whatsapp?`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent("Olá! Criei minha conta na área do atleta To Run RP10s ("+me.email+"). Pode liberar meu acesso?")}`:"";
+  $("app").innerHTML=`<div class="auth"><div class="box"><h1>Quase lá, ${esc(me.nome.split(" ")[0])}!</h1>
+  <p>Sua conta foi criada. Agora o treinador precisa liberar seu acesso.</p>
+  ${w?`<a class="btn b1 full" href="${w}" target="_blank" rel="noopener">Avisar no WhatsApp</a>`:""}
+  <div class="btns"><button class="btn b3" id="re">Já fui liberado</button><button class="btn b3" id="out">Sair</button></div></div></div>`;
+  $("re").onclick=start;$("out").onclick=()=>sb.auth.signOut();
+}
+
+/* ================= estrutura ================= */
+function shell(title,sub,body,navItems){
+  $("app").innerHTML=`<header class="top"><div class="wrap">
+    <div class="row"><div class="brand">To Run <em>RP10s</em></div><button class="lnk" id="out">Sair</button></div>
+    <h1>${title}</h1>${sub?`<small>${sub}</small>`:""}</div></header>
+  <main><div class="wrap" id="main">${body}</div></main>
+  <nav class="nav"><div class="in">${navItems.map(([k,t,ic])=>`<button data-v="${k}" ${view===k?'aria-current="page"':""}>${ICON[ic]}${t}</button>`).join("")}</div></nav>`;
+  $("out").onclick=()=>sb.auth.signOut();
+  document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo(0,0)});
+}
+async function render(){
+  if(!me)return;
+  if(me.papel==="treinador")return renderCoach();
+  const nav=[["hoje","Hoje","hoje"],["semana","Semana","sem"],["evolucao","Evolução","evo"],["materiais","Materiais","mat"]];
+  const nome=esc(me.nome.split(" ")[0]);
+  if(view==="hoje"){shell(`Bora, ${nome}!`,fmtLong(hoje()),`<div class="loading">Carregando treino…</div>`,nav);await vHoje()}
+  else if(view==="semana"){shell("Sua semana","",`<div class="loading">Carregando…</div>`,nav);await vSemana(me.id,$("main"),false)}
+  else if(view==="evolucao"){shell("Sua evolução","",`<div class="loading">Carregando…</div>`,nav);await vEvolucao(me.id,$("main"))}
+  else{shell("Materiais","E-books, guias e calculadoras",`<div class="loading">Carregando…</div>`,nav);await vMateriais(false)}
+}
+
+/* ================= dados ================= */
+async function getTreinos(aid,de,ate){
+  const{data:t,error}=await sb.from("treinos").select("*").eq("aluno_id",aid).gte("data",de).lte("data",ate).order("data").order("id");
+  if(error)throw error;
+  const{data:r}=await sb.from("registros").select("*").eq("aluno_id",aid).gte("data",de).lte("data",ate);
+  const byT={};(r||[]).forEach(x=>{if(x.treino_id)byT[x.treino_id]=x});
+  return{treinos:t||[],regs:r||[],byT};
+}
+function status(t,reg){
+  if(t.tipo==="Descanso")return`<span class="tag">Descanso</span>`;
+  if(reg)return reg.feito?`<span class="tag ok">✓ Feito</span>`:`<span class="tag miss">Não feito</span>`;
+  return t.data<hoje()?`<span class="tag miss">Sem registro</span>`:`<span class="tag pend">Pendente</span>`;
+}
+function treinoHtml(t,reg,coach){
+  return `<div class="treino"><div class="hd"><span class="tipo">${esc(t.tipo)}</span>${status(t,reg)}</div>
+   ${t.titulo?`<h3>${esc(t.titulo)}</h3>`:""}
+   ${t.descricao?`<p class="desc">${esc(t.descricao)}</p>`:""}
+   ${(t.distancia_km||t.duracao_min)?`<div class="meta">${t.distancia_km?`<span>📏 ${kmf(+t.distancia_km)}</span>`:""}${t.duracao_min?`<span>⏱ ${t.duracao_min} min</span>`:""}</div>`:""}
+   ${reg?`<div class="log"><b>${reg.feito?"Registro do atleta":"Não realizado"}</b><br>
+     ${reg.feito?`${reg.distancia_km?kmf(+reg.distancia_km)+" · ":""}${reg.duracao_min?reg.duracao_min+" min · ":""}${reg.distancia_km&&reg.duracao_min?pace(reg.duracao_min*60,+reg.distancia_km)+" · ":""}PSE ${reg.pse??"—"}${reg.sensacao?" · "+esc(reg.sensacao):""}`:""}
+     ${reg.comentario?`<br><i>"${esc(reg.comentario)}"</i>`:""}</div>`:""}
+   <div class="btns">${coach?`<button class="btn b3" data-et="${t.id}">Editar</button><button class="btn bd" data-dt="${t.id}">Apagar</button>`
+     :(t.tipo!=="Descanso"?`<button class="btn ${reg?"b3":"b1"}" data-reg="${t.id}">${reg?"Editar registro":"Registrar treino"}</button>`:"")}</div></div>`;
+}
+
+/* ================= aluno: hoje ================= */
+async function vHoje(){
+  const h=hoje();
+  const{treinos,byT}=await getTreinos(me.id,h,addD(h,1));
+  const tH=treinos.filter(t=>t.data===h),tA=treinos.filter(t=>t.data!==h);
+  $("main").innerHTML=`<section class="card"><h2>Treino de hoje</h2>
+    ${tH.length?tH.map(t=>treinoHtml(t,byT[t.id])).join(""):`<div class="empty">Nenhum treino para hoje. Dia de descanso ou o treino ainda vai ser publicado.</div>`}</section>
+    ${tA.length?`<section class="card"><h2>Amanhã</h2>${tA.map(t=>treinoHtml(t,byT[t.id])).join("")}</section>`:""}`;
+  bindReg(treinos,byT);
+}
+function bindReg(treinos,byT){
+  document.querySelectorAll("[data-reg]").forEach(b=>b.onclick=()=>{const t=treinos.find(x=>x.id===+b.dataset.reg);openReg(t,byT[t.id])});
+}
+function openReg(t,reg){
+  const R={feito:reg?reg.feito:true,pse:reg?.pse??null,sens:reg?.sensacao||"",km:reg?.distancia_km??t.distancia_km??"",min:reg?.duracao_min??t.duracao_min??"",com:reg?.comentario||""};
+  const box=$("dlgBox");
+  const draw=()=>{box.innerHTML=`<h2>Registrar treino</h2><p class="muted">${esc(t.tipo)}${t.titulo?" · "+esc(t.titulo):""} · ${fmtD(t.data)}</p>
+   <label>Fez o treino?</label><div class="seg" id="rF"><button data-v="1" aria-pressed="${R.feito}">Sim, fiz</button><button data-v="0" aria-pressed="${!R.feito}">Não consegui</button></div>
+   ${R.feito?`<div class="g2"><div><label for="rKm">Distância (km)</label><input id="rKm" inputmode="decimal" value="${esc(R.km)}"></div>
+   <div><label for="rMin">Tempo (min)</label><input id="rMin" inputmode="numeric" value="${esc(R.min)}"></div></div>
+   <label>Esforço (PSE de 0 a 10)</label><div class="pse" id="rP">${Array.from({length:11},(_,i)=>`<button data-p="${i}" aria-pressed="${R.pse===i}">${i}</button>`).join("")}</div>
+   <p class="muted" style="margin:4px 0 0">0 = repouso · 5 = forte · 10 = máximo</p>
+   <label>Como você se sentiu?</label><div class="seg" id="rS">${SENS.map(s=>`<button data-s="${s}" aria-pressed="${R.sens===s}">${s}</button>`).join("")}</div>`:""}
+   <label for="rC">Comentário para o treinador</label><textarea id="rC" placeholder="Ex.: senti a panturrilha no final">${esc(R.com)}</textarea>
+   <div class="btns"><button class="btn b1" id="rOk">Salvar</button><button class="btn b3" id="rNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+   $("rF").onclick=e=>{const b=e.target.closest("button");if(b){keep();R.feito=b.dataset.v==="1";draw()}};
+   if($("rP"))$("rP").onclick=e=>{const b=e.target.closest("button");if(b){R.pse=+b.dataset.p;$("rP").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}};
+   if($("rS"))$("rS").onclick=e=>{const b=e.target.closest("button");if(b){R.sens=b.dataset.s;$("rS").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}};
+   $("rNo").onclick=closeDlg;
+   $("rOk").onclick=async()=>{
+     const row={treino_id:t.id,aluno_id:me.id,data:t.data,feito:R.feito,comentario:$("rC").value.trim()||null,
+       distancia_km:R.feito?num($("rKm").value):null,duracao_min:R.feito?(num($("rMin").value)!=null?Math.round(num($("rMin").value)):null):null,
+       pse:R.feito?R.pse:null,sensacao:R.feito?(R.sens||null):null};
+     if(R.feito&&R.pse==null)return msg("Escolha o esforço (PSE).",1);
+     $("rOk").disabled=true;
+     const q=reg?sb.from("registros").update(row).eq("id",reg.id):sb.from("registros").insert(row);
+     const{error}=await q;
+     if(error){$("rOk").disabled=false;return msg(error.message,1)}
+     closeDlg();render();
+   };
+  };
+  const keep=()=>{if($("rKm")){R.km=$("rKm").value;R.min=$("rMin").value}if($("rC"))R.com=$("rC").value};
+  draw();openDlg();
+}
+function openDlg(){$("dlg").classList.add("on");document.body.style.overflow="hidden"}
+function closeDlg(){$("dlg").classList.remove("on");document.body.style.overflow=""}
+$("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")closeDlg()});
+
+/* ================= semana (aluno e treinador) ================= */
+async function vSemana(aid,el,coach){
+  const de=semana,ate=addD(semana,6);
+  const{treinos,byT}=await getTreinos(aid,de,ate);
+  const plan=treinos.filter(t=>t.tipo!=="Descanso");
+  const feitos=plan.filter(t=>byT[t.id]?.feito).length;
+  const kmP=plan.reduce((a,t)=>a+(+t.distancia_km||0),0);
+  const kmF=plan.reduce((a,t)=>a+(byT[t.id]?.feito?(+byT[t.id].distancia_km||0):0),0);
+  el.innerHTML=`<section class="card">
+   <div class="wk"><button id="wP" aria-label="Semana anterior">‹</button><strong>${fmtD(de)} a ${fmtD(ate)}</strong><button id="wN" aria-label="Próxima semana">›</button></div>
+   <p class="muted" style="text-align:center;margin:0 0 6px">${feitos} de ${plan.length} treinos feitos · ${kmf(kmF)} de ${kmf(kmP)} planejados</p>
+   ${coach?`<div class="btns" style="margin-top:4px"><button class="btn b2" id="cpW">Copiar esta semana</button></div>`:""}
+   ${DIAS.map((dn,i)=>{const d=addD(de,i),ts=treinos.filter(t=>t.data===d);
+     return `<div class="day ${d===hoje()?"hoje":""}"><div class="dh"><b>${dn} · ${fmtD(d)}</b>${coach?`<button class="btn b3" style="min-height:38px;padding:4px 12px" data-add="${d}">+ Treino</button>`:""}</div>
+     ${ts.length?ts.map(t=>treinoHtml(t,byT[t.id],coach)).join(""):`<p class="muted" style="margin:6px 0 0">${coach?"Sem treino":"—"}</p>`}</div>`}).join("")}
+  </section>`;
+  $("wP").onclick=()=>{semana=addD(semana,-7);reloadSem(aid,el,coach)};
+  $("wN").onclick=()=>{semana=addD(semana,7);reloadSem(aid,el,coach)};
+  if(!coach)return bindReg(treinos,byT);
+  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openTreino({data:b.dataset.add,aluno_id:aid}));
+  document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>openTreino(treinos.find(t=>t.id===+b.dataset.et)));
+  document.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>{const t=treinos.find(x=>x.id===+b.dataset.dt);
+    confirmar(`Apagar o treino de ${fmtD(t.data)} (${t.tipo})?`,async()=>{await sb.from("treinos").delete().eq("id",t.id);reloadSem(aid,el,coach)})});
+  $("cpW").onclick=()=>openCopy(aid,treinos,el);
+}
+function reloadSem(aid,el,coach){el.innerHTML=`<div class="loading">Carregando…</div>`;vSemana(aid,el,coach)}
+function confirmar(t,ok){
+  $("dlgBox").innerHTML=`<h2>Confirmar</h2><p>${esc(t)}</p><div class="btns"><button class="btn bd" id="cOk">Apagar</button><button class="btn b3" id="cNo">Cancelar</button></div>`;
+  $("cNo").onclick=closeDlg;$("cOk").onclick=async()=>{closeDlg();await ok()};openDlg();
+}
+
+/* ================= evolução ================= */
+async function vEvolucao(aid,el){
+  const h=hoje(),ini=addD(segunda(h),-7*7);
+  const[{data:regs},{data:trs},{data:recs}]=await Promise.all([
+    sb.from("registros").select("*").eq("aluno_id",aid).gte("data",ini).lte("data",h),
+    sb.from("treinos").select("id,data,tipo").eq("aluno_id",aid).gte("data",ini).lte("data",h),
+    sb.from("recordes").select("*").eq("aluno_id",aid).order("distancia_km").order("tempo_seg")]);
+  const sem=[];for(let i=0;i<8;i++){const s=addD(ini,i*7);sem.push({s,km:0,carga:0})}
+  (regs||[]).filter(r=>r.feito).forEach(r=>{const w=sem.find(x=>r.data>=x.s&&r.data<=addD(x.s,6));if(w){w.km+=(+r.distancia_km||0);w.carga+=(r.pse||0)*(r.duracao_min||0)}});
+  const mk=Math.max(1,...sem.map(w=>w.km)),mc=Math.max(1,...sem.map(w=>w.carga));
+  const t30=(trs||[]).filter(t=>t.tipo!=="Descanso"&&t.data>=addD(h,-29));
+  const ids=new Set((regs||[]).filter(r=>r.feito).map(r=>r.treino_id));
+  const ades=t30.length?Math.round(t30.filter(t=>ids.has(t.id)).length/t30.length*100):null;
+  const r30=(regs||[]).filter(r=>r.feito&&r.data>=addD(h,-29));
+  const km30=r30.reduce((a,r)=>a+(+r.distancia_km||0),0);
+  const pses=r30.filter(r=>r.pse!=null);const pm=pses.length?(pses.reduce((a,r)=>a+r.pse,0)/pses.length):null;
+  const atual=sem[7].carga,media=(sem[4].carga+sem[5].carga+sem[6].carga)/3;
+  const alerta=media>0&&atual>media*1.5;
+  const best={};(recs||[]).forEach(r=>{const k=r.prova;if(!best[k]||r.tempo_seg<best[k].tempo_seg)best[k]=r});
+  el.innerHTML=`<section class="card"><h2>Últimos 30 dias</h2>
+   <div class="kpis"><div class="kpi"><small>Quilômetros</small><b>${String(Math.round(km30*10)/10).replace(".",",")}</b></div>
+   <div class="kpi"><small>Treinos cumpridos</small><b>${ades==null?"—":ades+"%"}</b></div>
+   <div class="kpi"><small>Esforço médio</small><b>${pm==null?"—":String(Math.round(pm*10)/10).replace(".",",")}</b></div></div>
+   ${alerta?`<p class="msg err">⚠️ A carga desta semana está bem acima da média das últimas 3 semanas. Atenção ao descanso, sono e alimentação.</p>`:""}
+  </section>
+  <section class="card"><h2>Km por semana</h2><div class="bars">${sem.map(w=>`<div class="bar"><span>${fmtD(w.s)}</span><div class="tr"><div class="fl" style="width:${w.km/mk*100}%"></div></div><span>${kmf(Math.round(w.km*10)/10)}</span></div>`).join("")}</div></section>
+  <section class="card"><h2>Carga por semana</h2><p class="muted" style="margin:0">Carga = esforço (PSE) × minutos de treino</p><div class="bars">${sem.map(w=>`<div class="bar c"><span>${fmtD(w.s)}</span><div class="tr"><div class="fl" style="width:${w.carga/mc*100}%"></div></div><span>${Math.round(w.carga)}</span></div>`).join("")}</div></section>
+  <section class="card"><h2>Recordes e provas</h2>
+   ${Object.keys(best).length?`<table><thead><tr><th>Prova</th><th class="n">Tempo</th><th class="n">Ritmo</th><th class="n">Data</th></tr></thead><tbody>
+   ${Object.values(best).sort((a,b)=>a.distancia_km-b.distancia_km).map(r=>`<tr><td><b>${esc(r.prova)}</b>${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n"><b>${fmtT(r.tempo_seg)}</b></td><td class="n">${pace(r.tempo_seg,+r.distancia_km)}</td><td class="n">${fmtD(r.data)}/${r.data.slice(2,4)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Nenhuma prova registrada ainda.</div>`}
+   <div class="btns"><button class="btn b1" id="addRec">+ Registrar prova</button>${(recs||[]).length?`<button class="btn b3" id="allRec">Ver todas (${recs.length})</button>`:""}</div>
+  </section>`;
+  $("addRec").onclick=()=>openRec(aid,el);
+  if($("allRec"))$("allRec").onclick=()=>{
+    $("dlgBox").innerHTML=`<h2>Todas as provas</h2><table><tbody>${recs.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(r=>`<tr><td><b>${esc(r.prova)}</b> · ${fmtD(r.data)}/${r.data.slice(2,4)}${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n">${fmtT(r.tempo_seg)}</td><td class="n"><button class="btn bd" style="min-height:36px;padding:2px 10px" data-dr="${r.id}">Apagar</button></td></tr>`).join("")}</tbody></table><div class="btns"><button class="btn b3" id="cl">Fechar</button></div>`;
+    $("cl").onclick=closeDlg;
+    document.querySelectorAll("[data-dr]").forEach(b=>b.onclick=async()=>{await sb.from("recordes").delete().eq("id",+b.dataset.dr);closeDlg();vEvolucao(aid,el)});
+    openDlg();
+  };
+}
+const PROVAS=[["5 km",5],["10 km",10],["Meia maratona (21 km)",21.0975],["Maratona (42 km)",42.195],["Outra",null]];
+function openRec(aid,el){
+  $("dlgBox").innerHTML=`<h2>Registrar prova</h2>
+   <label for="pP">Prova</label><select id="pP">${PROVAS.map(p=>`<option>${p[0]}</option>`).join("")}</select>
+   <div id="pOut" style="display:none"><div class="g2"><div><label for="pNm">Nome da prova</label><input id="pNm" placeholder="Ex.: 15 km"></div><div><label for="pKm">Distância (km)</label><input id="pKm" inputmode="decimal"></div></div></div>
+   <div class="g2"><div><label for="pT">Tempo</label><input id="pT" placeholder="h:mm:ss ou mm:ss" inputmode="numeric"></div><div><label for="pD">Data</label><input id="pD" type="date" value="${hoje()}"></div></div>
+   <label for="pL">Local / nome do evento (opcional)</label><input id="pL">
+   <div class="btns"><button class="btn b1" id="pOk">Salvar</button><button class="btn b3" id="pNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+  $("pP").onchange=()=>$("pOut").style.display=$("pP").value==="Outra"?"block":"none";
+  $("pNo").onclick=closeDlg;
+  $("pOk").onclick=async()=>{
+    const p=PROVAS.find(x=>x[0]===$("pP").value);let nome=p[0],km=p[1];
+    if(km==null){nome=$("pNm").value.trim()||"Prova";km=num($("pKm").value)}
+    const s=segs($("pT").value);
+    if(!km||km<=0)return msg("Coloque a distância.",1);if(!s)return msg("Coloque o tempo (ex.: 52:30).",1);
+    const{error}=await sb.from("recordes").insert({aluno_id:aid,prova:nome.replace(/ \(.*\)/,""),distancia_km:km,tempo_seg:s,data:$("pD").value||hoje(),local:$("pL").value.trim()});
+    if(error)return msg(error.message,1);closeDlg();vEvolucao(aid,el);
+  };
+  openDlg();
+}
+
+/* ================= materiais + calculadoras ================= */
+async function vMateriais(coach){
+  const{data:mats}=await sb.from("materiais").select("*").order("ordem").order("id");
+  $("main").innerHTML=`<section class="card"><h2>Materiais</h2>
+   ${(mats||[]).length?mats.map(m=>`<div class="mat"><div><b>${esc(m.titulo)}</b>${m.descricao?`<br><span class="muted">${esc(m.descricao)}</span>`:""}</div>
+     <div class="btns" style="margin:0;flex-wrap:nowrap">${/^https:\/\//.test(m.url)?`<a class="btn b2" href="${esc(m.url)}" target="_blank" rel="noopener">Abrir</a>`:""}${coach?`<button class="btn bd" data-dm="${m.id}">Apagar</button>`:""}</div></div>`).join(""):`<div class="empty">Nenhum material publicado ainda.</div>`}
+   ${coach?`<h3 style="margin-top:16px">Adicionar material</h3>
+     <label for="mT">Título</label><input id="mT" placeholder="Ex.: Guia Alimentar para Corredores">
+     <label for="mD">Descrição (opcional)</label><input id="mD">
+     <label for="mU">Link (Google Drive, site…)</label><input id="mU" placeholder="https://" inputmode="url">
+     <div class="btns"><button class="btn b1" id="mOk">Adicionar</button></div><div class="msg" id="msg"></div>`:""}
+  </section>
+  <section class="card"><h2>Calculadora de ritmo</h2>
+   <div class="g2"><div><label for="cK">Distância (km)</label><input id="cK" inputmode="decimal" value="10"></div><div><label for="cT">Tempo</label><input id="cT" placeholder="h:mm:ss ou mm:ss" value="50:00"></div></div>
+   <div class="res" id="cR"></div></section>
+  <section class="card"><h2>Previsão de provas</h2><p class="muted" style="margin:0">A partir de uma prova recente (fórmula de Riegel)</p>
+   <div class="g2"><div><label for="vK">Distância feita (km)</label><input id="vK" inputmode="decimal" value="5"></div><div><label for="vT">Tempo</label><input id="vT" value="25:00"></div></div>
+   <div id="vR"></div></section>`;
+  const calc=()=>{const k=num($("cK").value),s=segs($("cT").value);
+    $("cR").innerHTML=k&&s?`<div><small>Ritmo</small><b>${pace(s,k)}</b></div><div><small>Velocidade</small><b>${String(Math.round(k/(s/3600)*10)/10).replace(".",",")} km/h</b></div><div><small>Ritmo por 400 m</small><b>${fmtT(s/k*0.4)}</b></div><div><small>Tempo nos 21 km</small><b>${fmtT(s/k*21.0975)}</b></div>`:`<div><small>Preencha distância e tempo</small><b>—</b></div>`};
+  const prev=()=>{const k=num($("vK").value),s=segs($("vT").value);
+    $("vR").innerHTML=k&&s?`<table style="margin-top:10px"><thead><tr><th>Prova</th><th class="n">Tempo previsto</th><th class="n">Ritmo</th></tr></thead><tbody>${[[5,"5 km"],[10,"10 km"],[21.0975,"21 km"],[42.195,"42 km"]].map(([d,n])=>{const t=s*Math.pow(d/k,1.06);return `<tr><td>${n}</td><td class="n"><b>${fmtT(t)}</b></td><td class="n">${pace(t,d)}</td></tr>`}).join("")}</tbody></table><p class="muted">É uma estimativa. Depende do treino específico para cada distância.</p>`:""};
+  ["cK","cT"].forEach(i=>$(i).oninput=calc);["vK","vT"].forEach(i=>$(i).oninput=prev);calc();prev();
+  if(coach){
+    $("mOk").onclick=async()=>{const t=$("mT").value.trim(),u=$("mU").value.trim();
+      if(!t)return msg("Coloque o título.",1);if(!/^https:\/\//.test(u))return msg("O link precisa começar com https://",1);
+      const{error}=await sb.from("materiais").insert({titulo:t,descricao:$("mD").value.trim(),url:u,ordem:(mats||[]).length});
+      if(error)return msg(error.message,1);vMateriais(true)};
+    document.querySelectorAll("[data-dm]").forEach(b=>b.onclick=()=>confirmar("Apagar este material?",async()=>{await sb.from("materiais").delete().eq("id",+b.dataset.dm);vMateriais(true)}));
+  }
+}
+
+/* ================= treinador ================= */
+async function loadAlunos(){
+  const{data}=await sb.from("perfis").select("*").eq("papel","aluno").order("nome");
+  cache.alunos=data||[];
+  if(!alunoSel||!cache.alunos.find(a=>a.id===alunoSel))alunoSel=(cache.alunos.find(a=>a.ativo)||{}).id||null;
+}
+async function renderCoach(){
+  const nav=[["alunos","Alunos","alu"],["treinos","Treinos","sem"],["materiais","Materiais","mat"]];
+  if(view==="alunos"){shell("Painel do treinador",`${cache.alunos.filter(a=>a.ativo).length} alunos ativos`,`<div class="loading">Carregando…</div>`,nav);await vAlunos()}
+  else if(view==="treinos"){
+    const at=cache.alunos.filter(a=>a.ativo);
+    shell("Treinos","",`<section class="card"><label for="sA" style="margin-top:0">Aluno</label><select id="sA">${at.length?at.map(a=>`<option value="${a.id}" ${a.id===alunoSel?"selected":""}>${esc(a.nome)}</option>`).join(""):`<option>Nenhum aluno ativo</option>`}</select>
+      <div class="seg" style="margin-top:10px" id="sub"><button data-s="treinos" aria-pressed="${coachSub==="treinos"}">Semana de treinos</button><button data-s="evolucao" aria-pressed="${coachSub==="evolucao"}">Evolução</button></div></section><div id="cBody"></div>`,nav);
+    if(!at.length)return;
+    $("sA").onchange=e=>{alunoSel=e.target.value;renderCoach()};
+    $("sub").onclick=e=>{const b=e.target.closest("button");if(b){coachSub=b.dataset.s;renderCoach()}};
+    $("cBody").innerHTML=`<div class="loading">Carregando…</div>`;
+    if(coachSub==="treinos")await vSemana(alunoSel,$("cBody"),true);else await vEvolucao(alunoSel,$("cBody"));
+  }else{shell("Materiais","O que os alunos veem",`<div class="loading">Carregando…</div>`,nav);await vMateriais(true)}
+}
+async function vAlunos(){
+  const h=hoje(),de=segunda(h),ate=addD(de,6);
+  const ativos=cache.alunos.filter(a=>a.ativo),pend=cache.alunos.filter(a=>!a.ativo);
+  const[{data:trs},{data:regs}]=await Promise.all([
+    sb.from("treinos").select("id,aluno_id,data,tipo").gte("data",de).lte("data",ate),
+    sb.from("registros").select("treino_id,aluno_id,data,feito,pse,comentario").gte("data",addD(h,-6)).lte("data",ate)]);
+  const st={};ativos.forEach(a=>st[a.id]={p:0,f:0,tem:false,last:null});
+  const feitos=new Set((regs||[]).filter(r=>r.feito).map(r=>r.treino_id));
+  (trs||[]).forEach(t=>{const s=st[t.aluno_id];if(!s)return;s.tem=true;if(t.tipo!=="Descanso"){s.p++;if(feitos.has(t.id))s.f++}});
+  (regs||[]).forEach(r=>{const s=st[r.aluno_id];if(s&&r.comentario&&(!s.last||r.data>s.last.data))s.last=r});
+  const comSem=ativos.filter(a=>!st[a.id].tem);
+  $("main").innerHTML=`${pend.length?`<section class="card"><h2>Aguardando liberação</h2>${pend.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b1" data-lib="${a.id}">Liberar</button></div>`).join("")}</section>`:""}
+  ${comSem.length?`<section class="card"><h2>Sem treino nesta semana</h2><p class="muted" style="margin:0">${comSem.map(a=>esc(a.nome)).join(", ")}</p></section>`:""}
+  <section class="card"><h2>Alunos ativos</h2>
+  ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}<br>
+    <span class="muted">Semana: ${s.f}/${s.p} treinos feitos</span>${s.last?`<br><span class="muted">💬 "${esc(s.last.comentario)}"</span>`:""}</div>
+    <div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-ver="${a.id}">Treinos</button><button class="btn b3" data-ea="${a.id}">Editar</button></div></div>`}).join(""):`<div class="empty">Nenhum aluno ativo. Peça para o aluno criar a conta no app e libere aqui.</div>`}
+  </section>
+  <section class="card"><h2>Como adicionar um aluno</h2><p style="margin:0">Envie o link do app para o aluno. Ele toca em <b>Criar conta</b> e o nome dele aparece aqui em "Aguardando liberação". É só tocar em <b>Liberar</b>.</p></section>`;
+  document.querySelectorAll("[data-lib]").forEach(b=>b.onclick=async()=>{await sb.from("perfis").update({ativo:true}).eq("id",b.dataset.lib);await loadAlunos();renderCoach()});
+  document.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.ver;view="treinos";coachSub="treinos";semana=segunda(hoje());renderCoach()});
+  document.querySelectorAll("[data-ea]").forEach(b=>b.onclick=()=>{const a=cache.alunos.find(x=>x.id===b.dataset.ea);
+    $("dlgBox").innerHTML=`<h2>Editar aluno</h2><label for="eN">Nome</label><input id="eN" value="${esc(a.nome)}">
+     <label for="eP">Plano</label><select id="eP">${["","Silver","Gold","Outro"].map(p=>`<option ${a.plano===p?"selected":""} value="${p}">${p||"—"}</option>`).join("")}</select>
+     <div class="btns"><button class="btn b1" id="eOk">Salvar</button><button class="btn bd" id="eOff">Desativar acesso</button><button class="btn b3" id="eNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+    $("eNo").onclick=closeDlg;
+    $("eOk").onclick=async()=>{const{error}=await sb.from("perfis").update({nome:$("eN").value.trim()||a.nome,plano:$("eP").value}).eq("id",a.id);if(error)return msg(error.message,1);closeDlg();await loadAlunos();renderCoach()};
+    $("eOff").onclick=async()=>{await sb.from("perfis").update({ativo:false}).eq("id",a.id);closeDlg();await loadAlunos();renderCoach()};
+    openDlg()});
+}
+function openTreino(t){
+  const novo=!t.id;
+  $("dlgBox").innerHTML=`<h2>${novo?"Novo treino":"Editar treino"}</h2>
+   <div class="g2"><div><label for="tD">Data</label><input id="tD" type="date" value="${t.data}"></div><div><label for="tT">Tipo</label><select id="tT">${TIPOS.map(x=>`<option ${t.tipo===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+   <label for="tTi">Título</label><input id="tTi" value="${esc(t.titulo||"")}" placeholder="Ex.: 6 × 800 m">
+   <label for="tDe">Descrição do treino</label><textarea id="tDe" placeholder="Aquecimento 15 min leve&#10;6 × 800 m ritmo 4:10/km, pausa 2 min&#10;Desaquecimento 10 min">${esc(t.descricao||"")}</textarea>
+   <div class="g2"><div><label for="tK">Distância total (km)</label><input id="tK" inputmode="decimal" value="${t.distancia_km??""}"></div><div><label for="tM">Duração (min)</label><input id="tM" inputmode="numeric" value="${t.duracao_min??""}"></div></div>
+   <div class="btns"><button class="btn b1" id="tOk">Salvar</button><button class="btn b3" id="tNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+  $("tNo").onclick=closeDlg;
+  $("tOk").onclick=async()=>{
+    const m=num($("tM").value);
+    const row={aluno_id:t.aluno_id,data:$("tD").value,tipo:$("tT").value,titulo:$("tTi").value.trim(),descricao:$("tDe").value.trim(),distancia_km:num($("tK").value),duracao_min:m==null?null:Math.round(m)};
+    if(!row.data)return msg("Escolha a data.",1);
+    $("tOk").disabled=true;
+    const{error}=novo?await sb.from("treinos").insert(row):await sb.from("treinos").update(row).eq("id",t.id);
+    if(error){$("tOk").disabled=false;return msg(error.message,1)}
+    closeDlg();reloadSem(alunoSel,$("cBody"),true);
+  };
+  openDlg();
+}
+function openCopy(aid,treinos,el){
+  const at=cache.alunos.filter(a=>a.ativo);
+  if(!treinos.length){$("dlgBox").innerHTML=`<h2>Copiar semana</h2><p>Esta semana não tem treinos para copiar.</p><div class="btns"><button class="btn b3" id="x">Fechar</button></div>`;$("x").onclick=closeDlg;return openDlg()}
+  $("dlgBox").innerHTML=`<h2>Copiar semana</h2><p class="muted">${treinos.length} treinos de ${fmtD(semana)} a ${fmtD(addD(semana,6))}</p>
+   <label for="cpA">Para qual aluno?</label><select id="cpA">${at.map(a=>`<option value="${a.id}" ${a.id===aid?"selected":""}>${esc(a.nome)}</option>`).join("")}</select>
+   <label for="cpS">Para a semana que começa em</label><input id="cpS" type="date" value="${addD(semana,7)}">
+   <p class="muted">A data é ajustada para a segunda-feira daquela semana.</p>
+   <div class="btns"><button class="btn b1" id="cpOk">Copiar</button><button class="btn b3" id="cpNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+  $("cpNo").onclick=closeDlg;
+  $("cpOk").onclick=async()=>{
+    const dest=segunda($("cpS").value||addD(semana,7)),alvo=$("cpA").value;
+    const diff=Math.round((parseD(dest)-parseD(semana))/864e5);
+    if(diff===0&&alvo===aid)return msg("Escolha outra semana ou outro aluno.",1);
+    const rows=treinos.map(t=>({aluno_id:alvo,data:addD(t.data,diff),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao,distancia_km:t.distancia_km,duracao_min:t.duracao_min}));
+    const{error}=await sb.from("treinos").insert(rows);if(error)return msg(error.message,1);
+    closeDlg();alunoSel=alvo;semana=dest;renderCoach();
+  };
+  openDlg();
+}
+}
+</script>
+</body>
+</html>
