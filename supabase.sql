@@ -173,3 +173,6 @@ alter table public.treinos add column if not exists pausa_seg integer;
 alter table public.treinos add column if not exists ritmo_seg integer;
 alter table public.treinos add column if not exists intensidade_pct integer;
 alter table public.treinos add column if not exists marca_ref text;
+alter table public.treinos add column if not exists fk_modo text;
+alter table public.treinos add column if not exists fk_a integer;
+alter table public.treinos add column if not exists fk_b integer;
