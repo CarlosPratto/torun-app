@@ -169,3 +169,4 @@ alter table public.treinos add column if not exists series integer;
 alter table public.treinos add column if not exists repeticoes integer;
 alter table public.treinos add column if not exists dist_m integer;
 alter table public.treinos add column if not exists dur_seg integer;
+alter table public.treinos add column if not exists pausa_seg integer;

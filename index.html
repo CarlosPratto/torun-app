@@ -260,11 +260,12 @@ function status(t,reg){
   return t.data<hoje()?`<span class="tag miss">Sem registro</span>`:`<span class="tag pend">Pendente</span>`;
 }
 function metaTreino(t){
-  const fD=m=>m>=1000?kmf(m/1000):m+" m",p=[];
-  if(t.series||t.repeticoes)p.push(`🔁 ${t.series?t.series+" × ":""}${t.repeticoes||1}${t.dist_m?" × "+fD(+t.dist_m):""}${t.dur_seg?" em "+fmtT(+t.dur_seg):""}`);
-  if(t.distancia_km)p.push(`📏 ${kmf(+t.distancia_km)}${(t.series||t.repeticoes)?" total":""}`);
-  const sec=t.dur_seg!=null&&!(t.series||t.repeticoes)?+t.dur_seg:null;
-  if(sec)p.push(`⏱ ${fmtT(sec)}`);else if(t.duracao_min)p.push(`⏱ ${t.duracao_min} min${(t.series||t.repeticoes)?" total":""}`);
+  const fD=m=>m>=1000?kmf(m/1000):m+" m",p=[],rep=t.series||t.repeticoes;
+  if(rep)p.push(`🔁 ${t.series?t.series+" × ":""}${t.repeticoes||1}${t.dist_m?" × "+fD(+t.dist_m):""}`);
+  else if(t.distancia_km)p.push(`📏 ${kmf(+t.distancia_km)}`);
+  if(t.dur_seg)p.push(`⏱ ${fmtT(+t.dur_seg)}`);else if(t.duracao_min&&!rep)p.push(`⏱ ${t.duracao_min} min`);
+  if(t.pausa_seg)p.push(`⏸ pausa ${fmtT(+t.pausa_seg)}`);
+  if(rep&&t.distancia_km)p.push(`📏 ${kmf(+t.distancia_km)} total`);
   return p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:"";
 }
 function treinoHtml(t,reg,coach){
@@ -543,59 +544,57 @@ async function vAlunos(){
 function openTreino(t){
   const novo=!t.id;
   const dm=t.dist_m!=null?+t.dist_m:(t.distancia_km!=null?Math.round(+t.distancia_km*1000):null);
-  const ds=t.dur_seg!=null?+t.dur_seg:(t.duracao_min!=null?+t.duracao_min*60:null);
-  const dI={km:dm?Math.floor(dm/1000)||"":"",m:dm?dm%1000||"":""},uI={mi:ds?Math.floor(ds/60)||"":"",s:ds?ds%60||"":""};
+  const dUn=dm!=null&&dm>=1000&&dm%100===0?"km":"m",dVal=dm==null?"":dUn==="km"?String(dm/1000).replace(".",","):dm;
+  const mmss=(id,sec)=>`<div class="tempo"><input id="${id}_m" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${sec?Math.floor(sec/60)||"":""}"><span>min</span><input id="${id}_s" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${sec?sec%60||"":""}"><span>s</span></div>`;
   $("dlgBox").innerHTML=`<h2>${novo?"Novo treino":"Editar treino"}</h2>
    <div class="g2"><div><label for="tD">Data</label><input id="tD" type="date" value="${t.data}"></div><div><label for="tT">Tipo</label><select id="tT">${TIPOS.map(x=>`<option ${t.tipo===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
-   <label for="tMet">Método da sessão</label><select id="tMet"><option value="">Escolha para preencher o treino…</option>${METODOS.map(([g,it],gi)=>`<optgroup label="${g}">${it.map((m,mi)=>`<option value="${gi}-${mi}">${m[0]}</option>`).join("")}</optgroup>`).join("")}</select>
+   <label for="tMet">Método da sessão</label><select id="tMet"><option value="">Escolha o método…</option>${METODOS.map(([g,it],gi)=>`<optgroup label="${g}">${it.map((m,mi)=>`<option value="${gi}-${mi}">${m[0]}</option>`).join("")}</optgroup>`).join("")}</select>
    <label for="tTi">Título</label><input id="tTi" value="${esc(t.titulo||"")}" placeholder="Ex.: Tiro curto · 10 × 400 m">
-   <label for="tDe">Descrição do treino</label><textarea id="tDe" placeholder="Aquecimento 15 min leve&#10;6 × 800 m ritmo 4:10/km, pausa 2 min&#10;Desaquecimento 10 min">${esc(t.descricao||"")}</textarea>
    <div class="g2"><div><label for="tSe">Séries</label><input id="tSe" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 2" value="${t.series??""}"></div><div><label for="tRe">Repetições</label><input id="tRe" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 10" value="${t.repeticoes??""}"></div></div>
-   <label>Distância <span class="muted" style="font-weight:400">(de cada repetição, se tiver)</span></label><div class="tempo"><input id="tKm" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${dI.km}"><span>km</span><input id="tMt" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${dI.m}"><span>m</span></div>
-   <label>Duração <span class="muted" style="font-weight:400">(de cada repetição, se tiver)</span></label><div class="tempo"><input id="tMi" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${uI.mi}"><span>min</span><input id="tSg" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${uI.s}"><span>s</span></div>
+   <label for="tDi">Distância</label><div class="g2"><div><input id="tDi" inputmode="decimal" placeholder="Ex.: 400" value="${dVal}"></div><div><select id="tUn"><option value="m" ${dUn==="m"?"selected":""}>metros (m)</option><option value="km" ${dUn==="km"?"selected":""}>quilômetros (km)</option></select></div></div>
+   <div class="g2"><div><label>Intervalo</label>${mmss("tIv",t.dur_seg!=null?+t.dur_seg:(t.dist_m==null&&t.duracao_min!=null?+t.duracao_min*60:null))}</div><div><label>Pausa</label>${mmss("tPa",t.pausa_seg!=null?+t.pausa_seg:null)}</div></div>
    <p class="muted" id="tTot" style="margin:8px 0 0"></p>
+   <label for="tDe">Observações <span class="muted" style="font-weight:400">(opcional)</span></label><textarea id="tDe" rows="2" placeholder="Algum recado para o atleta">${esc(t.descricao||"")}</textarea>
    <div class="log" id="tRit"><b>Ritmo pela % da melhor marca</b><br><span class="muted">Carregando marcas do aluno…</span></div>
    <div class="btns"><button class="btn b1" id="tOk">Salvar</button><button class="btn b3" id="tNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
   $("tNo").onclick=closeDlg;
-  let ultimoModelo="";
   $("tMet").onchange=()=>{const v=$("tMet").value;if(!v)return;const[gi,mi]=v.split("-").map(Number);const m=METODOS[gi][1][mi];
-    $("tT").value=m[1];$("tTi").value=m[0];const d=$("tDe");
-    if(!d.value.trim()||d.value===ultimoModelo){d.value=m[2]}else{d.value=d.value.replace(/\s+$/,"")+"\n\n"+m[2]}
-    ultimoModelo=d.value;d.focus();
-    const i=d.value.indexOf("___");if(i>=0)d.setSelectionRange(i,i+3)};
+    $("tT").value=m[1];$("tTi").value=m[0]};
   sb.from("recordes").select("*").eq("aluno_id",t.aluno_id).then(({data})=>{
     const b=bestOf(data),box=$("tRit");if(!box)return;
     if(!b.length){box.innerHTML=`<b>Ritmo pela % da melhor marca</b><br><span class="muted">Este aluno ainda não cadastrou as melhores marcas.</span>`;return}
     box.innerHTML=`<b>Ritmo pela % da melhor marca</b><div class="g2"><div><label for="tRef">Marca</label><select id="tRef">${b.map((r,i)=>`<option value="${i}">${esc(r.prova)} · ${fmtT(r.tempo_seg)}</option>`).join("")}</select></div><div><label for="tPct">Porcentagem</label><select id="tPct">${PCTS.map(p=>`<option ${p===85?"selected":""}>${p}</option>`).join("")}</select></div></div>
-      <p style="margin:10px 0 0" id="tRes"></p><div class="btns" style="margin-top:8px"><button class="btn b2" id="tIns" type="button">Inserir na descrição</button></div>`;
+      <p style="margin:10px 0 0" id="tRes"></p><div class="btns" style="margin-top:8px"><button class="btn b2" id="tIns" type="button">Inserir nas observações</button></div>`;
     const txt=()=>{const r=b[+$("tRef").value],pc=+$("tPct").value,sk=ritmoPct(r,pc);return{sk,line:`Ritmo alvo: ${fmtT(sk)}/km · 400 m em ${fmtT(sk*0.4)} (${pc}% do ${r.prova})`}};
     const upd=()=>{$("tRes").innerHTML=`<b style="font-size:20px">${fmtT(txt().sk)}/km</b> <span class="muted">· 400 m em ${fmtT(txt().sk*0.4)}</span>`};
     $("tRef").onchange=upd;$("tPct").onchange=upd;upd();
     $("tIns").onclick=()=>{const d=$("tDe");d.value=(d.value.trim()?d.value.replace(/\s+$/,"")+"\n":"")+txt().line};
   });
   const int=id=>{const v=$(id).value.replace(/\D/g,"");return v===""?null:+v};
-  const calc=()=>{const se=int("tSe"),re=int("tRe"),km=int("tKm"),mt=int("tMt"),mi=int("tMi"),sg=int("tSg");
-    const dm=(km==null&&mt==null)?null:(km||0)*1000+(mt||0),ds=(mi==null&&sg==null)?null:(mi||0)*60+(sg||0);
-    const n=(se||1)*(re||1);return{se,re,dm,ds,n,totM:dm!=null?dm*n:null,totS:ds!=null?ds*n:null}};
+  const ms=id=>{const m=int(id+"_m"),x=int(id+"_s");return m==null&&x==null?null:(m||0)*60+(x||0)};
+  const calc=()=>{const se=int("tSe"),re=int("tRe"),raw=$("tDi").value.trim().replace(",","."),dv=raw===""?null:+raw;
+    const dm=dv==null||isNaN(dv)?null:Math.round($("tUn").value==="km"?dv*1000:dv),iv=ms("tIv"),pa=ms("tPa");
+    const n=(se||1)*(re||1);return{se,re,dm,iv,pa,n,totM:dm!=null?dm*n:null,totS:iv!=null?iv*n+(pa||0)*(n-1):null}};
   const fD=m=>m>=1000?kmf(m/1000):m+" m";
   const totUpd=()=>{const c=calc();const p=[];
-    if(c.se||c.re)p.push(`${c.se?c.se+" série"+(c.se>1?"s":"")+" × ":""}${c.re||1} rep.${c.dm?" de "+fD(c.dm):""}${c.ds?" em "+fmtT(c.ds):""}`);
-    if(c.n>1&&(c.totM||c.totS))p.push(`Total: ${c.totM?fD(c.totM):""}${c.totM&&c.totS?" · ":""}${c.totS?fmtT(c.totS):""}`);
+    if(c.se||c.re)p.push(`${c.se?c.se+" × ":""}${c.re||1}${c.dm?" × "+fD(c.dm):""}${c.iv?" em "+fmtT(c.iv):""}${c.pa?" · pausa "+fmtT(c.pa):""}`);
+    if(c.n>1&&c.totM)p.push(`Total: ${fD(c.totM)}`);
     $("tTot").textContent=p.join(" — ")};
-  ["tSe","tRe","tKm","tMt","tMi","tSg"].forEach(id=>$(id).oninput=totUpd);totUpd();
+  ["tSe","tRe","tDi","tIv_m","tIv_s","tPa_m","tPa_s"].forEach(id=>$(id).oninput=totUpd);$("tUn").onchange=totUpd;totUpd();
   $("tOk").onclick=async()=>{
     const c=calc();
-    if(int("tSg")>59)return msg("Os segundos vão até 59.",1);if(int("tMt")>999)return msg("Metros vão até 999 — use o campo km.",1);
+    if(int("tIv_s")>59||int("tPa_s")>59)return msg("Os segundos vão até 59.",1);
+    if($("tDi").value.trim()&&c.dm==null)return msg("Distância inválida.",1);
     const row={aluno_id:t.aluno_id,data:$("tD").value,tipo:$("tT").value,titulo:$("tTi").value.trim(),descricao:$("tDe").value.trim(),
       distancia_km:c.totM!=null?c.totM/1000:null,duracao_min:c.totS!=null?Math.round(c.totS/60):null,
-      series:c.se,repeticoes:c.re,dist_m:c.dm,dur_seg:c.ds};
+      series:c.se,repeticoes:c.re,dist_m:c.dm,dur_seg:c.iv,pausa_seg:c.pa};
     if(!row.data)return msg("Escolha a data.",1);
     $("tOk").disabled=true;
     const salva=r=>novo?sb.from("treinos").insert(r):sb.from("treinos").update(r).eq("id",t.id);
     let{error}=await salva(row);
-    if(error&&/series|repeticoes|dist_m|dur_seg/.test(error.message)){
-      const{series,repeticoes,dist_m,dur_seg,...base}=row;({error}=await salva(base));
-      if(!error)alert("Treino salvo, mas séries/repetições ainda não ficam guardadas: rode no Supabase o comando SQL que o Claude passou.")}
+    if(error&&/pausa_seg/.test(error.message)){
+      const{pausa_seg,...base}=row;({error}=await salva(base));
+      if(!error)alert("Treino salvo, mas a pausa ainda não fica guardada: rode no Supabase o comando SQL que o Claude passou.")}
     if(error){$("tOk").disabled=false;return msg(error.message,1)}
     closeDlg();reloadSem(alunoSel,$("cBody"),true);
   };
@@ -614,7 +613,7 @@ function openCopy(aid,treinos,el){
     const dest=segunda($("cpS").value||addD(semana,7)),alvo=$("cpA").value;
     const diff=Math.round((parseD(dest)-parseD(semana))/864e5);
     if(diff===0&&alvo===aid)return msg("Escolha outra semana ou outro aluno.",1);
-    const rows=treinos.map(t=>({aluno_id:alvo,data:addD(t.data,diff),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao,distancia_km:t.distancia_km,duracao_min:t.duracao_min,...(t.series!=null||t.repeticoes!=null||t.dist_m!=null||t.dur_seg!=null?{series:t.series,repeticoes:t.repeticoes,dist_m:t.dist_m,dur_seg:t.dur_seg}:{})}));
+    const rows=treinos.map(t=>({aluno_id:alvo,data:addD(t.data,diff),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao,distancia_km:t.distancia_km,duracao_min:t.duracao_min,...(t.series!=null||t.repeticoes!=null||t.dist_m!=null||t.dur_seg!=null?{series:t.series,repeticoes:t.repeticoes,dist_m:t.dist_m,dur_seg:t.dur_seg,...(t.pausa_seg!=null?{pausa_seg:t.pausa_seg}:{})}:{})}));
     const{error}=await sb.from("treinos").insert(rows);if(error)return msg(error.message,1);
     closeDlg();alunoSel=alvo;semana=dest;renderCoach();
   };
