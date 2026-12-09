@@ -156,6 +156,13 @@ async function start(){
   const{data,error}=await sb.from("perfis").select("*").eq("id",session.user.id).maybeSingle();
   if(error||!data){$("app").innerHTML=`<div class="auth"><div class="box"><h1>Ops</h1><p>Não encontramos seu perfil. Saia e entre de novo.</p><button class="btn b2" id="out">Sair</button></div></div>`;$("out").onclick=()=>sb.auth.signOut();return}
   me=data;
+  if(me.papel!=="treinador"){
+    const mk=session.user.user_metadata&&session.user.user_metadata.marcas;
+    if(Array.isArray(mk)&&mk.length){
+      const{count}=await sb.from("recordes").select("id",{count:"exact",head:true}).eq("aluno_id",me.id);
+      if(!count)await sb.from("recordes").insert(mk.filter(m=>m&&m.km>0&&m.seg>0).map(m=>({aluno_id:me.id,prova:String(m.prova).slice(0,40),distancia_km:m.km,tempo_seg:Math.round(m.seg),data:hoje(),local:"Melhor marca (cadastro)"})));
+    }
+  }
   if(me.papel==="treinador"){view="alunos";await loadAlunos()}
   else if(!me.ativo){return renderPendente()}
   else view="hoje";
@@ -170,7 +177,8 @@ function renderAuth(){
    ${m==="nova"?`<label for="aP">Nova senha</label><input id="aP" type="password" autocomplete="new-password" minlength="6">`:`
    ${m==="cad"?`<label for="aN">Nome completo</label><input id="aN" autocomplete="name">`:""}
    <label for="aE">E-mail</label><input id="aE" type="email" autocomplete="email" inputmode="email">
-   ${m!=="esq"?`<label for="aP">Senha</label><input id="aP" type="password" autocomplete="${m==="cad"?"new-password":"current-password"}">`:""}`}
+   ${m!=="esq"?`<label for="aP">Senha</label><input id="aP" type="password" autocomplete="${m==="cad"?"new-password":"current-password"}">`:""}
+   ${m==="cad"?`<h3 style="margin-top:18px;font-size:19px">Suas melhores marcas</h3><p class="muted" style="margin:4px 0 0">Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.</p>${marcasInputs()}`:""}`}
    <button class="btn b1 full" style="margin-top:16px" id="aGo">${{login:"Entrar",cad:"Criar conta",esq:"Enviar link",nova:"Salvar nova senha"}[m]}</button>
    <div class="msg" id="msg"></div>
    <div class="btns" style="justify-content:space-between">
@@ -185,7 +193,8 @@ function renderAuth(){
     try{
       if(m==="login"){const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error;start()}
       else if(m==="cad"){const n=$("aN").value.trim();if(!n)throw new Error("Coloque seu nome.");if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");
-        const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n},emailRedirectTo:location.origin}});if(error)throw error;
+        const marcas=lerMarcas();if(!marcas.length)throw new Error("Preencha pelo menos uma das suas melhores marcas.");
+        const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n,marcas},emailRedirectTo:location.origin}});if(error)throw error;
         if(data.session){start()}else{msg("Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.")}}
       else if(m==="esq"){const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin});if(error)throw error;msg("Pronto! Enviamos um link para o seu e-mail.")}
       else if(m==="nova"){if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");const{error}=await sb.auth.updateUser({password:p});if(error)throw error;authMode="login";start()}
@@ -263,9 +272,11 @@ async function vHoje(){
   const h=hoje();
   const{treinos,byT}=await getTreinos(me.id,h,addD(h,1));
   const tH=treinos.filter(t=>t.data===h),tA=treinos.filter(t=>t.data!==h);
-  $("main").innerHTML=`<section class="card"><h2>Treino de hoje</h2>
+  const{count:nRec}=await sb.from("recordes").select("id",{count:"exact",head:true}).eq("aluno_id",me.id);
+  $("main").innerHTML=`${!nRec?`<section class="card" style="border-color:var(--verde)"><h2>Cadastre suas melhores marcas</h2><p style="margin:0">Com elas o treinador calcula os ritmos certos dos seus treinos.</p><div class="btns"><button class="btn b1" id="goMk">Cadastrar marcas</button></div></section>`:""}<section class="card"><h2>Treino de hoje</h2>
     ${tH.length?tH.map(t=>treinoHtml(t,byT[t.id])).join(""):`<div class="empty">Nenhum treino para hoje. Dia de descanso ou o treino ainda vai ser publicado.</div>`}</section>
     ${tA.length?`<section class="card"><h2>Amanhã</h2>${tA.map(t=>treinoHtml(t,byT[t.id])).join("")}</section>`:""}`;
+  if($("goMk"))$("goMk").onclick=()=>openMarcas(me.id,()=>render());
   bindReg(treinos,byT);
 }
 function bindReg(treinos,byT){
@@ -368,7 +379,8 @@ async function vEvolucao(aid,el){
    ${Object.keys(best).length?`<table><thead><tr><th>Prova</th><th class="n">Tempo</th><th class="n">Ritmo</th><th class="n">Data</th></tr></thead><tbody>
    ${Object.values(best).sort((a,b)=>a.distancia_km-b.distancia_km).map(r=>`<tr><td><b>${esc(r.prova)}</b>${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n"><b>${fmtT(r.tempo_seg)}</b></td><td class="n">${pace(r.tempo_seg,+r.distancia_km)}</td><td class="n">${fmtD(r.data)}/${r.data.slice(2,4)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Nenhuma prova registrada ainda.</div>`}
    <div class="btns"><button class="btn b1" id="addRec">+ Registrar prova</button>${(recs||[]).length?`<button class="btn b3" id="allRec">Ver todas (${recs.length})</button>`:""}</div>
-  </section>`;
+  </section>${ritmosCard(recs)}`;
+  bindRitmos(recs);
   $("addRec").onclick=()=>openRec(aid,el);
   if($("allRec"))$("allRec").onclick=()=>{
     $("dlgBox").innerHTML=`<h2>Todas as provas</h2><table><tbody>${recs.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(r=>`<tr><td><b>${esc(r.prova)}</b> · ${fmtD(r.data)}/${r.data.slice(2,4)}${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n">${fmtT(r.tempo_seg)}</td><td class="n"><button class="btn bd" style="min-height:36px;padding:2px 10px" data-dr="${r.id}">Apagar</button></td></tr>`).join("")}</tbody></table><div class="btns"><button class="btn b3" id="cl">Fechar</button></div>`;
@@ -376,6 +388,35 @@ async function vEvolucao(aid,el){
     document.querySelectorAll("[data-dr]").forEach(b=>b.onclick=async()=>{await sb.from("recordes").delete().eq("id",+b.dataset.dr);closeDlg();vEvolucao(aid,el)});
     openDlg();
   };
+}
+const MARCAS=[["5 km",5],["10 km",10],["Meia maratona",21.0975],["Maratona",42.195]];
+const PCTS=[60,65,70,75,80,85,90,95,100,105,110];
+function bestOf(recs){const b={};(recs||[]).forEach(r=>{if(!b[r.prova]||r.tempo_seg<b[r.prova].tempo_seg)b[r.prova]=r});return Object.values(b).sort((a,c)=>a.distancia_km-c.distancia_km)}
+const ritmoPct=(r,pct)=>r.tempo_seg/(+r.distancia_km)/(pct/100);
+function ritmosCard(recs){
+  const b=bestOf(recs);
+  if(!b.length)return `<section class="card"><h2>Ritmos de treino</h2><div class="empty">Cadastre pelo menos uma melhor marca para calcular os ritmos.</div></section>`;
+  return `<section class="card"><h2>Ritmos de treino</h2><p class="muted" style="margin:0">Calculados a partir da melhor marca. 100% = ritmo da prova; abaixo de 100% = mais lento; acima = mais rápido.</p>
+   <label for="rRef">Marca de referência</label><select id="rRef">${b.map((r,i)=>`<option value="${i}">${esc(r.prova)} · ${fmtT(r.tempo_seg)}</option>`).join("")}</select>
+   <div id="rTab" style="margin-top:10px"></div></section>`;
+}
+function bindRitmos(recs){
+  const b=bestOf(recs);if(!b.length||!$("rRef"))return;
+  const draw=()=>{const r=b[+$("rRef").value];
+    $("rTab").innerHTML=`<table><thead><tr><th>%</th><th class="n">Ritmo/km</th><th class="n">400 m</th><th class="n">1000 m</th><th class="n">km/h</th></tr></thead><tbody>${PCTS.map(pc=>{const sk=ritmoPct(r,pc);return `<tr${pc===100?' style="font-weight:700"':""}><td>${pc}%</td><td class="n">${fmtT(sk)}/km</td><td class="n">${fmtT(sk*0.4)}</td><td class="n">${fmtT(sk)}</td><td class="n">${String(Math.round(3600/sk*10)/10).replace(".",",")}</td></tr>`}).join("")}</tbody></table>`};
+  $("rRef").onchange=draw;draw();
+}
+function marcasInputs(){return `<div class="g2">${MARCAS.map((m,i)=>`<div><label for="mk${i}">${m[0]}${m[1]>20?` (${String(m[1]).split(".")[0]} km)`:""}</label><input id="mk${i}" placeholder="${m[1]>20?"h:mm:ss":"mm:ss"}" inputmode="numeric"></div>`).join("")}</div>`}
+function lerMarcas(){const out=[];for(let i=0;i<MARCAS.length;i++){const v=$("mk"+i).value.trim();if(!v)continue;const s=segs(v);if(!s)throw new Error("Tempo inválido em "+MARCAS[i][0]+". Use mm:ss ou h:mm:ss.");out.push({prova:MARCAS[i][0],km:MARCAS[i][1],seg:s})}return out}
+function openMarcas(aid,done){
+  $("dlgBox").innerHTML=`<h2>Suas melhores marcas</h2><p class="muted">Preencha as provas que você já correu. Se não lembrar o tempo exato, coloque o mais próximo.</p>${marcasInputs()}
+   <div class="btns"><button class="btn b1" id="mkOk">Salvar</button><button class="btn b3" id="mkNo">Agora não</button></div><div class="msg" id="msg"></div>`;
+  $("mkNo").onclick=closeDlg;
+  $("mkOk").onclick=async()=>{let ms;try{ms=lerMarcas()}catch(e){return msg(e.message,1)}
+    if(!ms.length)return msg("Preencha pelo menos uma marca.",1);
+    const{error}=await sb.from("recordes").insert(ms.map(m=>({aluno_id:aid,prova:m.prova,distancia_km:m.km,tempo_seg:m.seg,data:hoje(),local:"Melhor marca"})));
+    if(error)return msg(error.message,1);closeDlg();done&&done()};
+  openDlg();
 }
 const PROVAS=[["5 km",5],["10 km",10],["Meia maratona (21 km)",21.0975],["Maratona (42 km)",42.195],["Outra",null]];
 function openRec(aid,el){
@@ -487,8 +528,19 @@ function openTreino(t){
    <label for="tTi">Título</label><input id="tTi" value="${esc(t.titulo||"")}" placeholder="Ex.: 6 × 800 m">
    <label for="tDe">Descrição do treino</label><textarea id="tDe" placeholder="Aquecimento 15 min leve&#10;6 × 800 m ritmo 4:10/km, pausa 2 min&#10;Desaquecimento 10 min">${esc(t.descricao||"")}</textarea>
    <div class="g2"><div><label for="tK">Distância total (km)</label><input id="tK" inputmode="decimal" value="${t.distancia_km??""}"></div><div><label for="tM">Duração (min)</label><input id="tM" inputmode="numeric" value="${t.duracao_min??""}"></div></div>
+   <div class="log" id="tRit"><b>Ritmo pela % da melhor marca</b><br><span class="muted">Carregando marcas do aluno…</span></div>
    <div class="btns"><button class="btn b1" id="tOk">Salvar</button><button class="btn b3" id="tNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
   $("tNo").onclick=closeDlg;
+  sb.from("recordes").select("*").eq("aluno_id",t.aluno_id).then(({data})=>{
+    const b=bestOf(data),box=$("tRit");if(!box)return;
+    if(!b.length){box.innerHTML=`<b>Ritmo pela % da melhor marca</b><br><span class="muted">Este aluno ainda não cadastrou as melhores marcas.</span>`;return}
+    box.innerHTML=`<b>Ritmo pela % da melhor marca</b><div class="g2"><div><label for="tRef">Marca</label><select id="tRef">${b.map((r,i)=>`<option value="${i}">${esc(r.prova)} · ${fmtT(r.tempo_seg)}</option>`).join("")}</select></div><div><label for="tPct">Porcentagem</label><select id="tPct">${PCTS.map(p=>`<option ${p===85?"selected":""}>${p}</option>`).join("")}</select></div></div>
+      <p style="margin:10px 0 0" id="tRes"></p><div class="btns" style="margin-top:8px"><button class="btn b2" id="tIns" type="button">Inserir na descrição</button></div>`;
+    const txt=()=>{const r=b[+$("tRef").value],pc=+$("tPct").value,sk=ritmoPct(r,pc);return{sk,line:`Ritmo alvo: ${fmtT(sk)}/km · 400 m em ${fmtT(sk*0.4)} (${pc}% do ${r.prova})`}};
+    const upd=()=>{$("tRes").innerHTML=`<b style="font-size:20px">${fmtT(txt().sk)}/km</b> <span class="muted">· 400 m em ${fmtT(txt().sk*0.4)}</span>`};
+    $("tRef").onchange=upd;$("tPct").onchange=upd;upd();
+    $("tIns").onclick=()=>{const d=$("tDe");d.value=(d.value.trim()?d.value.replace(/\s+$/,"")+"\n":"")+txt().line};
+  });
   $("tOk").onclick=async()=>{
     const m=num($("tM").value);
     const row={aluno_id:t.aluno_id,data:$("tD").value,tipo:$("tT").value,titulo:$("tTi").value.trim(),descricao:$("tDe").value.trim(),distancia_km:num($("tK").value),duracao_min:m==null?null:Math.round(m)};
