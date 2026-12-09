@@ -163,3 +163,9 @@ grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 grant execute on function public.e_treinador() to authenticated;
+
+-- Séries, repetições, distância (m) e duração (s) de cada repetição
+alter table public.treinos add column if not exists series integer;
+alter table public.treinos add column if not exists repeticoes integer;
+alter table public.treinos add column if not exists dist_m integer;
+alter table public.treinos add column if not exists dur_seg integer;

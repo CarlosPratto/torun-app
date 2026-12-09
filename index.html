@@ -259,11 +259,19 @@ function status(t,reg){
   if(reg)return reg.feito?`<span class="tag ok">✓ Feito</span>`:`<span class="tag miss">Não feito</span>`;
   return t.data<hoje()?`<span class="tag miss">Sem registro</span>`:`<span class="tag pend">Pendente</span>`;
 }
+function metaTreino(t){
+  const fD=m=>m>=1000?kmf(m/1000):m+" m",p=[];
+  if(t.series||t.repeticoes)p.push(`🔁 ${t.series?t.series+" × ":""}${t.repeticoes||1}${t.dist_m?" × "+fD(+t.dist_m):""}${t.dur_seg?" em "+fmtT(+t.dur_seg):""}`);
+  if(t.distancia_km)p.push(`📏 ${kmf(+t.distancia_km)}${(t.series||t.repeticoes)?" total":""}`);
+  const sec=t.dur_seg!=null&&!(t.series||t.repeticoes)?+t.dur_seg:null;
+  if(sec)p.push(`⏱ ${fmtT(sec)}`);else if(t.duracao_min)p.push(`⏱ ${t.duracao_min} min${(t.series||t.repeticoes)?" total":""}`);
+  return p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:"";
+}
 function treinoHtml(t,reg,coach){
   return `<div class="treino"><div class="hd"><span class="tipo">${esc(t.tipo)}</span>${status(t,reg)}</div>
    ${t.titulo?`<h3>${esc(t.titulo)}</h3>`:""}
    ${t.descricao?`<p class="desc">${esc(t.descricao)}</p>`:""}
-   ${(t.distancia_km||t.duracao_min)?`<div class="meta">${t.distancia_km?`<span>📏 ${kmf(+t.distancia_km)}</span>`:""}${t.duracao_min?`<span>⏱ ${t.duracao_min} min</span>`:""}</div>`:""}
+   ${metaTreino(t)}
    ${reg?`<div class="log"><b>${reg.feito?"Registro do atleta":"Não realizado"}</b><br>
      ${reg.feito?`${reg.distancia_km?kmf(+reg.distancia_km)+" · ":""}${reg.duracao_min?reg.duracao_min+" min · ":""}${reg.distancia_km&&reg.duracao_min?pace(reg.duracao_min*60,+reg.distancia_km)+" · ":""}PSE ${reg.pse??"—"}${reg.sensacao?" · "+esc(reg.sensacao):""}`:""}
      ${reg.comentario?`<br><i>"${esc(reg.comentario)}"</i>`:""}</div>`:""}
@@ -534,12 +542,18 @@ async function vAlunos(){
 }
 function openTreino(t){
   const novo=!t.id;
+  const dm=t.dist_m!=null?+t.dist_m:(t.distancia_km!=null?Math.round(+t.distancia_km*1000):null);
+  const ds=t.dur_seg!=null?+t.dur_seg:(t.duracao_min!=null?+t.duracao_min*60:null);
+  const dI={km:dm?Math.floor(dm/1000)||"":"",m:dm?dm%1000||"":""},uI={mi:ds?Math.floor(ds/60)||"":"",s:ds?ds%60||"":""};
   $("dlgBox").innerHTML=`<h2>${novo?"Novo treino":"Editar treino"}</h2>
    <div class="g2"><div><label for="tD">Data</label><input id="tD" type="date" value="${t.data}"></div><div><label for="tT">Tipo</label><select id="tT">${TIPOS.map(x=>`<option ${t.tipo===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
    <label for="tMet">Método da sessão</label><select id="tMet"><option value="">Escolha para preencher o treino…</option>${METODOS.map(([g,it],gi)=>`<optgroup label="${g}">${it.map((m,mi)=>`<option value="${gi}-${mi}">${m[0]}</option>`).join("")}</optgroup>`).join("")}</select>
    <label for="tTi">Título</label><input id="tTi" value="${esc(t.titulo||"")}" placeholder="Ex.: Tiro curto · 10 × 400 m">
    <label for="tDe">Descrição do treino</label><textarea id="tDe" placeholder="Aquecimento 15 min leve&#10;6 × 800 m ritmo 4:10/km, pausa 2 min&#10;Desaquecimento 10 min">${esc(t.descricao||"")}</textarea>
-   <div class="g2"><div><label for="tK">Distância total (km)</label><input id="tK" inputmode="decimal" value="${t.distancia_km??""}"></div><div><label for="tM">Duração (min)</label><input id="tM" inputmode="numeric" value="${t.duracao_min??""}"></div></div>
+   <div class="g2"><div><label for="tSe">Séries</label><input id="tSe" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 2" value="${t.series??""}"></div><div><label for="tRe">Repetições</label><input id="tRe" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 10" value="${t.repeticoes??""}"></div></div>
+   <label>Distância <span class="muted" style="font-weight:400">(de cada repetição, se tiver)</span></label><div class="tempo"><input id="tKm" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${dI.km}"><span>km</span><input id="tMt" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${dI.m}"><span>m</span></div>
+   <label>Duração <span class="muted" style="font-weight:400">(de cada repetição, se tiver)</span></label><div class="tempo"><input id="tMi" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${uI.mi}"><span>min</span><input id="tSg" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${uI.s}"><span>s</span></div>
+   <p class="muted" id="tTot" style="margin:8px 0 0"></p>
    <div class="log" id="tRit"><b>Ritmo pela % da melhor marca</b><br><span class="muted">Carregando marcas do aluno…</span></div>
    <div class="btns"><button class="btn b1" id="tOk">Salvar</button><button class="btn b3" id="tNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
   $("tNo").onclick=closeDlg;
@@ -559,12 +573,29 @@ function openTreino(t){
     $("tRef").onchange=upd;$("tPct").onchange=upd;upd();
     $("tIns").onclick=()=>{const d=$("tDe");d.value=(d.value.trim()?d.value.replace(/\s+$/,"")+"\n":"")+txt().line};
   });
+  const int=id=>{const v=$(id).value.replace(/\D/g,"");return v===""?null:+v};
+  const calc=()=>{const se=int("tSe"),re=int("tRe"),km=int("tKm"),mt=int("tMt"),mi=int("tMi"),sg=int("tSg");
+    const dm=(km==null&&mt==null)?null:(km||0)*1000+(mt||0),ds=(mi==null&&sg==null)?null:(mi||0)*60+(sg||0);
+    const n=(se||1)*(re||1);return{se,re,dm,ds,n,totM:dm!=null?dm*n:null,totS:ds!=null?ds*n:null}};
+  const fD=m=>m>=1000?kmf(m/1000):m+" m";
+  const totUpd=()=>{const c=calc();const p=[];
+    if(c.se||c.re)p.push(`${c.se?c.se+" série"+(c.se>1?"s":"")+" × ":""}${c.re||1} rep.${c.dm?" de "+fD(c.dm):""}${c.ds?" em "+fmtT(c.ds):""}`);
+    if(c.n>1&&(c.totM||c.totS))p.push(`Total: ${c.totM?fD(c.totM):""}${c.totM&&c.totS?" · ":""}${c.totS?fmtT(c.totS):""}`);
+    $("tTot").textContent=p.join(" — ")};
+  ["tSe","tRe","tKm","tMt","tMi","tSg"].forEach(id=>$(id).oninput=totUpd);totUpd();
   $("tOk").onclick=async()=>{
-    const m=num($("tM").value);
-    const row={aluno_id:t.aluno_id,data:$("tD").value,tipo:$("tT").value,titulo:$("tTi").value.trim(),descricao:$("tDe").value.trim(),distancia_km:num($("tK").value),duracao_min:m==null?null:Math.round(m)};
+    const c=calc();
+    if(int("tSg")>59)return msg("Os segundos vão até 59.",1);if(int("tMt")>999)return msg("Metros vão até 999 — use o campo km.",1);
+    const row={aluno_id:t.aluno_id,data:$("tD").value,tipo:$("tT").value,titulo:$("tTi").value.trim(),descricao:$("tDe").value.trim(),
+      distancia_km:c.totM!=null?c.totM/1000:null,duracao_min:c.totS!=null?Math.round(c.totS/60):null,
+      series:c.se,repeticoes:c.re,dist_m:c.dm,dur_seg:c.ds};
     if(!row.data)return msg("Escolha a data.",1);
     $("tOk").disabled=true;
-    const{error}=novo?await sb.from("treinos").insert(row):await sb.from("treinos").update(row).eq("id",t.id);
+    const salva=r=>novo?sb.from("treinos").insert(r):sb.from("treinos").update(r).eq("id",t.id);
+    let{error}=await salva(row);
+    if(error&&/series|repeticoes|dist_m|dur_seg/.test(error.message)){
+      const{series,repeticoes,dist_m,dur_seg,...base}=row;({error}=await salva(base));
+      if(!error)alert("Treino salvo, mas séries/repetições ainda não ficam guardadas: rode no Supabase o comando SQL que o Claude passou.")}
     if(error){$("tOk").disabled=false;return msg(error.message,1)}
     closeDlg();reloadSem(alunoSel,$("cBody"),true);
   };
@@ -583,7 +614,7 @@ function openCopy(aid,treinos,el){
     const dest=segunda($("cpS").value||addD(semana,7)),alvo=$("cpA").value;
     const diff=Math.round((parseD(dest)-parseD(semana))/864e5);
     if(diff===0&&alvo===aid)return msg("Escolha outra semana ou outro aluno.",1);
-    const rows=treinos.map(t=>({aluno_id:alvo,data:addD(t.data,diff),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao,distancia_km:t.distancia_km,duracao_min:t.duracao_min}));
+    const rows=treinos.map(t=>({aluno_id:alvo,data:addD(t.data,diff),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao,distancia_km:t.distancia_km,duracao_min:t.duracao_min,...(t.series!=null||t.repeticoes!=null||t.dist_m!=null||t.dur_seg!=null?{series:t.series,repeticoes:t.repeticoes,dist_m:t.dist_m,dur_seg:t.dur_seg}:{})}));
     const{error}=await sb.from("treinos").insert(rows);if(error)return msg(error.message,1);
     closeDlg();alunoSel=alvo;semana=dest;renderCoach();
   };
