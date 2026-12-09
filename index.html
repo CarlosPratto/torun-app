@@ -199,7 +199,7 @@ function renderAuth(){
       else if(m==="cad"){const n=$("aN").value.trim();if(!n)throw new Error("Coloque seu nome.");if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");
         const marcas=lerMarcas();if(!marcas.length)throw new Error("Preencha pelo menos uma das suas melhores marcas.");
         const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n,marcas},emailRedirectTo:location.origin}});if(error)throw error;
-        if(data.session){start()}else{msg("Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.")}}
+        if(data.session){start()}else{msg("Conta criada! Confira seu e-mail (e a caixa de spam) para confirmar o cadastro e depois entre.");$("aGo").style.display="none"}}
       else if(m==="esq"){const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin});if(error)throw error;msg("Pronto! Enviamos um link para o seu e-mail.")}
       else if(m==="nova"){if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");const{error}=await sb.auth.updateUser({password:p});if(error)throw error;authMode="login";start()}
     }catch(err){msg(trad(err.message),1)}
@@ -213,6 +213,7 @@ function trad(m){
   if(/Email not confirmed/i.test(m))return"Confirme seu e-mail antes de entrar (veja sua caixa de entrada).";
   if(/already registered/i.test(m))return"Este e-mail já tem cadastro. Use \"Entrar\".";
   if(/rate limit/i.test(m))return"Muitas tentativas. Aguarde alguns minutos.";
+  if(/security purposes.*?(\d+) seconds/i.test(m))return`Por segurança, aguarde ${m.match(/(\d+) seconds/)[1]} segundos para tentar de novo. Se você já clicou em "Criar conta" antes, a conta já foi criada: confira seu e-mail.`;
   return m;
 }
 function msg(t,err){const m=$("msg");if(m){m.textContent=t;m.className="msg"+(err?" err":"")}}
