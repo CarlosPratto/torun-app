@@ -1,0 +1,165 @@
+-- =========================================================
+-- To Run RP10s – banco de dados do app
+-- Cole tudo no Supabase: SQL Editor → New query → Run
+-- =========================================================
+
+-- Perfis (um por usuário do login)
+create table if not exists public.perfis (
+  id uuid primary key references auth.users(id) on delete cascade,
+  nome text not null default '',
+  email text,
+  papel text not null default 'aluno' check (papel in ('aluno','treinador')),
+  plano text default '',
+  ativo boolean not null default false,
+  criado_em timestamptz not null default now()
+);
+
+-- Treinos publicados pelo treinador
+create table if not exists public.treinos (
+  id bigint generated always as identity primary key,
+  aluno_id uuid not null references public.perfis(id) on delete cascade,
+  data date not null,
+  tipo text not null default 'Rodagem',
+  titulo text not null default '',
+  descricao text not null default '',
+  distancia_km numeric,
+  duracao_min integer,
+  criado_em timestamptz not null default now()
+);
+create index if not exists treinos_aluno_data on public.treinos(aluno_id, data);
+
+-- Registro do treino feito (pelo aluno)
+create table if not exists public.registros (
+  id bigint generated always as identity primary key,
+  treino_id bigint references public.treinos(id) on delete set null,
+  aluno_id uuid not null references public.perfis(id) on delete cascade,
+  data date not null,
+  feito boolean not null default true,
+  distancia_km numeric,
+  duracao_min integer,
+  pse smallint check (pse between 0 and 10),
+  sensacao text,
+  comentario text,
+  criado_em timestamptz not null default now()
+);
+create unique index if not exists registros_um_por_treino on public.registros(treino_id) where treino_id is not null;
+create index if not exists registros_aluno_data on public.registros(aluno_id, data);
+
+-- Recordes e provas
+create table if not exists public.recordes (
+  id bigint generated always as identity primary key,
+  aluno_id uuid not null references public.perfis(id) on delete cascade,
+  prova text not null,
+  distancia_km numeric not null,
+  tempo_seg integer not null,
+  data date not null,
+  local text default '',
+  criado_em timestamptz not null default now()
+);
+
+-- Materiais (e-books, checklists, links)
+create table if not exists public.materiais (
+  id bigint generated always as identity primary key,
+  titulo text not null,
+  descricao text default '',
+  url text not null,
+  ordem integer default 0,
+  criado_em timestamptz not null default now()
+);
+
+-- Quem é treinador?
+create or replace function public.e_treinador() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.perfis where id = auth.uid() and papel = 'treinador');
+$$;
+
+-- Cria o perfil automaticamente quando um usuário é cadastrado
+create or replace function public.novo_usuario() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.perfis(id, email, nome)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'nome', split_part(new.email,'@',1)))
+  on conflict (id) do nothing;
+  return new;
+end; $$;
+drop trigger if exists ao_criar_usuario on auth.users;
+create trigger ao_criar_usuario after insert on auth.users
+  for each row execute function public.novo_usuario();
+
+-- Impede o aluno de se promover a treinador
+create or replace function public.protege_papel() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.papel <> old.papel and auth.uid() is not null and not public.e_treinador() then
+    new.papel := old.papel;
+  end if;
+  return new;
+end; $$;
+drop trigger if exists protege_papel on public.perfis;
+create trigger protege_papel before update on public.perfis
+  for each row execute function public.protege_papel();
+
+-- ===================== Regras de acesso =====================
+alter table public.perfis    enable row level security;
+alter table public.treinos   enable row level security;
+alter table public.registros enable row level security;
+alter table public.recordes  enable row level security;
+alter table public.materiais enable row level security;
+
+drop policy if exists perfis_ler on public.perfis;
+create policy perfis_ler on public.perfis for select to authenticated
+  using (id = auth.uid() or public.e_treinador());
+drop policy if exists perfis_editar on public.perfis;
+create policy perfis_editar on public.perfis for update to authenticated
+  using (id = auth.uid() or public.e_treinador());
+
+-- Impede o aluno de se liberar sozinho
+create or replace function public.protege_ativo() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.ativo <> old.ativo and auth.uid() is not null and not public.e_treinador() then
+    new.ativo := old.ativo;
+  end if;
+  return new;
+end; $$;
+drop trigger if exists protege_ativo on public.perfis;
+create trigger protege_ativo before update on public.perfis
+  for each row execute function public.protege_ativo();
+
+drop policy if exists treinos_ler on public.treinos;
+create policy treinos_ler on public.treinos for select to authenticated
+  using (aluno_id = auth.uid() or public.e_treinador());
+drop policy if exists treinos_treinador on public.treinos;
+create policy treinos_treinador on public.treinos for all to authenticated
+  using (public.e_treinador()) with check (public.e_treinador());
+
+drop policy if exists registros_ler on public.registros;
+create policy registros_ler on public.registros for select to authenticated
+  using (aluno_id = auth.uid() or public.e_treinador());
+drop policy if exists registros_aluno on public.registros;
+create policy registros_aluno on public.registros for all to authenticated
+  using (aluno_id = auth.uid() or public.e_treinador())
+  with check (aluno_id = auth.uid() or public.e_treinador());
+
+drop policy if exists recordes_todos on public.recordes;
+create policy recordes_todos on public.recordes for all to authenticated
+  using (aluno_id = auth.uid() or public.e_treinador())
+  with check (aluno_id = auth.uid() or public.e_treinador());
+
+drop policy if exists materiais_ler on public.materiais;
+create policy materiais_ler on public.materiais for select to authenticated using (true);
+drop policy if exists materiais_treinador on public.materiais;
+create policy materiais_treinador on public.materiais for all to authenticated
+  using (public.e_treinador()) with check (public.e_treinador());
+
+-- =========================================================
+-- DEPOIS de criar a SUA conta pelo próprio app (botão "Criar conta"),
+-- rode a linha abaixo trocando o e-mail para virar treinador:
+-- update public.perfis set papel = 'treinador', ativo = true, nome = 'Carlos Henrique' where email = 'SEU-EMAIL@exemplo.com';
+-- =========================================================
+
+-- Permissões (necessárias em projetos novos do Supabase)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.e_treinador() to authenticated;
