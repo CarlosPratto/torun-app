@@ -197,7 +197,7 @@ const ICON={
  alu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5"/></svg>'
 };
 
-let cadTipo="consultoria";let sb=null,me=null,view="hoje",semana=segunda(hoje()),alunoSel=null,coachSub="treinos",authMode="login",cache={alunos:[]};
+const EXP_LINK=/[?&]experiencia\b/.test(location.search);let cadTipo=EXP_LINK?"experiencia":"consultoria";let sb=null,me=null,view="hoje",semana=segunda(hoje()),alunoSel=null,coachSub="treinos",authMode=EXP_LINK?"cad":"login",cache={alunos:[]};
 
 /* ================= início ================= */
 if(!cfg.supabaseUrl||cfg.supabaseUrl.startsWith("COLE")||!window.supabase){
@@ -226,6 +226,7 @@ async function start(){
   }
   if(me.papel==="treinador"){view="alunos";await loadAlunos()}
   else if(me.tipo==="avaliacao"){view="aval"}
+  else if(me.tipo==="experiencia"&&me.ativo&&me.exp_fim&&hoje()>me.exp_fim){return renderExpFim()}
   else if(!me.ativo){return renderPendente()}
   else if(bloqueado(me)){return renderBloqueado()}
   else view="hoje";
@@ -238,11 +239,11 @@ function renderAuth(){
   $("app").innerHTML=`<div class="auth"><div class="box">
    <h1>To Run <em>RP10s</em></h1><p class="muted">Área do atleta</p>
    ${m==="nova"?`<label for="aP">Nova senha</label><input id="aP" type="password" autocomplete="new-password" minlength="6">`:`
-   ${m==="cad"?`<label>O que você quer?</label><div class="seg" id="aT"><button type="button" data-t="consultoria" aria-pressed="${cadTipo==="consultoria"}">Consultoria de treino</button><button type="button" data-t="avaliacao" aria-pressed="${cadTipo==="avaliacao"}">Só avaliação da corrida</button></div>
+   ${m==="cad"?`<label>O que você quer?</label><div class="seg" id="aT">${EXP_LINK?`<button type="button" data-t="experiencia" aria-pressed="${cadTipo==="experiencia"}">Período de experiência</button>`:""}<button type="button" data-t="consultoria" aria-pressed="${cadTipo==="consultoria"}">Consultoria de treino</button><button type="button" data-t="avaliacao" aria-pressed="${cadTipo==="avaliacao"}">Só avaliação da corrida</button></div>
    <label for="aN">Nome completo</label><input id="aN" autocomplete="name">`:""}
    <label for="aE">E-mail</label><input id="aE" type="email" autocomplete="email" inputmode="email">
    ${m!=="esq"?`<label for="aP">Senha</label><input id="aP" type="password" autocomplete="${m==="cad"?"new-password":"current-password"}">`:""}
-   ${m==="cad"&&cadTipo==="consultoria"?`<h3 style="margin-top:18px;font-size:19px">Suas melhores marcas</h3><p class="muted" style="margin:4px 0 0">Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.</p>${marcasInputs()}`:""}`}
+   ${m==="cad"&&cadTipo!=="avaliacao"?`<h3 style="margin-top:18px;font-size:19px">Suas melhores marcas</h3><p class="muted" style="margin:4px 0 0">Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.</p>${marcasInputs()}`:""}`}
    <button class="btn b1 full" style="margin-top:16px" id="aGo">${{login:"Entrar",cad:"Criar conta",esq:"Enviar link",nova:"Salvar nova senha"}[m]}</button>
    <div class="msg" id="msg"></div>
    <div class="btns" style="justify-content:space-between">
@@ -258,7 +259,7 @@ function renderAuth(){
     try{
       if(m==="login"){const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error;start()}
       else if(m==="cad"){const n=$("aN").value.trim();if(!n)throw new Error("Coloque seu nome.");if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");
-        const marcas=cadTipo==="consultoria"?lerMarcas():[];if(cadTipo==="consultoria"&&!marcas.length)throw new Error("Preencha pelo menos uma das suas melhores marcas.");
+        const marcas=cadTipo!=="avaliacao"?lerMarcas():[];if(cadTipo!=="avaliacao"&&!marcas.length)throw new Error("Preencha pelo menos uma das suas melhores marcas.");
         const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n,marcas,tipo:cadTipo},emailRedirectTo:location.origin}});if(error)throw error;
         if(data.session){start()}else{msg("Conta criada! Confira seu e-mail (e a caixa de spam) para confirmar o cadastro e depois entre.");$("aGo").style.display="none"}}
       else if(m==="esq"){const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin});if(error)throw error;msg("Pronto! Enviamos um link para o seu e-mail.")}
@@ -281,7 +282,7 @@ function msg(t,err){const m=$("msg");if(m){m.textContent=t;m.className="msg"+(er
 function renderPendente(){
   const w=cfg.whatsapp?`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent("Olá! Criei minha conta na área do atleta To Run RP10s ("+me.email+"). Pode liberar meu acesso?")}`:"";
   $("app").innerHTML=`<div class="auth"><div class="box"><h1>Quase lá, ${esc(me.nome.split(" ")[0])}!</h1>
-  <p>Sua conta foi criada. Agora o treinador precisa liberar seu acesso.</p>
+  <p>Sua conta foi criada. Agora o treinador precisa liberar ${me.tipo==="experiencia"?"seu período de experiência":"seu acesso"}.</p>
   ${w?`<a class="btn b1 full" href="${w}" target="_blank" rel="noopener">Avisar no WhatsApp</a>`:""}
   <div class="btns"><button class="btn b3" id="re">Já fui liberado</button><button class="btn b3" id="out">Sair</button></div></div></div>`;
   $("re").onclick=start;$("out").onclick=()=>sb.auth.signOut();
@@ -865,7 +866,7 @@ async function vHoje(){
   const{treinos,byT}=await getTreinos(me.id,h,addD(h,1));
   const tH=treinos.filter(t=>t.data===h),tA=treinos.filter(t=>t.data!==h);
   const{count:nRec}=await sb.from("recordes").select("id",{count:"exact",head:true}).eq("aluno_id",me.id);
-  $("main").innerHTML=`${avisoMensalidade()}${!cadOk(me)?`<section class="card" style="border-color:var(--verde)"><h2>Complete seu cadastro</h2><p style="margin:0">Informe sua data de nascimento, peso e altura. Leva 1 minuto.</p><div class="btns"><button class="btn b1" id="goCad2">Completar agora</button></div></section>`:""}${!nRec?`<section class="card" style="border-color:var(--verde)"><h2>Cadastre suas melhores marcas</h2><p style="margin:0">Com elas o treinador calcula os ritmos certos dos seus treinos.</p><div class="btns"><button class="btn b1" id="goMk">Cadastrar marcas</button></div></section>`:""}<section class="card"><h2>Treino de hoje</h2>
+  $("main").innerHTML=`${expBanner()}${avisoMensalidade()}${!cadOk(me)?`<section class="card" style="border-color:var(--verde)"><h2>Complete seu cadastro</h2><p style="margin:0">Informe sua data de nascimento, peso e altura. Leva 1 minuto.</p><div class="btns"><button class="btn b1" id="goCad2">Completar agora</button></div></section>`:""}${!nRec?`<section class="card" style="border-color:var(--verde)"><h2>Cadastre suas melhores marcas</h2><p style="margin:0">Com elas o treinador calcula os ritmos certos dos seus treinos.</p><div class="btns"><button class="btn b1" id="goMk">Cadastrar marcas</button></div></section>`:""}<section class="card"><h2>Treino de hoje</h2>
     ${tH.length?tH.map(t=>treinoHtml(t,byT[t.id])).join(""):`<div class="empty">Nenhum treino para hoje. Dia de descanso ou o treino ainda vai ser publicado.</div>`}</section>
     ${tA.length?`<section class="card"><h2>Amanhã</h2>${tA.map(t=>treinoHtml(t,byT[t.id])).join("")}</section>`:""}${minhaContaCard()}`;
   ["goCad","goCad2"].forEach(i=>{if($(i))$(i).onclick=()=>openCadastro(()=>render())});
@@ -1760,6 +1761,63 @@ async function avCompartilhar(lista,texto){
 function avTextoZap(nome,a,badK){
   return `Avaliação da corrida${nome?" - "+nome.split(" ")[0]:""}\nNota: ${a.nota==null?"—":String(a.nota).replace(".",",")} (${a.pontuacao==null?"—":Math.round(a.pontuacao)}/100)`+((badK||[]).length?`\nPontos a melhorar: ${badK.map(k=>AV_TX[k].nome).join(", ")}`:"")+(a.mensagem?`\n\n${a.mensagem}`:"")+`\n\nRelatório completo no app To Run RP10s, aba Evolução.`}
 
+/* ================= período de experiência ================= */
+let alunosSub="alunos";
+const expSegHtml=()=>`<div class="seg" id="aSub" style="margin:0 0 14px"><button data-s="alunos" aria-pressed="${alunosSub==="alunos"}">Alunos</button><button data-s="exp" aria-pressed="${alunosSub==="exp"}">Experiência</button></div>`;
+function bindExpSeg(){if($("aSub"))$("aSub").onclick=e=>{const b=e.target.closest("button");if(!b)return;alunosSub=b.dataset.s;renderCoach()}}
+const expLink=()=>location.origin+location.pathname.replace(/index\.html$/,"")+"?experiencia";
+const expDias=p=>p&&p.exp_fim?Math.round((parseD(p.exp_fim)-parseD(hoje()))/864e5):null;
+async function expLiberar(id,after){
+  const{data,error}=await sb.rpc("iniciar_experiencia",{p_uid:id});if(error)return alert(trad(error.message));
+  await loadAlunos();alert(`Experiência liberada até ${fmtDA(data)}.`);after&&after()}
+function expContratar(a,after){
+  $("dlgBox").innerHTML=`<h2>Contratar · ${esc(a.nome)}</h2><p class="muted" style="margin:0">O atleta sai da experiência e vira aluno da consultoria, com mensalidade.</p>
+   <label for="xP">Plano</label><select id="xP"><option>Silver</option><option ${a.plano==="Gold"?"selected":""}>Gold</option><option>Outro</option></select>
+   <label for="xV">Primeiro vencimento</label><input id="xV" type="date" value="${hoje()}">
+   <div class="btns"><button class="btn b1" id="xOk">Confirmar</button><button class="btn b3" id="xNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+  $("xNo").onclick=closeDlg;
+  $("xOk").onclick=async()=>{const{error}=await sb.from("perfis").update({tipo:"consultoria",ativo:true,plano:$("xP").value,proximo_venc:$("xV").value||hoje()}).eq("id",a.id);
+    if(error)return msg(error.message,1);closeDlg();await loadAlunos();after&&after()};
+  openDlg()}
+async function vExperiencia(){
+  const{data:c}=await sb.from("config_experiencia").select("*").eq("id",1).maybeSingle();const C=c||{vagas:3,semanas:6};
+  const xs=cache.alunos.filter(a=>a.tipo==="experiencia"),h=hoje();
+  const pedidos=xs.filter(a=>!a.exp_fim&&!a.ativo),ativos=xs.filter(a=>a.ativo&&a.exp_fim&&a.exp_fim>=h),fim=xs.filter(a=>a.exp_fim&&a.exp_fim<h&&a.ativo);
+  const outros=cache.alunos.filter(a=>!a.ativo&&a.tipo==="consultoria");
+  const livre=Math.max(0,C.vagas-ativos.length);
+  $("main").innerHTML=`${expSegHtml()}
+   <section class="card"><h2>Período de experiência</h2>
+    <p style="margin:4px 0 0"><b>${ativos.length} de ${C.vagas}</b> vagas ocupadas · ${C.semanas} semanas cada.</p>
+    <p class="muted" style="margin:6px 0 0">Mande este link para o atleta se cadastrar já como experiência. Depois é só liberar aqui.</p>
+    <div class="avPixK" style="margin-top:6px"><code>${esc(expLink())}</code><button class="btn b3" id="xCp" style="min-height:38px;padding:4px 12px">Copiar</button></div>
+    <details style="margin-top:10px"><summary class="muted">Mudar vagas e duração</summary>
+     <div class="g2"><div><label for="xVg">Vagas ao mesmo tempo</label><input id="xVg" inputmode="numeric" value="${C.vagas}"></div><div><label for="xSm">Duração (semanas)</label><input id="xSm" inputmode="numeric" value="${C.semanas}"></div></div>
+     <div class="btns"><button class="btn b2" id="xCfg">Salvar</button></div></details><div class="msg" id="msg"></div></section>
+   ${pedidos.length?`<section class="card"><h2>Pedidos de experiência</h2>${pedidos.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b1" data-xlib="${a.id}" ${livre?"":"disabled"}>Liberar</button></div></div>`).join("")}${livre?"":`<p class="muted" style="margin:8px 0 0">Sem vagas livres no momento.</p>`}</section>`:""}
+   <section class="card"><h2>Em experiência</h2>${ativos.length?ativos.map(a=>{const d=expDias(a);return `<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="venc ${d<=7?"warn":"ok"}">${d===0?"Termina hoje":`Faltam ${d} dia${d===1?"":"s"}`} · até ${fmtDA(a.exp_fim)}</span></div>
+     <div class="btns" style="margin:0;flex-wrap:wrap;justify-content:flex-end"><button class="btn b2" data-ver="${a.id}">Treinos</button><button class="btn b1" data-xcon="${a.id}">Contratar</button><button class="btn bd" data-xenc="${a.id}">Encerrar</button></div></div>`}).join(""):`<div class="empty">Nenhum atleta em experiência.</div>`}</section>
+   ${fim.length?`<section class="card"><h2>Experiência terminada</h2><p class="muted" style="margin:0">O acesso aos treinos já está bloqueado. Contrate ou encerre.</p>${fim.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="venc bad">Terminou em ${fmtDA(a.exp_fim)}</span></div><div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b1" data-xcon="${a.id}">Contratar</button><button class="btn bd" data-xenc="${a.id}">Encerrar</button></div></div>`).join("")}</section>`:""}
+   ${outros.length?`<section class="card"><h2>Colocar um cadastro em experiência</h2><p class="muted" style="margin:0">Atletas que criaram a conta normal e estão aguardando liberação.</p>${outros.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b2" data-xlib="${a.id}" ${livre?"":"disabled"}>Experiência</button></div>`).join("")}</section>`:""}`;
+  bindExpSeg();
+  $("xCp").onclick=async()=>{try{await navigator.clipboard.writeText(expLink());$("xCp").textContent="Copiado"}catch(e){}};
+  $("xCfg").onclick=async()=>{const v=Math.max(1,Math.round(num($("xVg").value)||3)),s=Math.max(1,Math.round(num($("xSm").value)||6));
+    const{error}=await sb.from("config_experiencia").update({vagas:v,semanas:s}).eq("id",1);if(error)return msg(error.message,1);vExperiencia()};
+  document.querySelectorAll("[data-xlib]").forEach(b=>b.onclick=()=>expLiberar(b.dataset.xlib,vExperiencia));
+  document.querySelectorAll("[data-xcon]").forEach(b=>b.onclick=()=>expContratar(cache.alunos.find(x=>x.id===b.dataset.xcon),vExperiencia));
+  document.querySelectorAll("[data-xenc]").forEach(b=>b.onclick=()=>{const a=cache.alunos.find(x=>x.id===b.dataset.xenc);
+    confirmar(`Encerrar a experiência de ${a.nome}? Ele perde o acesso aos treinos (os dados continuam salvos).`,async()=>{await sb.from("perfis").update({ativo:false}).eq("id",a.id);await loadAlunos();vExperiencia()})});
+  document.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.ver;view="treinos";coachSub="treinos";semana=segunda(hoje());renderCoach()});
+}
+function expBanner(){if(me.tipo!=="experiencia"||!me.exp_fim)return"";const d=expDias(me);
+  const zap=cfg.whatsapp?`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(`Olá! Sou ${me.nome}, estou no período de experiência e quero contratar a consultoria.`)}`:"";
+  return `<section class="card aviso ${d<=7?"warn":"ok"}"><h2>Período de experiência</h2><p style="margin:0">${d===0?"Termina hoje":`Faltam <b>${d} dia${d===1?"":"s"}</b>`} (até ${fmtDA(me.exp_fim)}). Gostou? Fale com o treinador para continuar.</p>${zap?`<div class="btns"><a class="btn b1" href="${zap}" target="_blank" rel="noopener">Quero continuar</a></div>`:""}</section>`}
+function renderExpFim(){
+  const zap=cfg.whatsapp?`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(`Olá! Sou ${me.nome}, meu período de experiência terminou e quero contratar a consultoria.`)}`:"";
+  $("app").innerHTML=`<div class="auth"><div class="box"><h1>Sua experiência terminou</h1>
+   <p>Seu período de experiência foi até ${fmtDA(me.exp_fim)}. Para continuar recebendo os treinos, fale com o treinador e escolha seu plano.</p>
+   ${zap?`<a class="btn b1 full" href="${zap}" target="_blank" rel="noopener">Quero continuar</a>`:""}
+   <div class="btns"><button class="btn b3" id="re">Já contratei</button><button class="btn b3" id="out">Sair</button></div></div></div>`;
+  $("re").onclick=start;$("out").onclick=()=>sb.auth.signOut()}
 /* ================= treinador ================= */
 async function loadAlunos(){
   const{data}=await sb.from("perfis").select("*").eq("papel","aluno").order("nome");
@@ -1768,7 +1826,7 @@ async function loadAlunos(){
 }
 async function renderCoach(){
   const nav=[["alunos","Alunos","alu"],["treinos","Treinos","sem"],["avaliacoes","Avaliação","ava"],["planos","Planos","pla"],["blocos","Blocos","blo"],["materiais","Materiais","mat"]];
-  if(view==="alunos"){shell("Painel do treinador",`${cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao").length} alunos ativos`,`<div class="loading">Carregando…</div>`,nav);await vAlunos()}
+  if(view==="alunos"){shell("Painel do treinador",`${cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao").length} alunos ativos`,`<div class="loading">Carregando…</div>`,nav);if(alunosSub==="exp")await vExperiencia();else await vAlunos()}
   else if(view==="treinos"){
     const at=cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao");
     shell("Treinos","",`<section class="card"><label for="sA" style="margin-top:0">Aluno</label><select id="sA">${at.length?at.map(a=>`<option value="${a.id}" ${a.id===alunoSel?"selected":""}>${esc(a.nome)}</option>`).join(""):`<option>Nenhum aluno ativo</option>`}</select>
@@ -1785,7 +1843,7 @@ async function renderCoach(){
 }
 async function vAlunos(){
   const h=hoje(),de=segunda(h),ate=addD(de,6);
-  const ativos=cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao"),pend=cache.alunos.filter(a=>!a.ativo&&a.tipo!=="avaliacao");
+  const ativos=cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao"),pend=cache.alunos.filter(a=>!a.ativo&&a.tipo==="consultoria");
   const[{data:trs},{data:regs}]=await Promise.all([
     sb.from("treinos").select("id,aluno_id,data,tipo").gte("data",de).lte("data",ate),
     sb.from("registros").select("*").gte("data",addD(h,-27)).lte("data",ate)]);
@@ -1799,17 +1857,17 @@ async function vAlunos(){
     st[a.id].rel=ult?ult.fim<=addD(h,-28):antigo});
   const comSem=ativos.filter(a=>!st[a.id].tem);
   const cpv=await comprovantesCard(),ppv=await proximasProvasCard(),avp=await avResumoCard();
-  $("main").innerHTML=`${avp}${cpv}${ppv}${pend.length?`<section class="card"><h2>Aguardando liberação</h2>${pend.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b1" data-lib="${a.id}">Liberar</button></div>`).join("")}</section>`:""}
+  $("main").innerHTML=`${expSegHtml()}${avp}${cpv}${ppv}${pend.length?`<section class="card"><h2>Aguardando liberação</h2>${pend.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b1" data-lib="${a.id}">Liberar</button></div>`).join("")}</section>`:""}
   ${comSem.length?`<section class="card"><h2>Sem treino nesta semana</h2><p class="muted" style="margin:0">${comSem.map(a=>esc(a.nome)).join(", ")}</p></section>`:""}
   <section class="card"><h2>Alunos ativos</h2>
-  ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}${s.ot.n?` <span class="dot ${NIVEL[s.ot.nivel][0]}" title="${NIVEL[s.ot.nivel][1]}">${["Verde","Amarelo","Vermelho"][s.ot.nivel]}</span>`:""}<br>
+  ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.tipo==="experiencia"?` <span class="tag">Experiência até ${fmtD(a.exp_fim||hoje())}</span>`:a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}${s.ot.n?` <span class="dot ${NIVEL[s.ot.nivel][0]}" title="${NIVEL[s.ot.nivel][1]}">${["Verde","Amarelo","Vermelho"][s.ot.nivel]}</span>`:""}<br>
     <span class="muted">${[idade(a.nascimento)!=null?idade(a.nascimento)+" anos":"",a.peso_kg?n1(+a.peso_kg)+" kg":"",a.altura_cm?n1(+a.altura_cm)+" cm":""].filter(Boolean).join(" · ")||"Cadastro incompleto"}</span><br>
     ${bloqueado(a)?`<span class="venc bad">Acesso bloqueado</span> `:a.liberado&&vencInfo(a)&&vencInfo(a).dias<0?`<span class="venc warn">Liberado por você</span> `:""}${(v=>v?`<span class="venc ${v.c}">${v.t} · ${fmtDA(a.proximo_venc)}</span> <button class="lnk" style="padding:0" data-pg="${a.id}">Registrar pagamento</button><br>`:"")(vencInfo(a))}
     <span class="muted">Semana: ${s.f}/${s.p} treinos feitos</span>${s.rel?` <button class="lnk" style="padding:0;color:var(--verde);font-weight:700" data-rel="${a.id}">Relatório disponível</button>`:""}${s.last?`<br><span class="muted">"${esc(s.last.comentario)}"</span>`:""}</div>
     <div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-ver="${a.id}">Treinos</button><button class="btn b3" data-ea="${a.id}">Editar</button></div></div>`}).join(""):`<div class="empty">Nenhum aluno ativo. Peça para o aluno criar a conta no app e libere aqui.</div>`}
   </section>
   <section class="card"><h2>Como adicionar um aluno</h2><p style="margin:0">Envie o link do app para o aluno. Ele toca em <b>Criar conta</b> e o nome dele aparece aqui em "Aguardando liberação". É só tocar em <b>Liberar</b>.</p></section>`;
-  bindComprovantes();
+  bindComprovantes();bindExpSeg();
   if($("goAv"))$("goAv").onclick=()=>{view="avaliacoes";renderCoach();scrollTo(0,0)};
   document.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.vp;view="treinos";coachSub="provas";renderCoach()});
   document.querySelectorAll("[data-pg]").forEach(b=>b.onclick=async()=>{const a=cache.alunos.find(x=>x.id===b.dataset.pg),novo=addMes(a.proximo_venc||hoje(),1);
@@ -1824,7 +1882,7 @@ async function vAlunos(){
      <label for="eP">Plano</label><select id="eP">${["","Silver","Gold","Outro"].map(p=>`<option ${a.plano===p?"selected":""} value="${p}">${p||"—"}</option>`).join("")}</select>
      <label for="eV">Próximo vencimento da mensalidade</label><input id="eV" type="date" value="${a.proximo_venc||""}">
      <label class="chk"><input type="checkbox" id="eL" ${a.liberado?"checked":""}> Liberar acesso mesmo com mensalidade atrasada</label>
-     <label for="eT">Tipo de cliente</label><select id="eT"><option value="consultoria" ${a.tipo!=="avaliacao"?"selected":""}>Consultoria (vê os treinos)</option><option value="avaliacao" ${a.tipo==="avaliacao"?"selected":""}>Só avaliação da corrida</option></select>
+     <label for="eT">Tipo de cliente</label><select id="eT"><option value="consultoria" ${a.tipo!=="avaliacao"?"selected":""}>Consultoria (vê os treinos)</option><option value="avaliacao" ${a.tipo==="avaliacao"?"selected":""}>Só avaliação da corrida</option>${a.tipo==="experiencia"?`<option value="experiencia" selected>Experiência (até ${fmtDA(a.exp_fim)})</option>`:""}</select>
      <p class="muted" style="font-size:13px">${[idade(a.nascimento)!=null?idade(a.nascimento)+" anos (nasc. "+fmtDA(a.nascimento)+")":"Sem data de nascimento",a.peso_kg?n1(+a.peso_kg)+" kg":"",a.altura_cm?n1(+a.altura_cm)+" cm":""].filter(Boolean).join(" · ")}</p>
      <div class="btns"><button class="btn b1" id="eOk">Salvar</button><button class="btn bd" id="eOff">Desativar acesso</button><button class="btn b3" id="eNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
     $("eNo").onclick=closeDlg;

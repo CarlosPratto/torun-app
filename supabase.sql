@@ -331,3 +331,6 @@ alter table public.avaliacoes add column if not exists video3_path text;  -- ví
 -- perfis.tipo ('consultoria' | 'avaliacao'); avaliacoes: modelo, origem (compra|gold|reavaliacao|treinador),
 -- pag_status, comprovante_path, valor, ref_id, audio_path; tabela config_avaliacao (preços, desconto, PIX);
 -- trigger regra_avaliacao valida Gold (1 a cada N meses), reavaliação (após N semanas) e compra (comprovante, valor calculado no servidor).
+-- Período de experiência (migração periodo_experiencia): perfis.exp_inicio/exp_fim, tipo 'experiencia',
+-- config_experiencia (vagas, semanas), função iniciar_experiencia(uid) com limite de vagas, em_dia bloqueia após exp_fim,
+-- trigger protege_tipo (só treinador muda tipo e datas). Link de cadastro: ?experiencia
