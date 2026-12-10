@@ -35,8 +35,13 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .avBar{height:12px;border-radius:999px;background:linear-gradient(90deg,#c62828,#f2c230 55%,#1f7a3a);position:relative;margin-top:8px;opacity:.9}.avBar div{height:100%;border-right:4px solid var(--tx);border-radius:999px}
 .avIt{border:1px solid var(--ln);border-left:5px solid var(--ln);border-radius:12px;padding:8px 12px;margin-top:8px}.avIt.ok{border-left-color:#1f7a3a}.avIt.bad{border-left-color:#c62828}
 .avIt summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.avItH{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.avIt small{color:var(--mut)}
+.avSlRow{display:grid;grid-template-columns:70px repeat(3,minmax(0,1fr));gap:6px;align-items:center;margin-top:6px}.avSlRow>b{font-size:14px}
+.avSl{min-height:52px;border-radius:12px;border:1.5px solid var(--ln);background:var(--bg);color:var(--tx);font:600 13px/1.2 Poppins,sans-serif;cursor:pointer;padding:4px}.avSl small{display:block;font-weight:500;color:var(--mut);font-size:11px;margin-top:2px}
+.avSl.feito{border-color:#1f7a3a}.avSl.feito small{color:#1f7a3a;font-weight:700}.avSl[aria-pressed=true]{background:var(--roxo);border-color:var(--roxo);color:#fff}.avSl[aria-pressed=true] small{color:#e6dcff}
+.avDot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}.avDot.ok{background:#1f7a3a}.avDot.bad{background:#c62828}
+.avQ{margin-top:16px;break-inside:avoid}
 .avBib{max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:4px 10px}
-@media print{.avIt,.avBar{-webkit-print-color-adjust:exact;print-color-adjust:exact}.avScore div{background:#fff!important}}
+@media print{.avIt,.avBar,.avDot{-webkit-print-color-adjust:exact;print-color-adjust:exact}.avScore div{background:#fff!important}}
 .relT{width:100%;border-collapse:collapse;font-size:14px}.relT th,.relT td{padding:6px 4px;border-bottom:1px solid var(--ln);text-align:left}.relT .n{text-align:right}
 @media print{body *{visibility:hidden}#dlg,#dlg *{visibility:visible}#dlg{position:absolute;inset:0;background:#fff;display:block}#dlg .box{max-height:none;overflow:visible;box-shadow:none;border-radius:0;background:#fff;color:#000;max-width:none}.noprint{display:none!important}.rel :not(.semaf):not(.dot){color:#000}.kpi{border:1px solid #ccc;background:#fff!important}.semaf,.dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}.relMarca span{color:#4b2a85!important}}
 .aviso.warn{border-color:#d9a400}.aviso.bad{border-color:#c62828}.aviso h2{margin-top:0}
@@ -1111,53 +1116,93 @@ async function vMateriais(coach){
 }
 
 /* ================= avaliação da corrida (vídeo) ================= */
-const AV_ITENS=[
- {k:"over",nome:"Overstride (pé à frente do quadril)",min:-10,max:5,
-  def:"Ângulo entre a vertical do quadril e o tornozelo da perna da frente no contato com o solo. Positivo = pé tocando à frente do corpo.",
+const AV_TX={
+ over:{nome:"Overstride (pé à frente do quadril)",def:"Ângulo entre a vertical do quadril e o tornozelo que está tocando o chão. Positivo = pé tocando à frente do corpo.",
   cons:"Pé tocando muito à frente do quadril funciona como um freio a cada passada: aumenta o impacto em joelho, canela e quadril e desperdiça energia.",
   dica:"Pense em tocar o chão embaixo do corpo, com passadas mais curtas e rápidas.",
   corr:"Aumentar um pouco a cadência (5 a 10%), educativos de skipping e anfersen, e fortalecimento de glúteos e posteriores."},
- {k:"cot",nome:"Ângulo do cotovelo",min:75,max:85,
-  def:"Ângulo entre braço e antebraço (ombro, cotovelo e punho).",
-  cons:"Braço muito aberto ou muito fechado desequilibra o tronco, gera rotação e gasta energia sem ajudar a passada.",
-  dica:"Cotovelo perto de 90 graus, braço balançando para frente e para trás, sem cruzar na frente do corpo.",
-  corr:"Educativo de braço parado e em marcha, prestando atenção na amplitude, e fortalecimento de ombros e core."},
- {k:"jf",nome:"Joelho da frente",min:135,max:180,
-  def:"Ângulo do joelho da perna que toca o solo (quadril, joelho e tornozelo).",
+ jfc:{nome:"Joelho da frente (contato)",def:"Ângulo do joelho da perna que toca o solo (quadril, joelho e tornozelo).",
   cons:"Joelho muito dobrado no contato aumenta a carga no quadríceps e no tendão patelar; joelho travado aumenta o impacto.",
   dica:"Toque o chão com o joelho levemente flexionado, nem travado nem afundando.",
   corr:"Agachamento, afundo e exercícios de pliometria leve para melhorar a absorção do impacto."},
- {k:"jt",nome:"Joelho de trás",min:0,max:91,
-  def:"Ângulo do joelho da perna que está no ar, atrás do corpo, no momento do contato da outra perna.",
+ jtc:{nome:"Joelho de trás (contato)",def:"Ângulo do joelho da perna que está no ar, atrás do corpo, no momento do contato da outra perna.",
   cons:"Perna de trás pouco dobrada deixa a recuperação lenta e a passada pesada.",
   dica:"Traga o calcanhar em direção ao glúteo, de forma solta, logo após o pé sair do chão.",
   corr:"Educativo anfersen (calcanhar no glúteo), skipping e fortalecimento de posteriores de coxa."},
- {k:"cab",nome:"Posição da cabeça",min:-8,max:2,
-  def:"Inclinação da linha orelha-nariz em relação à horizontal. Positivo = queixo para baixo, olhando o chão.",
+ pe:{nome:"Pé embaixo do quadril",def:"Ângulo entre a vertical do quadril e o tornozelo de apoio. Perto de 0 = pé bem embaixo do corpo.",
+  cons:"Pé de apoio muito à frente ou muito atrás do quadril nessa fase tira o alinhamento e a força não é bem aproveitada.",
+  dica:"Sinta o corpo passando 'por cima' da perna de apoio, com o pé embaixo do quadril.",
+  corr:"Skipping baixo, corrida com cadência um pouco maior e fortalecimento de glúteo médio."},
+ jaa:{nome:"Joelho de apoio (absorção)",def:"Ângulo do joelho de apoio com o pé embaixo do quadril: mostra quanto ele flexiona para absorver o impacto.",
+  cons:"Pouca flexão aumenta o impacto nas articulações; flexão demais 'afunda' a passada e sobrecarrega quadríceps e tendão patelar.",
+  dica:"O joelho flexiona de leve, como uma mola, e devolve a energia.",
+  corr:"Agachamento, afundo, step-down e pliometria leve (saltitos)."},
+ jla:{nome:"Joelho da perna livre (apoio)",def:"Ângulo do joelho da perna que está no ar, passando embaixo do corpo.",
+  cons:"Perna livre pouco dobrada fica 'longa' e lenta para voltar à frente, deixando a passada pesada.",
+  dica:"O calcanhar sobe em direção ao glúteo e passa perto da outra perna.",
+  corr:"Anfersen, skipping alto e fortalecimento de posteriores e flexores do quadril."},
+ ext:{nome:"Extensão do quadril (propulsão)",def:"Quanto a coxa da perna de apoio vai para trás da vertical do quadril no momento em que o pé sai do chão.",
+  cons:"Pouca extensão de quadril reduz a impulsão: a passada fica curta e a panturrilha trabalha mais do que deveria.",
+  dica:"Empurre o chão para trás usando o glúteo, deixando o quadril 'abrir'.",
+  corr:"Mobilidade de flexores do quadril, ponte de glúteo, elevação de quadril unilateral e educativo de passada saltada."},
+ jap:{nome:"Joelho de apoio (empurrada)",def:"Ângulo do joelho de apoio quando o pé está saindo do chão.",
+  cons:"Joelho que não estende bem na saída perde força de impulsão.",
+  dica:"Termine a empurrada com a perna quase estendida, sem travar.",
+  corr:"Passada saltada, saltos unilaterais e fortalecimento de panturrilha."},
+ jlp:{nome:"Joelho da perna livre (propulsão)",def:"Ângulo do joelho da perna que está vindo à frente quando o outro pé sai do chão.",
+  cons:"Perna livre muito esticada ou muito baixa deixa a passada lenta e favorece o overstride.",
+  dica:"Traga o joelho à frente, de forma solta, com o pé passando embaixo do joelho.",
+  corr:"Skipping, elevação de joelhos e fortalecimento dos flexores do quadril."},
+ cot:{nome:"Ângulo do cotovelo",def:"Ângulo entre braço e antebraço (ombro, cotovelo e punho).",
+  cons:"Braço muito aberto ou muito fechado desequilibra o tronco, gera rotação e gasta energia sem ajudar a passada.",
+  dica:"Cotovelo perto de 90 graus, braço balançando para frente e para trás, sem cruzar na frente do corpo.",
+  corr:"Educativo de braço parado e em marcha, prestando atenção na amplitude, e fortalecimento de ombros e core."},
+ cab:{nome:"Posição da cabeça",def:"Inclinação da linha orelha-nariz em relação à horizontal. Positivo = queixo para baixo, olhando o chão.",
   cons:"Cabeça muito para baixo ou para cima tira o alinhamento do tronco e tensiona pescoço e ombros.",
   dica:"Olhar para frente, uns 15 a 20 metros à frente, com o queixo neutro.",
   corr:"Correr pensando em 'crescer', ombros soltos; mobilidade de pescoço e fortalecimento de core."},
- {k:"tro",nome:"Inclinação do tronco",min:5,max:11,
-  def:"Inclinação da linha quadril-ombro em relação à vertical. Positivo = tronco inclinado para frente.",
+ tro:{nome:"Inclinação do tronco",def:"Inclinação da linha quadril-ombro em relação à vertical. Positivo = tronco inclinado para frente.",
   cons:"Tronco reto demais ou para trás freia a corrida; inclinado demais sobrecarrega lombar e posteriores.",
   dica:"Incline o corpo inteiro levemente para frente, a partir do tornozelo, sem quebrar a cintura.",
-  corr:"Fortalecimento de core e glúteos, educativos de queda para frente e corridas em leve subida."}];
-const AV_PTS=["nariz","orelha","ombro","cotovelo","punho","quadril","joelhoF","tornozeloF","joelhoT","tornozeloT"];
-const AV_LIG=[["orelha","nariz"],["orelha","ombro"],["ombro","cotovelo"],["cotovelo","punho"],["ombro","quadril"],["quadril","joelhoF"],["joelhoF","tornozeloF"],["quadril","joelhoT"],["joelhoT","tornozeloT"]];
-const AV_PAD={nariz:[.6,.16],orelha:[.55,.17],ombro:[.52,.27],cotovelo:[.46,.38],punho:[.53,.44],quadril:[.5,.5],joelhoF:[.58,.66],tornozeloF:[.6,.85],joelhoT:[.42,.64],tornozeloT:[.33,.66]};
+  corr:"Fortalecimento de core e glúteos, educativos de queda para frente e corridas em leve subida."}};
+const AV_FASES=[
+ {f:"contato",nome:"Contato inicial",quando:"o pé acabou de tocar o chão, à frente do corpo",it:[["over",-10,5],["jfc",135,180],["jtc",0,91],["cot",75,85],["cab",-8,2],["tro",5,11]]},
+ {f:"apoio",nome:"Apoio médio",quando:"o pé de apoio está embaixo do quadril",it:[["pe",-5,5],["jaa",135,150],["jla",0,90],["cot",75,85],["cab",-8,2],["tro",5,11]]},
+ {f:"prop",nome:"Propulsão",quando:"o pé está saindo do chão, atrás do corpo",it:[["ext",10,25],["jap",150,175],["jlp",60,110],["cot",75,85],["cab",-8,2],["tro",5,11]]}];
+const AV_PERNA={D:"Perna direita",E:"Perna esquerda"};
+const AV_SLOTS=["D","E"].flatMap(p=>AV_FASES.map(f=>({id:p+"-"+f.f,perna:p,fase:f.f})));
+const avFase=f=>AV_FASES.find(x=>x.f===f)||AV_FASES[0];
+const avSlotNome=id=>{const[p,f]=id.split("-");return `${AV_PERNA[p]||""} · ${avFase(f).nome}`};
+const AV_PTS=["nariz","orelha","ombro","cotovelo","punho","quadril","joelhoA","tornozeloA","joelhoL","tornozeloL"];
+const AV_LIG=[["orelha","nariz"],["orelha","ombro"],["ombro","cotovelo"],["cotovelo","punho"],["ombro","quadril"],["quadril","joelhoA"],["joelhoA","tornozeloA"],["quadril","joelhoL"],["joelhoL","tornozeloL"]];
+const AV_LAB={over:"tornozeloA",pe:"tornozeloA",ext:"quadril",jfc:"joelhoA",jaa:"joelhoA",jap:"joelhoA",jtc:"joelhoL",jla:"joelhoL",jlp:"joelhoL",cot:"cotovelo",cab:"orelha",tro:"ombro"};
+function avPad(f){const b={nariz:[.6,.16],orelha:[.55,.17],ombro:[.52,.27],cotovelo:[.46,.38],punho:[.53,.44],quadril:[.5,.5]};
+  if(f==="contato")return{...b,joelhoA:[.58,.66],tornozeloA:[.6,.85],joelhoL:[.42,.64],tornozeloL:[.33,.66]};
+  if(f==="apoio")return{...b,joelhoA:[.53,.67],tornozeloA:[.5,.85],joelhoL:[.45,.6],tornozeloL:[.38,.68]};
+  return{...b,joelhoA:[.44,.67],tornozeloA:[.38,.85],joelhoL:[.6,.6],tornozeloL:[.58,.75]}}
 const avAng=(a,b,c)=>{const v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]];const d=Math.hypot(...v1)*Math.hypot(...v2);if(!d)return null;
   return Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/d)))*180/Math.PI};
 function avCalc(P,W,H,dir){const p=k=>[P[k][0]*W,P[k][1]*H],r=v=>v==null?null:Math.round(v*10)/10;
-  const hp=p("quadril"),af=p("tornozeloF"),sh=p("ombro"),er=p("orelha"),no=p("nariz");
-  return{over:r(Math.atan2(dir*(af[0]-hp[0]),af[1]-hp[1])*180/Math.PI),
+  const hp=p("quadril"),aa=p("tornozeloA"),ka=p("joelhoA"),sh=p("ombro"),er=p("orelha"),no=p("nariz");
+  const foot=r(Math.atan2(dir*(aa[0]-hp[0]),aa[1]-hp[1])*180/Math.PI),jA=r(avAng(hp,ka,aa)),jL=r(avAng(hp,p("joelhoL"),p("tornozeloL")));
+  return{over:foot,pe:foot,ext:r(Math.atan2(-dir*(ka[0]-hp[0]),ka[1]-hp[1])*180/Math.PI),
+    jfc:jA,jaa:jA,jap:jA,jtc:jL,jla:jL,jlp:jL,
     cot:r(avAng(p("ombro"),p("cotovelo"),p("punho"))),
-    jf:r(avAng(hp,p("joelhoF"),af)),
-    jt:r(avAng(hp,p("joelhoT"),p("tornozeloT"))),
     cab:r(Math.atan2(no[1]-er[1],dir*(no[0]-er[0]))*180/Math.PI),
     tro:r(Math.atan2(dir*(sh[0]-hp[0]),hp[1]-sh[1])*180/Math.PI)}}
+const avOk=v=>v&&v.valor!=null&&v.valor>=v.min&&v.valor<=v.max;
 const avPts=(v,min,max)=>v==null?null:v>=min&&v<=max?100:Math.max(0,Math.round(100-5*(v<min?min-v:v-max)));
-function avScore(itens){const s=itens.map(i=>avPts(i.valor,i.min,i.max)).filter(x=>x!=null);return s.length?Math.round(s.reduce((a,b)=>a+b,0)/s.length):null}
+function avScoreV(vals){const s=Object.values(vals||{}).map(v=>avPts(v.valor,v.min,v.max)).filter(x=>x!=null);return s.length?Math.round(s.reduce((a,b)=>a+b,0)/s.length):null}
 const avNota=s=>s==null?null:Math.round(s)/10;
+// converte avaliações antigas (1 quadro) para o formato de quadros
+function avQuadros(a){
+  if(a.quadros&&Object.keys(a.quadros).length)return a.quadros;
+  if(!(a.itens||[]).some(i=>i.valor!=null))return{};
+  const map={over:"over",cot:"cot",jf:"jfc",jt:"jtc",cab:"cab",tro:"tro"},valores={};
+  (a.itens||[]).forEach(i=>{if(map[i.k])valores[map[i.k]]={valor:i.valor,min:i.min,max:i.max}});
+  return{"D-contato":{slot:"D-contato",fase:"contato",perna:"D",frame_path:a.frame_path,valores,pontuacao:avScoreV(valores)}}}
+function avTextos(a){const t={};Object.keys(AV_TX).forEach(k=>t[k]={cons:AV_TX[k].cons,dica:AV_TX[k].dica,corr:AV_TX[k].corr});
+  const map={jf:"jfc",jt:"jtc"};(a.itens||[]).forEach(i=>{const k=map[i.k]||i.k;if(t[k])["cons","dica","corr"].forEach(f=>{if(i[f]!=null)t[k][f]=i[f]})});return t}
 const AV_ST={enviado:"Aguardando análise",analisada:"Análise pronta"};
 
 async function avEnviar(aid,after){
@@ -1201,7 +1246,7 @@ function bindAvCard(aid,coach,after){
   document.querySelectorAll("[data-avan]").forEach(b=>b.onclick=()=>avAnalisar(b.dataset.avan,after));
   document.querySelectorAll("[data-avdel]").forEach(b=>b.onclick=()=>confirmar("Apagar esta avaliação e o vídeo? Não dá para desfazer.",async()=>{
     const{data:a}=await sb.from("avaliacoes").select("*").eq("id",b.dataset.avdel).single();
-    if(a){const ps=[a.video_path,a.frame_path].filter(Boolean);if(ps.length)await sb.storage.from("avaliacoes").remove(ps);await sb.from("avaliacoes").delete().eq("id",a.id)}
+    if(a){const ps=[a.video_path,a.frame_path,...Object.values(a.quadros||{}).map(q=>q.frame_path)].filter(Boolean);if(ps.length)await sb.storage.from("avaliacoes").remove(ps);await sb.from("avaliacoes").delete().eq("id",a.id)}
     after&&after()}));
 }
 async function avPendentesCard(){
@@ -1220,143 +1265,174 @@ async function avPose(){
   AVPOSE=await v.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task"},runningMode:"IMAGE",numPoses:1});
   return AVPOSE;
 }
-function avDeLandmarks(lm){
+function avDeLandmarks(lm,perna){
   const vis=i=>lm[i].visibility??1,ladoE=vis(11)+vis(13)+vis(15)+vis(23)>=vis(12)+vis(14)+vis(16)+vis(24);
-  const I=ladoE?{ear:7,sh:11,el:13,wr:15,hp:23}:{ear:8,sh:12,el:14,wr:16,hp:24};
+  const I=ladoE?{ear:7,sh:11,el:13,wr:15}:{ear:8,sh:12,el:14,wr:16};
   const dir=lm[0].x>=lm[I.ear].x?1:-1;
-  const legs=[[25,27],[26,28]].sort((a,b)=>dir*(lm[b[1]].x-lm[a[1]].x));
+  const A=perna==="E"?[25,27]:[26,28],L=perna==="E"?[26,28]:[25,27];
   const q=i=>[lm[i].x,lm[i].y];
   return{dir,P:{nariz:q(0),orelha:q(I.ear),ombro:q(I.sh),cotovelo:q(I.el),punho:q(I.wr),quadril:[(lm[23].x+lm[24].x)/2,(lm[23].y+lm[24].y)/2],
-    joelhoF:q(legs[0][0]),tornozeloF:q(legs[0][1]),joelhoT:q(legs[1][0]),tornozeloT:q(legs[1][1])}};
+    joelhoA:q(A[0]),tornozeloA:q(A[1]),joelhoL:q(L[0]),tornozeloL:q(L[1])}};
 }
+async function avUrl(path){if(!path)return null;const{data}=await sb.storage.from("avaliacoes").createSignedUrl(path,3600);return data?data.signedUrl:null}
 async function avAnalisar(id,after){
   const[{data:a},bib]=await Promise.all([sb.from("avaliacoes").select("*").eq("id",id).single(),carregaBib()]);
   if(!a)return alert("Avaliação não encontrada.");
-  const al=cache.alunos.find(x=>x.id===a.aluno_id);
-  const st={P:a.pontos?.P?JSON.parse(JSON.stringify(a.pontos.P)):null,dir:a.pontos?.dir||1,
-    itens:AV_ITENS.map(d=>{const o=(a.itens||[]).find(x=>x.k===d.k)||{};return{k:d.k,nome:d.nome,min:o.min??d.min,max:o.max??d.max,valor:o.valor??null,cons:o.cons??d.cons,dica:o.dica??d.dica,corr:o.corr??d.corr}}),
-    rec:new Set((a.blocos_rec||[]).map(b=>b.id)),img:null,limpo:false,mudou:false};
+  const al=cache.alunos.find(x=>x.id===a.aluno_id),pnome=(al?al.nome:"atleta").split(" ")[0].toLowerCase();
+  const Q=JSON.parse(JSON.stringify(avQuadros(a))),TX=avTextos(a);
+  const st={slot:(AV_SLOTS.find(s=>!Q[s.id])||AV_SLOTS[0]).id,cur:null,saved:null,rec:new Set((a.blocos_rec||[]).map(b=>b.id))};
   $("dlgBox").innerHTML=`<h2>Análise · ${esc(al?al.nome:"")}</h2>${a.obs_atleta?`<p class="muted" style="margin:4px 0 0">Atleta: "${esc(a.obs_atleta)}"</p>`:""}
-   <div id="avVidW"><p class="muted" style="margin:8px 0 0" id="avVidMsg">Carregando vídeo…</p><video id="avV" playsinline muted controls preload="auto" style="width:100%;max-height:50vh;border-radius:12px;background:#000;display:none"></video></div>
+   <div id="avVidW"><p class="muted" style="margin:8px 0 0" id="avVidMsg">Carregando vídeo…</p><video id="avV" playsinline muted controls preload="auto" style="width:100%;max-height:45vh;border-radius:12px;background:#000;display:none"></video></div>
    <div class="btns" style="margin-top:8px"><button class="btn b3" id="avM1">− quadro</button><button class="btn b3" id="avP1">+ quadro</button>
     <select id="avSp" style="width:auto"><option value="1">Velocidade 1x</option><option value="0.5">0,5x</option><option value="0.25" selected>0,25x</option></select></div>
-   <p class="muted" style="font-size:13px;margin:4px 0 0">Pare o vídeo no exato momento em que o pé da frente toca o chão e toque em "Analisar este quadro".</p>
+   <h3 style="margin:14px 0 4px">Quadros do relatório</h3><div id="avSlots"></div>
+   <p style="margin:8px 0 0" id="avQuando"></p>
    <div class="btns"><button class="btn b1" id="avGo">Analisar este quadro</button><label class="btn b3" style="cursor:pointer">Usar foto<input type="file" id="avImg" accept="image/*" style="display:none"></label></div>
    <div id="avCvW" style="display:none;margin-top:10px"><canvas id="avCv" style="width:100%;border-radius:12px;touch-action:none;background:#000"></canvas>
     <p class="muted" style="font-size:13px;margin:4px 0 0" id="avPoseMsg"></p>
-    <div class="btns"><button class="btn b2" id="avBx">Baixar / compartilhar imagem</button><button class="btn b3" id="avDir">Inverter sentido</button><button class="btn b3" id="avLeg">Trocar perna da frente</button></div></div>
+    <div class="btns" id="avEdBtns"><button class="btn b1" id="avConf">Confirmar este quadro</button><button class="btn b3" id="avDir">Inverter sentido</button><button class="btn b3" id="avLeg">Trocar pernas</button></div>
+    <div class="btns" id="avSvBtns"><button class="btn b2" id="avBx">Compartilhar imagem</button><button class="btn bd" id="avRm">Remover quadro</button></div></div>
    <div id="avRes"></div>
    <label for="avMsg">Mensagem do treinador</label><textarea id="avMsg" rows="4" placeholder="Resumo da análise e o que vamos trabalhar">${esc(a.mensagem||"")}</textarea>
    <label>Blocos recomendados (da biblioteca)</label>
    <div class="avBib">${BIB_CATS.map(c=>{const l=bib.filter(b=>b.categoria===c);return l.length?`<p class="muted" style="margin:8px 0 2px;font-weight:700">${esc(c)}</p>${l.map(b=>`<label class="chk"><input type="checkbox" data-rec="${b.id}" ${st.rec.has(b.id)?"checked":""}> ${esc(b.nome)}</label>`).join("")}`:""}).join("")||`<p class="muted">A biblioteca está vazia.</p>`}</div>
-   <p class="muted" style="font-size:13px;margin:12px 0 0">Ao finalizar, o vídeo é apagado e fica guardada só a imagem do quadro com as marcações (bem leve).</p>
+   <p class="muted" style="font-size:13px;margin:12px 0 0">Ao finalizar, o vídeo é apagado. Ficam guardadas só as imagens dos quadros confirmados (bem leves).</p>
    <div class="btns"><button class="btn b1" id="avSave">Finalizar e enviar ao atleta</button><button class="btn b3" id="avRasc">Salvar rascunho</button><button class="btn b3" id="avNo">Fechar</button></div><div class="msg" id="msg"></div>`;
   $("avNo").onclick=()=>{closeDlg();after&&after()};
   const V=$("avV"),cv=$("avCv"),ctx=cv.getContext("2d");
-  // vídeo: baixa como blob para o quadro poder ser salvo
   (async()=>{try{if(!a.video_path)throw new Error("sem vídeo");
-    const{data:s,error}=await sb.storage.from("avaliacoes").createSignedUrl(a.video_path,3600);if(error)throw error;
-    const r=await fetch(s.signedUrl);if(!r.ok)throw new Error("download");const bl=await r.blob();
-    V.src=URL.createObjectURL(bl);V.style.display="block";V.playbackRate=.25;$("avVidMsg").textContent="";
+    const u=await avUrl(a.video_path);if(!u)throw new Error("url");const r=await fetch(u);if(!r.ok)throw new Error("download");
+    V.src=URL.createObjectURL(await r.blob());V.style.display="block";V.playbackRate=.25;$("avVidMsg").textContent="";
     V.onerror=()=>{$("avVidMsg").textContent="Este navegador não abriu o vídeo (formato HEVC do iPhone?). Tente pelo celular, ou tire um print do quadro e use \"Usar foto\"."};
-  }catch(e){$("avVidMsg").textContent=a.video_path?"Não foi possível carregar o vídeo. Use \"Usar foto\" com um print do quadro.":"O vídeo já foi apagado depois da análise (para economizar espaço). Para escolher outro quadro, use \"Usar foto\"."}})();
+  }catch(e){$("avVidMsg").textContent=a.video_path?"Não foi possível carregar o vídeo. Use \"Usar foto\" com um print do quadro.":"O vídeo já foi apagado depois da análise. Para trocar um quadro, use \"Usar foto\"."}})();
   $("avSp").onchange=()=>V.playbackRate=+$("avSp").value;
   $("avM1").onclick=()=>{V.pause();V.currentTime=Math.max(0,V.currentTime-1/30)};
   $("avP1").onclick=()=>{V.pause();V.currentTime=Math.min(V.duration||0,V.currentTime+1/30)};
-  const desenha=()=>{if(!st.img)return;const W=cv.width,H=cv.height;ctx.drawImage(st.img,0,0,W,H);if(!st.P||!st.limpo)return;
-    const p=k=>[st.P[k][0]*W,st.P[k][1]*H],lw=Math.max(2,W/300);
+  const fase=()=>avFase(st.slot.split("-")[1]);
+  const slotsUI=()=>{const n=Object.keys(Q).length;
+    $("avSlots").innerHTML=`<p class="muted" style="margin:0 0 6px;font-size:13px">${n} de 6 confirmados. Toque no quadro que vai analisar.</p>`+["D","E"].map(p=>`<div class="avSlRow"><b>${p==="D"?"Direita":"Esquerda"}</b>${AV_FASES.map(f=>{const id=p+"-"+f.f,q=Q[id];
+      return `<button class="avSl ${q?"feito":""}" data-sl="${id}" aria-pressed="${st.slot===id}">${f.nome}<small>${q?"Nota "+String(avNota(q.pontuacao)??"—").replace(".",","):"vazio"}</small></button>`}).join("")}</div>`).join("");
+    document.querySelectorAll("[data-sl]").forEach(b=>b.onclick=()=>abreSlot(b.dataset.sl));
+    $("avQuando").innerHTML=`<b>${esc(avSlotNome(st.slot))}:</b> pare o vídeo quando ${fase().quando}, com a <b>${st.slot[0]==="D"?"perna direita":"perna esquerda"}</b> no chão.`};
+  const desenha=()=>{const c=st.cur;if(!c)return;const W=cv.width,H=cv.height;ctx.drawImage(c.img,0,0,W,H);
+    const p=k=>[c.P[k][0]*W,c.P[k][1]*H],lw=Math.max(2,W/300);
     ctx.lineWidth=lw;ctx.strokeStyle="#6fd10f";AV_LIG.forEach(([x,y])=>{ctx.beginPath();ctx.moveTo(...p(x));ctx.lineTo(...p(y));ctx.stroke()});
     const hp=p("quadril");ctx.setLineDash([lw*3,lw*2]);ctx.strokeStyle="#fff";ctx.beginPath();ctx.moveTo(hp[0],hp[1]-H*.3);ctx.lineTo(hp[0],hp[1]+H*.45);ctx.stroke();ctx.setLineDash([]);
-    AV_PTS.forEach(k=>{const[x,y]=p(k);ctx.beginPath();ctx.arc(x,y,lw*2.6,0,7);ctx.fillStyle=k.endsWith("T")?"#f2c230":"#4b2a85";ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle="#fff";ctx.stroke()});
+    AV_PTS.forEach(k=>{const[x,y]=p(k);ctx.beginPath();ctx.arc(x,y,lw*2.6,0,7);ctx.fillStyle=k.endsWith("L")?"#f2c230":"#4b2a85";ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle="#fff";ctx.stroke()});
     const fs=Math.max(14,W/40);ctx.font=`700 ${fs}px Poppins,sans-serif`;ctx.textBaseline="middle";
-    const lab=(k,txt)=>{const[x,y]=p(k),w=ctx.measureText(txt).width+fs*.6,xx=Math.min(W-w-2,Math.max(2,x+st.dir*fs*.9-(st.dir<0?w:0)));
+    const lab=(k,txt)=>{const[x,y]=p(k),w=ctx.measureText(txt).width+fs*.6,xx=Math.min(W-w-2,Math.max(2,x+c.dir*fs*.9-(c.dir<0?w:0)));
       ctx.fillStyle="rgba(0,0,0,.65)";ctx.fillRect(xx,y-fs*.7,w,fs*1.4);ctx.fillStyle="#ff9d2e";ctx.fillText(txt,xx+fs*.3,y)};
-    const vv=k=>{const i=st.itens.find(x=>x.k===k);return i&&i.valor!=null?Math.round(i.valor)+"°":"—"};
-    lab("cotovelo",vv("cot"));lab("joelhoF",vv("jf"));lab("joelhoT",vv("jt"));lab("orelha",vv("cab"));lab("ombro",vv("tro"));lab("tornozeloF",vv("over"))};
-  const recalc=()=>{if(!st.P)return;const v=avCalc(st.P,cv.width,cv.height,st.dir);st.itens.forEach(i=>i.valor=v[i.k]);desenha();resumo()};
-  const resumo=()=>{const sc=avScore(st.itens);
-    $("avRes").innerHTML=st.P?`<div class="avScore"><div><small>Pontuação</small><b>${sc??"—"}/100</b></div><div><small>Nota</small><b>${sc==null?"—":String(avNota(sc)).replace(".",",")}</b></div></div>
-     ${st.itens.map((i,n)=>{const ok=i.valor!=null&&i.valor>=i.min&&i.valor<=i.max;return `<details class="avIt ${i.valor==null?"":ok?"ok":"bad"}"><summary><b>${esc(i.nome)}</b><span>${i.valor==null?"—":String(i.valor).replace(".",",")+"°"} <small>(ideal ${i.min} a ${i.max})</small></span></summary>
-      <p class="muted" style="font-size:13px;margin:4px 0">${esc(AV_ITENS[n].def)}</p>
-      <div class="g2"><div><label>Mínimo ideal</label><input inputmode="numeric" data-ai="${n}" data-f="min" value="${i.min}"></div><div><label>Máximo ideal</label><input inputmode="numeric" data-ai="${n}" data-f="max" value="${i.max}"></div></div>
-      <label>Consequências</label><textarea rows="2" data-ai="${n}" data-f="cons">${esc(i.cons)}</textarea>
-      <label>Dica do treinador</label><textarea rows="2" data-ai="${n}" data-f="dica">${esc(i.dica)}</textarea>
-      <label>Correção / exercícios</label><textarea rows="2" data-ai="${n}" data-f="corr">${esc(i.corr)}</textarea></details>`}).join("")}`:"";
-    document.querySelectorAll("[data-ai]").forEach(e=>e.onchange=()=>{const i=st.itens[+e.dataset.ai],f=e.dataset.f;
-      if(f==="min"||f==="max"){const n=num(e.value);if(n!=null){i[f]=n;const op=[...document.querySelectorAll("details.avIt")].map(d=>d.open);recalc();document.querySelectorAll("details.avIt").forEach((d,j)=>d.open=op[j])}}else i[f]=e.value})};
+    fase().it.forEach(([k])=>{const v=c.valores[k];if(v&&v.valor!=null)lab(AV_LAB[k],Math.round(v.valor)+"°")});
+    const t=`${avSlotNome(st.slot)}`,tw=ctx.measureText(t).width+fs;ctx.fillStyle="rgba(75,42,133,.85)";ctx.fillRect(0,0,tw,fs*1.8);ctx.fillStyle="#fff";ctx.fillText(t,fs/2,fs*.9)};
+  const recalc=()=>{const c=st.cur;if(!c)return;const v=avCalc(c.P,cv.width,cv.height,c.dir);
+    fase().it.forEach(([k,mi,ma])=>{const o=c.valores[k]||{min:mi,max:ma};c.valores[k]={valor:v[k],min:o.min,max:o.max}});desenha();resumo()};
+  const resumo=()=>{const vals=st.cur?st.cur.valores:st.saved?st.saved.valores:null;if(!vals){$("avRes").innerHTML="";return}
+    const sc=avScoreV(vals),ed=!!st.cur,its=fase().it.filter(([k])=>vals[k]);
+    $("avRes").innerHTML=`<div class="avScore"><div><small>Pontuação do quadro</small><b>${sc??"—"}/100</b></div><div><small>Nota</small><b>${sc==null?"—":String(avNota(sc)).replace(".",",")}</b></div></div>
+     ${its.map(([k])=>{const i=vals[k],tx=TX[k];return `<details class="avIt ${i.valor==null?"":avOk(i)?"ok":"bad"}"><summary><b>${esc(AV_TX[k].nome)}</b><span>${i.valor==null?"—":String(i.valor).replace(".",",")+"°"} <small>(ideal ${i.min} a ${i.max})</small></span></summary>
+      <p class="muted" style="font-size:13px;margin:4px 0">${esc(AV_TX[k].def)}</p>
+      ${ed?`<div class="g2"><div><label>Mínimo ideal</label><input inputmode="numeric" data-ak="${k}" data-f="min" value="${i.min}"></div><div><label>Máximo ideal</label><input inputmode="numeric" data-ak="${k}" data-f="max" value="${i.max}"></div></div>`:""}
+      <label>Consequências</label><textarea rows="2" data-ak="${k}" data-f="cons">${esc(tx.cons)}</textarea>
+      <label>Dica do treinador</label><textarea rows="2" data-ak="${k}" data-f="dica">${esc(tx.dica)}</textarea>
+      <label>Correção / exercícios</label><textarea rows="2" data-ak="${k}" data-f="corr">${esc(tx.corr)}</textarea></details>`}).join("")}`;
+    document.querySelectorAll("[data-ak]").forEach(e=>e.onchange=()=>{const k=e.dataset.ak,f=e.dataset.f;
+      if(f==="min"||f==="max"){const n=num(e.value);if(n!=null&&st.cur){st.cur.valores[k][f]=n;const op=[...document.querySelectorAll("details.avIt")].map(d=>d.open);recalc();document.querySelectorAll("details.avIt").forEach((d,j)=>d.open=op[j])}}
+      else TX[k][f]=e.value})};
+  const mostra=()=>{$("avCvW").style.display=st.cur||st.saved?"block":"none";$("avEdBtns").style.display=st.cur?"flex":"none";$("avSvBtns").style.display=st.saved&&!st.cur?"flex":"none";$("avBx").style.display=st.cur||st.saved?"":"none"};
+  const abreSlot=async id=>{st.slot=id;st.cur=null;st.saved=Q[id]||null;slotsUI();mostra();resumo();
+    if(st.saved){$("avPoseMsg").textContent="Quadro já confirmado. Para trocar, escolha outro momento do vídeo e toque em \"Analisar este quadro\".";
+      const u=await avUrl(st.saved.frame_path);if(!u||st.slot!==id||st.cur)return;
+      const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{if(st.slot!==id||st.cur)return;cv.width=im.naturalWidth;cv.height=im.naturalHeight;ctx.drawImage(im,0,0)};im.src=u}};
   const prepara=async(src,w,h)=>{const s=Math.min(1,1280/Math.max(w,h));cv.width=Math.round(w*s);cv.height=Math.round(h*s);
     const off=document.createElement("canvas");off.width=cv.width;off.height=cv.height;off.getContext("2d").drawImage(src,0,0,cv.width,cv.height);
-    st.img=off;st.limpo=true;st.mudou=true;$("avCvW").style.display="block";$("avPoseMsg").textContent="Detectando o corpo…";desenha();
+    const f=fase().f;st.cur={img:off,P:JSON.parse(JSON.stringify(avPad(f))),dir:1,valores:{}};st.saved=null;mostra();$("avPoseMsg").textContent="Detectando o corpo…";recalc();
     try{const pose=await avPose(),r=pose.detect(off);if(!r.landmarks||!r.landmarks.length)throw new Error("nenhum corpo");
-      const d=avDeLandmarks(r.landmarks[0]);st.P=d.P;st.dir=d.dir;$("avPoseMsg").textContent="Pontos detectados. Arraste qualquer ponto para ajustar.";}
-    catch(e){st.P=st.P||JSON.parse(JSON.stringify(AV_PAD));$("avPoseMsg").textContent="Detecção automática indisponível. Arraste os pontos até as articulações.";}
+      const d=avDeLandmarks(r.landmarks[0],st.slot[0]);st.cur.P=d.P;st.cur.dir=d.dir;$("avPoseMsg").textContent="Pontos detectados. Arraste qualquer ponto para ajustar. Pontos roxos = perna de apoio, amarelos = perna livre.";}
+    catch(e){$("avPoseMsg").textContent="Detecção automática indisponível. Arraste os pontos até as articulações (roxo = perna de apoio, amarelo = perna livre).";}
     recalc()};
-  if(a.frame_path){(async()=>{const{data:s}=await sb.storage.from("avaliacoes").createSignedUrl(a.frame_path,600);if(!s)return;
-    const r=await fetch(s.signedUrl);if(!r.ok)return;const im=new Image();im.onload=()=>{if(st.img)return;cv.width=im.naturalWidth;cv.height=im.naturalHeight;const o=document.createElement("canvas");o.width=cv.width;o.height=cv.height;o.getContext("2d").drawImage(im,0,0);st.img=o;$("avCvW").style.display="block";
-      $("avPoseMsg").textContent="Quadro salvo anteriormente (já com as marcações). Para refazer, escolha um novo quadro.";desenha();resumo()};im.src=URL.createObjectURL(await r.blob())})()}
-  $("avGo").onclick=()=>{if(!V.videoWidth)return msg("O vídeo ainda não carregou.",1);V.pause();prepara(V,V.videoWidth,V.videoHeight)};
-  $("avImg").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>prepara(im,im.naturalWidth,im.naturalHeight);im.src=URL.createObjectURL(f)};
-  $("avBx").onclick=()=>{if(!st.img)return;desenha();cv.toBlob(b=>b&&avCompartilhar(b,`avaliacao_${(al?al.nome:"atleta").split(" ")[0].toLowerCase()}.jpg`,avTextoZap(al&&al.nome,{itens:st.itens,pontuacao:avScore(st.itens),nota:avNota(avScore(st.itens)),mensagem:$("avMsg").value.trim()})),"image/jpeg",.9)};
-  $("avDir").onclick=()=>{if(!st.limpo)return;st.dir=-st.dir;st.mudou=true;recalc()};
-  $("avLeg").onclick=()=>{if(!st.P||!st.limpo)return;st.mudou=true;const P=st.P;[P.joelhoF,P.joelhoT]=[P.joelhoT,P.joelhoF];[P.tornozeloF,P.tornozeloT]=[P.tornozeloT,P.tornozeloF];recalc()};
+  $("avGo").onclick=()=>{if(!V.videoWidth)return msg("O vídeo ainda não carregou. Se não abrir, use \"Usar foto\".",1);V.pause();prepara(V,V.videoWidth,V.videoHeight)};
+  $("avImg").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>prepara(im,im.naturalWidth,im.naturalHeight);im.src=URL.createObjectURL(f);e.target.value=""};
+  $("avDir").onclick=()=>{if(!st.cur)return;st.cur.dir=-st.cur.dir;recalc()};
+  $("avLeg").onclick=()=>{if(!st.cur)return;const P=st.cur.P;[P.joelhoA,P.joelhoL]=[P.joelhoL,P.joelhoA];[P.tornozeloA,P.tornozeloL]=[P.tornozeloL,P.tornozeloA];recalc()};
   let drag=null;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
-  cv.onpointerdown=e=>{if(!st.P||!st.limpo)return;const[x,y]=pos(e),r=cv.getBoundingClientRect();let best=null,bd=1e9;
-    AV_PTS.forEach(k=>{const d=Math.hypot((st.P[k][0]-x)*r.width,(st.P[k][1]-y)*r.height);if(d<bd){bd=d;best=k}});
+  cv.onpointerdown=e=>{if(!st.cur)return;const P=st.cur.P,[x,y]=pos(e),r=cv.getBoundingClientRect();let best=null,bd=1e9;
+    AV_PTS.forEach(k=>{const d=Math.hypot((P[k][0]-x)*r.width,(P[k][1]-y)*r.height);if(d<bd){bd=d;best=k}});
     if(bd<40){drag=best;cv.setPointerCapture(e.pointerId);e.preventDefault()}};
-  cv.onpointermove=e=>{if(!drag)return;const[x,y]=pos(e);st.P[drag]=[Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y))];st.mudou=true;recalc()};
+  cv.onpointermove=e=>{if(!drag||!st.cur)return;const[x,y]=pos(e);st.cur.P[drag]=[Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y))];recalc()};
   cv.onpointerup=cv.onpointercancel=()=>drag=null;
-  resumo();
-  const salvar=async final=>{
-    if(final&&!st.P)return msg("Analise um quadro do vídeo antes de enviar.",1);
+  const blob=()=>new Promise(r=>{try{cv.toBlob(r,"image/jpeg",.85)}catch(e){r(null)}});
+  const persist=async extra=>{
     document.querySelectorAll("[data-rec]").forEach(c=>{const i=+c.dataset.rec;c.checked?st.rec.add(i):st.rec.delete(i)});
     const recs=bib.filter(b=>st.rec.has(b.id)).map(b=>({id:b.id,nome:b.nome,categoria:b.categoria,texto:b.texto||"",itens:b.itens||[]}));
+    const ss=Object.values(Q).map(q=>q.pontuacao).filter(x=>x!=null),sc=ss.length?Math.round(ss.reduce((x,y)=>x+y,0)/ss.length):null;
+    const upd={quadros:Q,itens:Object.keys(TX).map(k=>({k,...TX[k]})),pontuacao:sc,nota:avNota(sc),mensagem:$("avMsg").value.trim()||null,blocos_rec:recs,...(extra||{})};
+    return sb.from("avaliacoes").update(upd).eq("id",a.id)};
+  $("avConf").onclick=async()=>{const c=st.cur;if(!c)return;$("avConf").disabled=true;msg("Salvando o quadro…");desenha();
+    const b=await blob();if(!b){$("avConf").disabled=false;return msg("Não foi possível gerar a imagem deste quadro.",1)}
+    const path=`${a.aluno_id}/q_${a.id}_${st.slot}_${Date.now()}.jpg`,up=await sb.storage.from("avaliacoes").upload(path,b,{contentType:"image/jpeg"});
+    if(up.error){$("avConf").disabled=false;return msg("Erro ao salvar a imagem: "+up.error.message,1)}
+    const old=Q[st.slot]&&Q[st.slot].frame_path;
+    Q[st.slot]={slot:st.slot,fase:fase().f,perna:st.slot[0],frame_path:path,pontos:{P:c.P,dir:c.dir},valores:c.valores,pontuacao:avScoreV(c.valores)};
+    const{error}=await persist();$("avConf").disabled=false;if(error)return msg(error.message,1);
+    if(old&&old!==path)await sb.storage.from("avaliacoes").remove([old]);
+    const prox=AV_SLOTS.find(s=>!Q[s.id]);
+    if(prox){await abreSlot(prox.id);msg(`Quadro salvo. Próximo: ${avSlotNome(prox.id)}.`)}else{await abreSlot(st.slot);msg("Os 6 quadros estão confirmados. Escreva a mensagem e finalize.")}
+    $("avSlots").scrollIntoView({behavior:"smooth",block:"start"})};
+  $("avRm").onclick=()=>{const q=Q[st.slot];if(!q)return;if(!confirm(`Remover o quadro ${avSlotNome(st.slot)}?`))return;
+    delete Q[st.slot];persist().then(async({error})=>{if(error)return msg(error.message,1);if(q.frame_path)await sb.storage.from("avaliacoes").remove([q.frame_path]);abreSlot(st.slot);msg("Quadro removido.")})};
+  $("avBx").onclick=async()=>{let b=null;if(st.cur){desenha();b=await blob()}else if(st.saved){const u=await avUrl(st.saved.frame_path);if(u)b=await (await fetch(u)).blob()}
+    if(b)avCompartilhar([[b,`avaliacao_${pnome}_${st.slot}.jpg`]],avSlotNome(st.slot))};
+  const fin=async final=>{const n=Object.keys(Q).length;
+    if(final&&!n)return msg("Confirme pelo menos um quadro antes de finalizar.",1);
+    if(final&&n<6&&!confirm(`Só ${n} de 6 quadros confirmados. Finalizar mesmo assim?${a.video_path?"\nO vídeo será apagado.":""}`))return;
+    if(st.cur&&!confirm("O quadro que está na tela ainda não foi confirmado e não vai entrar no relatório. Continuar?"))return;
     $("avSave").disabled=$("avRasc").disabled=true;msg("Salvando…");
-    let frame=a.frame_path;
-    if(st.img&&st.limpo&&st.mudou){desenha();const blob=await new Promise(r=>{try{cv.toBlob(r,"image/jpeg",.85)}catch(e){r(null)}});
-      if(blob){const path=`${a.aluno_id}/quadro_${a.id}_${Date.now()}.jpg`;const up=await sb.storage.from("avaliacoes").upload(path,blob,{contentType:"image/jpeg"});
-        if(!up.error){if(frame)await sb.storage.from("avaliacoes").remove([frame]);frame=path}}}
-    const sc=st.P?avScore(st.itens):a.pontuacao;
-    const upd={pontos:st.P?{P:st.P,dir:st.dir}:a.pontos,itens:st.itens,pontuacao:sc,nota:avNota(sc),mensagem:$("avMsg").value.trim()||null,blocos_rec:recs,frame_path:frame};
-    if(final){upd.status="analisada";upd.analisada_em=new Date().toISOString();if(a.video_path&&frame){upd.video_path=null}}
-    const{error}=await sb.from("avaliacoes").update(upd).eq("id",a.id);
+    const{error}=await persist(final?{status:"analisada",analisada_em:new Date().toISOString(),video_path:null,frame_path:null}:null);
     $("avSave").disabled=$("avRasc").disabled=false;if(error)return msg(error.message,1);
-    if(final&&a.video_path&&frame)await sb.storage.from("avaliacoes").remove([a.video_path]);
-    if(final){closeDlg();after&&after();avAbrir(a.id,true,after)}else{st.mudou=false;a.frame_path=frame;msg("Rascunho salvo.")}};
-  $("avSave").onclick=()=>salvar(true);$("avRasc").onclick=()=>salvar(false);
+    if(final){const rm=[a.video_path,a.frame_path].filter(p=>p&&!Object.values(Q).some(q=>q.frame_path===p));if(rm.length)await sb.storage.from("avaliacoes").remove(rm);
+      closeDlg();after&&after();avAbrir(a.id,true,after)}else msg("Rascunho salvo.")};
+  $("avSave").onclick=()=>fin(true);$("avRasc").onclick=()=>fin(false);
+  abreSlot(st.slot);
   openDlg();
 }
 async function avAbrir(id,coach,after){
   const{data:a}=await sb.from("avaliacoes").select("*").eq("id",id).single();if(!a)return;
-  const al=coach?cache.alunos.find(x=>x.id===a.aluno_id):me;
-  let img="";if(a.frame_path){const{data:s}=await sb.storage.from("avaliacoes").createSignedUrl(a.frame_path,3600);if(s)img=s.signedUrl}
-  const itens=a.itens||[],sc=a.pontuacao!=null?Math.round(a.pontuacao):null;
-  const ok=itens.filter(i=>i.valor!=null&&i.valor>=i.min&&i.valor<=i.max),ruins=itens.filter(i=>i.valor!=null&&!(i.valor>=i.min&&i.valor<=i.max));
+  const al=coach?cache.alunos.find(x=>x.id===a.aluno_id):me,Q=avQuadros(a),TX=avTextos(a);
+  const qs=AV_SLOTS.map(s=>Q[s.id]).filter(Boolean);
+  const urls=await Promise.all(qs.map(q=>avUrl(q.frame_path)));
+  const sc=a.pontuacao!=null?Math.round(a.pontuacao):null;
+  const ruins={},bons={};qs.forEach(q=>Object.entries(q.valores||{}).forEach(([k,v])=>{if(v.valor==null)return;(avOk(v)?bons:ruins)[k]=(avOk(v)?bons:ruins)[k]||[];(avOk(v)?bons:ruins)[k].push({q,v})}));
+  const ordem=Object.keys(AV_TX),okK=ordem.filter(k=>bons[k]&&!ruins[k]),badK=ordem.filter(k=>ruins[k]);
+  const tot=qs.reduce((n,q)=>n+Object.values(q.valores||{}).filter(v=>v.valor!=null).length,0),totOk=qs.reduce((n,q)=>n+Object.values(q.valores||{}).filter(avOk).length,0);
   $("dlgBox").innerHTML=`<div class="rel avRel"><div class="relHd"><div><div class="relMarca">To Run <span>RP10s</span></div><h2 style="margin-top:6px">Avaliação da corrida</h2>
      <p class="muted" style="margin:2px 0 0">${esc(al?al.nome:"")} · ${fmtDA((a.analisada_em||a.criado_em||"").slice(0,10))}</p></div></div>
-   ${img?`<img src="${esc(img)}" alt="Quadro analisado com os ângulos marcados" style="width:100%;border-radius:12px;display:block">`:""}
-   <div class="avScore" style="margin-top:12px"><div><small>Pontuação</small><b>${sc??"—"}/100</b></div><div><small>Nota</small><b>${a.nota==null?"—":String(a.nota).replace(".",",")}</b></div></div>
+   <div class="avScore" style="margin-top:4px"><div><small>Pontuação geral</small><b>${sc??"—"}/100</b></div><div><small>Nota</small><b>${a.nota==null?"—":String(a.nota).replace(".",",")}</b></div></div>
    ${sc!=null?`<div class="avBar"><div style="width:${sc}%"></div></div>`:""}
-   <p style="margin:10px 0 0"><b>${ok.length}</b> de ${ok.length+ruins.length} pontos dentro do ideal.</p>
+   <p style="margin:10px 0 0"><b>${totOk}</b> de ${tot} medidas dentro do ideal, em ${qs.length} quadro${qs.length===1?"":"s"}.</p>
    ${a.mensagem?`<h3 style="margin:16px 0 4px">Mensagem do treinador</h3><p style="margin:0;white-space:pre-line">${esc(a.mensagem)}</p>`:""}
-   ${ruins.length?`<h3 style="margin:16px 0 4px">Pontos a melhorar</h3>${ruins.map(i=>avItemHtml(i,false)).join("")}`:""}
-   ${ok.length?`<h3 style="margin:16px 0 4px">Pontos dentro do ideal</h3>${ok.map(i=>avItemHtml(i,true)).join("")}`:""}
-   ${(a.blocos_rec||[]).length?`<h3 style="margin:16px 0 4px">Exercícios recomendados</h3>${a.blocos_rec.map(b=>`<div class="avIt"><b>${esc(b.nome)}</b> <span class="tag">${esc(b.categoria||"")}</span>${(b.itens||[]).length?`<ul class="mot">${itensTxt(b.itens)}</ul>`:""}${b.texto?`<p style="margin:4px 0 0;white-space:pre-line">${esc(b.texto)}</p>`:""}</div>`).join("")}`:""}
-   <p class="muted" style="font-size:12px;margin-top:14px">Ângulos medidos no momento do contato do pé da frente com o solo, a partir do vídeo. São uma referência para o treino, não um diagnóstico.</p></div>
-   <div class="btns noprint">${img?`<button class="btn b1" id="avZap">Compartilhar imagem</button>`:""}<button class="btn b2" id="avPr">Salvar PDF / imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
+   ${qs.map((q,i)=>`<div class="avQ"><h3 style="margin:0 0 6px">${esc(avSlotNome(q.slot))} <span class="muted" style="font-size:14px;font-style:normal;font-weight:600">· nota ${String(avNota(q.pontuacao)??"—").replace(".",",")}</span></h3>
+     ${urls[i]?`<img src="${esc(urls[i])}" alt="Quadro ${esc(avSlotNome(q.slot))} com os ângulos marcados" style="width:100%;border-radius:12px;display:block">`:""}
+     <table class="relT" style="margin-top:6px"><tbody>${avFase(q.fase).it.filter(([k])=>q.valores&&q.valores[k]&&q.valores[k].valor!=null).map(([k])=>{const v=q.valores[k];return `<tr><td><span class="avDot ${avOk(v)?"ok":"bad"}"></span>${esc(AV_TX[k].nome)}</td><td class="n"><b>${String(v.valor).replace(".",",")}°</b></td><td class="n muted">${v.min} a ${v.max}</td></tr>`}).join("")}</tbody></table></div>`).join("")}
+   ${badK.length?`<h3 style="margin:18px 0 4px">Pontos a melhorar</h3>${badK.map(k=>`<div class="avIt bad"><b>${esc(AV_TX[k].nome)}</b><p class="muted" style="margin:2px 0 0;font-size:13px">Fora do ideal em: ${ruins[k].map(x=>esc(avSlotNome(x.q.slot))+" ("+String(x.v.valor).replace(".",",")+"°)").join("; ")}</p>
+     ${TX[k].cons?`<p style="margin:4px 0 0"><b>Por que importa:</b> ${esc(TX[k].cons)}</p>`:""}${TX[k].dica?`<p style="margin:4px 0 0"><b>Dica:</b> ${esc(TX[k].dica)}</p>`:""}${TX[k].corr?`<p style="margin:4px 0 0"><b>Como corrigir:</b> ${esc(TX[k].corr)}</p>`:""}</div>`).join("")}`:""}
+   ${okK.length?`<h3 style="margin:18px 0 4px">Pontos dentro do ideal</h3>${okK.map(k=>`<div class="avIt ok"><b>${esc(AV_TX[k].nome)}</b>${TX[k].dica?`<p style="margin:4px 0 0"><b>Dica:</b> ${esc(TX[k].dica)}</p>`:""}</div>`).join("")}`:""}
+   ${(a.blocos_rec||[]).length?`<h3 style="margin:18px 0 4px">Exercícios recomendados</h3>${a.blocos_rec.map(b=>`<div class="avIt"><b>${esc(b.nome)}</b> <span class="tag">${esc(b.categoria||"")}</span>${(b.itens||[]).length?`<ul class="mot">${itensTxt(b.itens)}</ul>`:""}${b.texto?`<p style="margin:4px 0 0;white-space:pre-line">${esc(b.texto)}</p>`:""}</div>`).join("")}`:""}
+   <p class="muted" style="font-size:12px;margin-top:14px">Ângulos medidos em quadros do vídeo (contato inicial, apoio médio e propulsão de cada perna). São uma referência para o treino, não um diagnóstico.</p></div>
+   <div class="btns noprint">${urls.some(Boolean)?`<button class="btn b1" id="avZap">Compartilhar imagens</button>`:""}<button class="btn b2" id="avPr">Salvar PDF / imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
   $("avCl").onclick=closeDlg;$("avPr").onclick=()=>window.print();
-  if($("avZap"))$("avZap").onclick=async()=>{try{const r=await fetch(img);avCompartilhar(await r.blob(),`avaliacao_${(al&&al.nome?al.nome:"atleta").split(" ")[0].toLowerCase()}.jpg`,avTextoZap(al&&al.nome,a))}catch(e){alert("Não foi possível baixar a imagem.")}};
   if(coach)$("avEd").onclick=()=>avAnalisar(a.id,after);
+  if($("avZap"))$("avZap").onclick=async()=>{const pn=(al&&al.nome?al.nome:"atleta").split(" ")[0].toLowerCase();
+    try{const fs=[];for(let i=0;i<qs.length;i++)if(urls[i])fs.push([await (await fetch(urls[i])).blob(),`avaliacao_${pn}_${i+1}.jpg`]);
+      avCompartilhar(fs,avTextoZap(al&&al.nome,a,badK))}catch(e){alert("Não foi possível baixar as imagens.")}};
   openDlg();
 }
-async function avCompartilhar(blob,nome,texto){
-  const f=new File([blob],nome,{type:"image/jpeg"});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:texto});return}catch(e){if(e.name==="AbortError")return}}
-  const u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-  alert("Imagem baixada. Agora é só anexar no WhatsApp do atleta.")}
-function avTextoZap(nome,a){const it=(a.itens||[]).filter(i=>i.valor!=null&&!(i.valor>=i.min&&i.valor<=i.max));
-  return `Avaliação da corrida${nome?" - "+nome.split(" ")[0]:""}\nNota: ${a.nota==null?"—":String(a.nota).replace(".",",")} (${a.pontuacao==null?"—":Math.round(a.pontuacao)}/100)`+(it.length?`\nPontos a melhorar: ${it.map(i=>i.nome).join(", ")}`:"")+(a.mensagem?`\n\n${a.mensagem}`:"")+`\n\nRelatório completo no app To Run RP10s, aba Evolução.`}
-function avItemHtml(i,ok){return `<div class="avIt ${ok?"ok":"bad"}"><div class="avItH"><b>${esc(i.nome)}</b><span>${String(i.valor).replace(".",",")}° <small>(ideal ${i.min} a ${i.max})</small></span></div>
-  ${!ok&&i.cons?`<p style="margin:4px 0 0"><b>Por que importa:</b> ${esc(i.cons)}</p>`:""}${i.dica?`<p style="margin:4px 0 0"><b>Dica:</b> ${esc(i.dica)}</p>`:""}${!ok&&i.corr?`<p style="margin:4px 0 0"><b>Como corrigir:</b> ${esc(i.corr)}</p>`:""}</div>`}
+async function avCompartilhar(lista,texto){
+  const files=lista.map(([b,n])=>new File([b],n,{type:"image/jpeg"}));
+  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,text:texto});return}catch(e){if(e.name==="AbortError")return}}
+  for(const[b,n]of lista){const u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download=n;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);await new Promise(r=>setTimeout(r,300))}
+  alert(lista.length>1?"Imagens baixadas. Agora é só anexar no WhatsApp do atleta.":"Imagem baixada. Agora é só anexar no WhatsApp do atleta.")}
+function avTextoZap(nome,a,badK){
+  return `Avaliação da corrida${nome?" - "+nome.split(" ")[0]:""}\nNota: ${a.nota==null?"—":String(a.nota).replace(".",",")} (${a.pontuacao==null?"—":Math.round(a.pontuacao)}/100)`+((badK||[]).length?`\nPontos a melhorar: ${badK.map(k=>AV_TX[k].nome).join(", ")}`:"")+(a.mensagem?`\n\n${a.mensagem}`:"")+`\n\nRelatório completo no app To Run RP10s, aba Evolução.`}
 
 /* ================= treinador ================= */
 async function loadAlunos(){
