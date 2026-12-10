@@ -180,3 +180,14 @@ alter table public.treinos add column if not exists aquecimento text;
 alter table public.treinos add column if not exists aquec_min integer;
 alter table public.treinos add column if not exists forca jsonb not null default '[]'::jsonb;
 alter table public.treinos add column if not exists blocos jsonb not null default '[]'::jsonb;
+alter table public.registros
+  add column if not exists cumpriu text,
+  add column if not exists sono_h numeric,
+  add column if not exists sono_q smallint check (sono_q between 1 and 5),
+  add column if not exists energia smallint check (energia between 1 and 5),
+  add column if not exists dor smallint check (dor between 1 and 5),
+  add column if not exists dor_local text,
+  add column if not exists estresse smallint check (estresse between 1 and 5),
+  add column if not exists alimentacao smallint check (alimentacao between 1 and 5),
+  add column if not exists fc_rep smallint check (fc_rep between 25 and 140),
+  add column if not exists agua_l numeric;

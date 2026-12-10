@@ -21,6 +21,14 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .brand{font:800 italic 22px Poppins,sans-serif}.brand em{color:var(--verde);font-style:italic}
 .top small{display:block;color:#cfc3ea;font-size:13px}
 .top h1{font-size:clamp(26px,6vw,36px);margin-top:10px}
+.esc5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.esc5 button{min-height:40px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:600 14px Poppins,sans-serif;cursor:pointer}
+.esc5 button[aria-pressed=true]{background:var(--roxo);border-color:var(--roxo);color:#fff}
+.semaf{border-radius:12px;padding:12px 14px;font-weight:700;margin-top:6px}
+.semaf.ok{background:#1f7a3a;color:#fff}.semaf.warn{background:#f2c230;color:#2a1a00}.semaf.bad{background:#c62828;color:#fff}
+.kpis.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mot{margin:12px 0 0;padding-left:20px}.mot li{margin:4px 0}.mot li.bad{color:#e05252;font-weight:600}.mot li.warn{color:#d9a400}
+.dot{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:4px}.dot.ok{background:#1f7a3a;color:#fff}.dot.warn{background:#f2c230;color:#2a1a00}.dot.bad{background:#c62828;color:#fff}
 .blCard{border:1.5px solid var(--ln);border-radius:14px;padding:10px 12px 12px;margin-top:12px;background:var(--bg)}
 .blHd{display:flex;justify-content:space-between;align-items:center;gap:8px}.blHd .lnk{padding:0 4px}
 .lnk{background:none;border:0;color:#cfc3ea;font:500 14px Poppins,sans-serif;cursor:pointer;padding:8px;min-height:44px}
@@ -296,10 +304,66 @@ function treinoHtml(t,reg,coach){
    ${blocosHtml(t)}
    ${reg?`<div class="log"><b>${reg.feito?"Registro do atleta":"Não realizado"}</b><br>
      ${reg.feito?`${reg.distancia_km?kmf(+reg.distancia_km)+" · ":""}${reg.duracao_min?reg.duracao_min+" min · ":""}${reg.distancia_km&&reg.duracao_min?pace(reg.duracao_min*60,+reg.distancia_km)+" · ":""}PSE ${reg.pse??"—"}${reg.sensacao?" · "+esc(reg.sensacao):""}`:""}
+     ${reg.cumpriu&&reg.cumpriu!=="100"?`<br>Cumpriu: ${reg.cumpriu==="parcial"?"parte do treino":"adaptou o treino"}`:""}
+     ${bemEstar(reg)!=null||reg.sono_h!=null||reg.fc_rep?`<br>${[bemEstar(reg)!=null?"Bem-estar "+bemEstar(reg)+"/100":"",reg.sono_h!=null?"sono "+n1(+reg.sono_h)+" h":"",reg.fc_rep?"FC repouso "+reg.fc_rep:"",reg.dor>=3?"dor "+reg.dor+"/5"+(reg.dor_local?" ("+esc(reg.dor_local)+")":""):""].filter(Boolean).join(" · ")}`:""}
      ${reg.comentario?`<br><i>"${esc(reg.comentario)}"</i>`:""}</div>`:""}
    <div class="btns">${coach?`<button class="btn b3" data-et="${t.id}">Editar</button><button class="btn bd" data-dt="${t.id}">Apagar</button>`
      :(t.tipo!=="Descanso"?`<button class="btn ${reg?"b3":"b1"}" data-reg="${t.id}">${reg?"Editar registro":"Registrar treino"}</button>`:"")}</div></div>`;
 }
+
+/* ================= bem-estar e risco de overtraining ================= */
+const BE=[["sono_q","Qualidade do sono",["Péssima","Ruim","Regular","Boa","Ótima"],1],
+ ["energia","Energia / disposição",["Muito baixa","Baixa","Normal","Boa","Ótima"],1],
+ ["dor","Dor muscular",["Nenhuma","Leve","Moderada","Forte","Muito forte"],-1],
+ ["estresse","Estresse (trabalho, estudo, vida)",["Nenhum","Baixo","Médio","Alto","Muito alto"],-1],
+ ["alimentacao","Alimentação do dia",["Péssima","Ruim","Regular","Boa","Ótima"],1]];
+function bemEstar(r){const v=BE.filter(([k])=>r[k]!=null).map(([k,,,d])=>d>0?(r[k]-1)/4:(5-r[k])/4);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*100):null}
+const media=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const n1=v=>v==null?"—":String(Math.round(v*10)/10).replace(".",",");
+function analiseOT(regs,h){
+  regs=(regs||[]).slice().sort((a,b)=>a.data.localeCompare(b.data));
+  const carga=d=>regs.filter(r=>r.data===d&&r.feito).reduce((a,r)=>a+(r.pse||0)*(r.duracao_min||0),0);
+  const dias=n=>Array.from({length:n},(_,i)=>addD(h,-i));
+  const d7=dias(7),d28=dias(28);
+  const c7=d7.map(carga),c28=d28.map(carga);
+  const aguda=c7.reduce((a,b)=>a+b,0),cronica=c28.reduce((a,b)=>a+b,0)/4;
+  const acwr=cronica>0?aguda/cronica:null;
+  const m7=aguda/7,sd=Math.sqrt(c7.reduce((a,x)=>a+(x-m7)**2,0)/7);
+  const mono=aguda>0&&sd>0?m7/sd:null,strain=mono!=null?aguda*mono:null;
+  const r7=regs.filter(r=>r.data>=d7[6]),r28=regs.filter(r=>r.data>=d28[27]);
+  const be7=media(r7.map(bemEstar).filter(x=>x!=null)),be28=media(r28.map(bemEstar).filter(x=>x!=null));
+  const sono7=media(r7.map(r=>r.sono_h).filter(x=>x!=null).map(Number));
+  const fcBase=media(r28.filter(r=>r.data<d7[2]).map(r=>r.fc_rep).filter(x=>x)),fc3=media(regs.filter(r=>r.data>=d7[2]).map(r=>r.fc_rep).filter(x=>x));
+  const fcDif=fcBase&&fc3?fc3-fcBase:null;
+  const pseAlto=r7.filter(r=>r.feito&&r.pse>=8).length;
+  const dorForte=r7.filter(r=>r.dor>=4).length;
+  const naoFez=r7.filter(r=>!r.feito).length;
+  const mot=[];let nivel=0;const up=(n,t)=>{nivel=Math.max(nivel,n);mot.push([n,t])};
+  if(acwr!=null&&cronica>0){if(acwr>1.5)up(2,`Carga da semana ${n1(acwr)}× maior que a média do mês (acima de 1,5 é zona de risco).`);else if(acwr>1.3)up(1,`Carga da semana ${n1(acwr)}× a média do mês (ideal entre 0,8 e 1,3).`)}
+  if(mono!=null&&mono>2)up(1,`Monotonia alta (${n1(mono)}): os dias estão com carga muito parecida, sem dias leves.`);
+  if(be7!=null){if(be7<50)up(2,`Bem-estar baixo na semana (${Math.round(be7)}/100).`);else if(be7<65)up(1,`Bem-estar abaixo do ideal (${Math.round(be7)}/100).`);
+    if(be28!=null&&be7<be28-15)up(1,`Bem-estar caiu ${Math.round(be28-be7)} pontos em relação ao mês.`)}
+  if(sono7!=null&&sono7<6)up(sono7<5?2:1,`Dormindo pouco: média de ${n1(sono7)} h por noite.`);
+  if(fcDif!=null){if(fcDif>=7)up(2,`FC de repouso ${Math.round(fcDif)} bpm acima do normal dele.`);else if(fcDif>=5)up(1,`FC de repouso ${Math.round(fcDif)} bpm acima do normal dele.`)}
+  if(dorForte>=2)up(2,`Dor muscular forte em ${dorForte} registros da semana.`);else if(dorForte===1)up(1,"Relatou dor muscular forte nesta semana.");
+  if(pseAlto>=3)up(1,`${pseAlto} treinos com esforço 8 ou mais na semana.`);
+  if(naoFez>=2)up(1,`Não conseguiu fazer ${naoFez} treinos na semana.`);
+  return{nivel,mot,aguda,acwr,mono,strain,be7,sono7,fcDif,fc3,n:r7.length}}
+const NIVEL=[["ok","Verde — pode seguir o plano"],["warn","Amarelo — atenção, avalie reduzir a carga"],["bad","Vermelho — risco de overtraining, reduza a carga"]];
+function otCard(a){
+  return `<section class="card"><h2>Risco de overtraining</h2>
+   ${a.n?`<div class="semaf ${NIVEL[a.nivel][0]}">${NIVEL[a.nivel][1]}</div>`:`<p class="muted">Ainda não há registros nos últimos 7 dias.</p>`}
+   <div class="kpis k2">
+    <div class="kpi"><small>Carga 7 dias (PSE × min)</small><b>${Math.round(a.aguda)}</b></div>
+    <div class="kpi"><small>Semana ÷ média do mês</small><b>${a.acwr==null?"—":n1(a.acwr)}</b></div>
+    <div class="kpi"><small>Monotonia</small><b>${a.mono==null?"—":n1(a.mono)}</b></div>
+    <div class="kpi"><small>Bem-estar (0–100)</small><b>${a.be7==null?"—":Math.round(a.be7)}</b></div>
+    <div class="kpi"><small>Sono (média, h)</small><b>${n1(a.sono7)}</b></div>
+    <div class="kpi"><small>FC repouso vs normal</small><b>${a.fcDif==null?(a.fc3?Math.round(a.fc3)+" bpm":"—"):(a.fcDif>0?"+":"")+Math.round(a.fcDif)+" bpm"}</b></div>
+   </div>
+   ${a.mot.length?`<ul class="mot">${a.mot.sort((x,y)=>y[0]-x[0]).map(([n,t])=>`<li class="${NIVEL[n][0]}">${t}</li>`).join("")}</ul>`:a.n?`<p class="muted" style="margin:10px 0 0">Nenhum sinal de alerta nos últimos 7 dias.</p>`:""}
+   <p class="muted" style="margin:10px 0 0;font-size:13px">Semana ÷ mês: ideal entre 0,8 e 1,3. Monotonia acima de 2 indica pouca variação entre dias fortes e leves.</p>
+  </section>`}
 
 /* ================= aluno: hoje ================= */
 async function vHoje(){
@@ -317,7 +381,9 @@ function bindReg(treinos,byT){
   document.querySelectorAll("[data-reg]").forEach(b=>b.onclick=()=>{const t=treinos.find(x=>x.id===+b.dataset.reg);openReg(t,byT[t.id])});
 }
 function openReg(t,reg){
-  const R={feito:reg?reg.feito:true,pse:reg?.pse??null,sens:reg?.sensacao||"",km:reg?.distancia_km??t.distancia_km??"",min:reg?.duracao_min??t.duracao_min??"",com:reg?.comentario||""};
+  const R={feito:reg?reg.feito:true,pse:reg?.pse??null,sens:reg?.sensacao||"",km:reg?.distancia_km??t.distancia_km??"",min:reg?.duracao_min??t.duracao_min??"",com:reg?.comentario||"",
+    cumpriu:reg?.cumpriu||"100",sono_h:reg?.sono_h??"",fc_rep:reg?.fc_rep??"",agua_l:reg?.agua_l??"",dor_local:reg?.dor_local||""};
+  BE.forEach(([k])=>R[k]=reg?.[k]??null);
   const box=$("dlgBox");
   const draw=()=>{box.innerHTML=`<h2>Registrar treino</h2><p class="muted">${esc(t.tipo)}${t.titulo?" · "+esc(t.titulo):""} · ${fmtD(t.data)}</p>
    <label>Fez o treino?</label><div class="seg" id="rF"><button data-v="1" aria-pressed="${R.feito}">Sim, fiz</button><button data-v="0" aria-pressed="${!R.feito}">Não consegui</button></div>
@@ -325,17 +391,31 @@ function openReg(t,reg){
    <div><label for="rMin">Tempo (min)</label><input id="rMin" inputmode="numeric" value="${esc(R.min)}"></div></div>
    <label>Esforço (PSE de 0 a 10)</label><div class="pse" id="rP">${Array.from({length:11},(_,i)=>`<button data-p="${i}" aria-pressed="${R.pse===i}">${i}</button>`).join("")}</div>
    <p class="muted" style="margin:4px 0 0">0 = repouso · 5 = forte · 10 = máximo</p>
+   <label>Cumpriu o treino como foi passado?</label><div class="seg" id="rCu">${[["100","Sim, 100%"],["parcial","Parte do treino"],["adaptado","Adaptei / mudei"]].map(([v,l])=>`<button data-v="${v}" aria-pressed="${R.cumpriu===v}">${l}</button>`).join("")}</div>
    <label>Como você se sentiu?</label><div class="seg" id="rS">${SENS.map(s=>`<button data-s="${s}" aria-pressed="${R.sens===s}">${s}</button>`).join("")}</div>`:""}
+   <h3 style="margin:20px 0 0">Como está seu corpo</h3><p class="muted" style="margin:2px 0 0">Ajuda o treinador a ajustar a carga e evitar excesso de treino.</p>
+   ${BE.map(([k,l,op])=>`<label>${l} <span class="muted" style="font-weight:400" id="lb_${k}">${R[k]?"· "+op[R[k]-1]:""}</span></label><div class="esc5" data-k="${k}">${op.map((o,i)=>`<button type="button" data-n="${i+1}" aria-pressed="${R[k]===i+1}">${i+1}</button>`).join("")}</div>`).join("")}
+   <div id="dLoc" style="${R.dor>=3?"":"display:none"}"><label for="rDl">Onde está a dor?</label><input id="rDl" value="${esc(R.dor_local)}" placeholder="Ex.: panturrilha direita"></div>
+   <div class="g3"><div><label for="rSh">Horas de sono</label><input id="rSh" inputmode="decimal" placeholder="Ex.: 7" value="${esc(R.sono_h)}"></div><div><label for="rFc">FC ao acordar</label><input id="rFc" inputmode="numeric" pattern="[0-9]*" placeholder="bpm" value="${esc(R.fc_rep)}"></div><div><label for="rAg">Água (litros)</label><input id="rAg" inputmode="decimal" placeholder="Ex.: 2,5" value="${esc(R.agua_l)}"></div></div>
+   <p class="muted" style="margin:4px 0 0;font-size:13px">FC ao acordar: medida deitado, antes de levantar (relógio ou 1 min no pulso). Opcional.</p>
    <label for="rC">Comentário para o treinador</label><textarea id="rC" placeholder="Ex.: senti a panturrilha no final">${esc(R.com)}</textarea>
    <div class="btns"><button class="btn b1" id="rOk">Salvar</button><button class="btn b3" id="rNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
    $("rF").onclick=e=>{const b=e.target.closest("button");if(b){keep();R.feito=b.dataset.v==="1";draw()}};
    if($("rP"))$("rP").onclick=e=>{const b=e.target.closest("button");if(b){R.pse=+b.dataset.p;$("rP").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}};
+   if($("rCu"))$("rCu").onclick=e=>{const b=e.target.closest("button");if(b){R.cumpriu=b.dataset.v;$("rCu").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}};
+   document.querySelectorAll(".esc5").forEach(g=>g.onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=g.dataset.k,n=+b.dataset.n;R[k]=n;
+     g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("lb_"+k).textContent="· "+BE.find(x=>x[0]===k)[2][n-1];
+     if(k==="dor")$("dLoc").style.display=n>=3?"":"none"});
    if($("rS"))$("rS").onclick=e=>{const b=e.target.closest("button");if(b){R.sens=b.dataset.s;$("rS").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}};
    $("rNo").onclick=closeDlg;
    $("rOk").onclick=async()=>{
      const row={treino_id:t.id,aluno_id:me.id,data:t.data,feito:R.feito,comentario:$("rC").value.trim()||null,
        distancia_km:R.feito?num($("rKm").value):null,duracao_min:R.feito?(num($("rMin").value)!=null?Math.round(num($("rMin").value)):null):null,
-       pse:R.feito?R.pse:null,sensacao:R.feito?(R.sens||null):null};
+       pse:R.feito?R.pse:null,sensacao:R.feito?(R.sens||null):null,cumpriu:R.feito?R.cumpriu:null,
+       sono_h:num($("rSh").value),fc_rep:num($("rFc").value)!=null?Math.round(num($("rFc").value)):null,agua_l:num($("rAg").value),dor_local:R.dor>=3?($("rDl").value.trim()||null):null};
+     BE.forEach(([k])=>row[k]=R[k]);
+     if(row.sono_h!=null&&(row.sono_h<0||row.sono_h>16))return msg("Horas de sono: use um número entre 0 e 16.",1);
+     if(row.fc_rep!=null&&(row.fc_rep<25||row.fc_rep>140))return msg("FC ao acordar: use um valor entre 25 e 140 bpm.",1);
      if(R.feito&&R.pse==null)return msg("Escolha o esforço (PSE).",1);
      $("rOk").disabled=true;
      const q=reg?sb.from("registros").update(row).eq("id",reg.id):sb.from("registros").insert(row);
@@ -344,7 +424,7 @@ function openReg(t,reg){
      closeDlg();render();
    };
   };
-  const keep=()=>{if($("rKm")){R.km=$("rKm").value;R.min=$("rMin").value}if($("rC"))R.com=$("rC").value};
+  const keep=()=>{if($("rKm")){R.km=$("rKm").value;R.min=$("rMin").value}if($("rC"))R.com=$("rC").value;if($("rSh")){R.sono_h=$("rSh").value;R.fc_rep=$("rFc").value;R.agua_l=$("rAg").value;R.dor_local=$("rDl").value}};
   draw();openDlg();
 }
 function openDlg(){$("dlg").classList.add("on");document.body.style.overflow="hidden"}
@@ -401,11 +481,11 @@ async function vEvolucao(aid,el){
   const atual=sem[7].carga,media=(sem[4].carga+sem[5].carga+sem[6].carga)/3;
   const alerta=media>0&&atual>media*1.5;
   const best={};(recs||[]).forEach(r=>{const k=r.prova;if(!best[k]||r.tempo_seg<best[k].tempo_seg)best[k]=r});
-  el.innerHTML=`<section class="card"><h2>Últimos 30 dias</h2>
+  const ot=analiseOT(regs,h);
+  el.innerHTML=`${otCard(ot)}<section class="card"><h2>Últimos 30 dias</h2>
    <div class="kpis"><div class="kpi"><small>Quilômetros</small><b>${String(Math.round(km30*10)/10).replace(".",",")}</b></div>
    <div class="kpi"><small>Treinos cumpridos</small><b>${ades==null?"—":ades+"%"}</b></div>
    <div class="kpi"><small>Esforço médio</small><b>${pm==null?"—":String(Math.round(pm*10)/10).replace(".",",")}</b></div></div>
-   ${alerta?`<p class="msg err">A carga desta semana está bem acima da média das últimas 3 semanas. Atenção ao descanso, sono e alimentação.</p>`:""}
   </section>
   <section class="card"><h2>Km por semana</h2><div class="bars">${sem.map(w=>`<div class="bar"><span>${fmtD(w.s)}</span><div class="tr"><div class="fl" style="width:${w.km/mk*100}%"></div></div><span>${kmf(Math.round(w.km*10)/10)}</span></div>`).join("")}</div></section>
   <section class="card"><h2>Carga por semana</h2><p class="muted" style="margin:0">Carga = esforço (PSE) × minutos de treino</p><div class="bars">${sem.map(w=>`<div class="bar c"><span>${fmtD(w.s)}</span><div class="tr"><div class="fl" style="width:${w.carga/mc*100}%"></div></div><span>${Math.round(w.carga)}</span></div>`).join("")}</div></section>
@@ -537,16 +617,17 @@ async function vAlunos(){
   const ativos=cache.alunos.filter(a=>a.ativo),pend=cache.alunos.filter(a=>!a.ativo);
   const[{data:trs},{data:regs}]=await Promise.all([
     sb.from("treinos").select("id,aluno_id,data,tipo").gte("data",de).lte("data",ate),
-    sb.from("registros").select("treino_id,aluno_id,data,feito,pse,comentario").gte("data",addD(h,-6)).lte("data",ate)]);
+    sb.from("registros").select("*").gte("data",addD(h,-27)).lte("data",ate)]);
   const st={};ativos.forEach(a=>st[a.id]={p:0,f:0,tem:false,last:null});
   const feitos=new Set((regs||[]).filter(r=>r.feito).map(r=>r.treino_id));
   (trs||[]).forEach(t=>{const s=st[t.aluno_id];if(!s)return;s.tem=true;if(t.tipo!=="Descanso"){s.p++;if(feitos.has(t.id))s.f++}});
-  (regs||[]).forEach(r=>{const s=st[r.aluno_id];if(s&&r.comentario&&(!s.last||r.data>s.last.data))s.last=r});
+  (regs||[]).filter(r=>r.data>=addD(h,-6)).forEach(r=>{const s=st[r.aluno_id];if(s&&r.comentario&&(!s.last||r.data>s.last.data))s.last=r});
+  ativos.forEach(a=>{st[a.id].ot=analiseOT((regs||[]).filter(r=>r.aluno_id===a.id&&r.data<=h),h)});
   const comSem=ativos.filter(a=>!st[a.id].tem);
   $("main").innerHTML=`${pend.length?`<section class="card"><h2>Aguardando liberação</h2>${pend.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b1" data-lib="${a.id}">Liberar</button></div>`).join("")}</section>`:""}
   ${comSem.length?`<section class="card"><h2>Sem treino nesta semana</h2><p class="muted" style="margin:0">${comSem.map(a=>esc(a.nome)).join(", ")}</p></section>`:""}
   <section class="card"><h2>Alunos ativos</h2>
-  ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}<br>
+  ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}${s.ot.n?` <span class="dot ${NIVEL[s.ot.nivel][0]}" title="${NIVEL[s.ot.nivel][1]}">${["Verde","Amarelo","Vermelho"][s.ot.nivel]}</span>`:""}<br>
     <span class="muted">Semana: ${s.f}/${s.p} treinos feitos</span>${s.last?`<br><span class="muted">"${esc(s.last.comentario)}"</span>`:""}</div>
     <div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-ver="${a.id}">Treinos</button><button class="btn b3" data-ea="${a.id}">Editar</button></div></div>`}).join(""):`<div class="empty">Nenhum aluno ativo. Peça para o aluno criar a conta no app e libere aqui.</div>`}
   </section>
