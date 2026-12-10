@@ -315,9 +315,9 @@ async function renderClienteAv(){
   const D=await avDireitos(me.id,me),card=await avCard(me.id,false);
   $("main").innerHTML=`${card}<section class="card"><h2>Como funciona</h2>
    <ul class="mot"><li><b>Avaliação Simples${+D.c.preco_simples?" · "+brl(D.preco("simples")):""}:</b> feedback técnico por escrito e em áudio, a partir de um vídeo seu correndo de lado.</li>
-   <li><b>Avaliação Completa${+D.c.preco_completa?" · "+brl(D.preco("completa")):""}:</b> relatório com as imagens dos ângulos, cadência e passadas, exercícios corretivos e uma reavaliação incluída depois de ${D.c.reav_semanas} semanas.${+D.c.desconto_pct?` Depois dela, ${D.c.desconto_pct}% de desconto nas próximas.`:""}</li>
+   <li><b>Avaliação Completa${+D.c.preco_completa?" · "+brl(D.preco("completa")):""}:</b> relatório com as imagens dos ângulos, cadência e passadas, exercícios corretivos. Depois de ${D.c.reav_semanas} semanas, reavaliação${+D.c.desconto_pct?` com ${D.c.desconto_pct}% de desconto`:""} para comparar a evolução.</li>
    <li>Você paga por PIX, anexa o comprovante e os vídeos aqui mesmo. O treinador confere e devolve o relatório no app.</li></ul></section>
-   ${D.reav&&!D.reavOk?`<section class="card"><p style="margin:0">Sua reavaliação libera em <b>${fmtDt(D.reavData)}</b>.</p></section>`:D.reavOk?`<section class="card"><p style="margin:0"><b>Sua reavaliação já está liberada.</b> Toque em "Nova avaliação".</p></section>`:""}`;
+   ${D.reav&&!D.reavOk?`<section class="card"><p style="margin:0">Sua reavaliação com desconto libera em <b>${fmtDt(D.reavData)}</b>.</p></section>`:D.reavOk?`<section class="card"><p style="margin:0"><b>Sua reavaliação com desconto já está liberada.</b> Toque em "Nova avaliação".</p></section>`:""}`;
   bindAvCard(me.id,false,renderClienteAv);
 }
 /* ================= dados ================= */
@@ -1339,7 +1339,7 @@ async function avDireitos(aid,pf){
   const cand=L.filter(a=>a.modelo==="completa"&&a.origem==="compra"&&a.status==="analisada"&&a.analisada_em&&!L.some(b=>b.ref_id===a.id&&b.origem==="reavaliacao")).sort((x,y)=>y.analisada_em.localeCompare(x.analisada_em))[0];
   const reavData=cand?new Date(new Date(cand.analisada_em).getTime()+c.reav_semanas*7*864e5):null;
   const temComp=L.some(a=>a.modelo==="completa"&&a.status==="analisada");
-  const preco=m=>Math.round((m==="simples"?+c.preco_simples:+c.preco_completa)*(temComp?(100-(+c.desconto_pct||0))/100:1)*100)/100;
+  const preco=m=>m==="reav"?Math.round(+c.preco_completa*(100-(+c.desconto_pct||0)))/100:m==="simples"?+c.preco_simples:+c.preco_completa;
   return{c,ehGold,goldOk,goldProx,reav:cand||null,reavData,reavOk:!!(cand&&reavData<=agora),temComp,preco}}
 const fmtDt=d=>d?fmtDA(new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)):"—";
 async function avEnviar(aid,after){
@@ -1350,18 +1350,18 @@ async function avEnviar(aid,after){
   if(coach)opc.push(["coach-completa","Avaliação Completa","Registrada por você, sem pagamento."],["coach-simples","Avaliação Simples","Registrada por você, sem pagamento."]);
   else{
     if(D.goldOk)opc.push(["gold","Avaliação Completa do plano Gold","Incluída no seu plano (uma a cada "+D.c.gold_meses+" meses)."]);
-    if(D.reavOk)opc.push(["reav","Reavaliação","Incluída na sua avaliação completa anterior. Compara o antes e o depois."]);
+    if(D.reavOk&&+D.c.preco_completa>0)opc.push(["reav","Reavaliação · "+brl(D.preco("reav")),`Com ${D.c.desconto_pct}% de desconto por ter feito a Completa. Compara o antes e o depois.`]);
     if(+D.c.preco_simples>0)opc.push(["simples","Avaliação Simples · "+brl(D.preco("simples")),"Feedback técnico por escrito e em áudio, a partir do vídeo de lado."]);
-    if(+D.c.preco_completa>0)opc.push(["completa","Avaliação Completa · "+brl(D.preco("completa")),`Relatório com imagens dos ângulos, passadas e exercícios corretivos, com uma reavaliação incluída depois de ${D.c.reav_semanas} semanas.${+D.c.desconto_pct?` Nas próximas avaliações você ganha ${D.c.desconto_pct}% de desconto.`:""}`]);
+    if(+D.c.preco_completa>0)opc.push(["completa","Avaliação Completa · "+brl(D.preco("completa")),`Relatório com imagens dos ângulos, passadas e exercícios corretivos. Depois de ${D.c.reav_semanas} semanas você pode fazer a reavaliação${+D.c.desconto_pct?` com ${D.c.desconto_pct}% de desconto`:""}.`]);
   }
-  const notas=coach?[]:[D.ehGold&&!D.goldOk&&D.goldProx?`Sua próxima avaliação do plano Gold libera em ${fmtDt(D.goldProx)}.`:"",D.reav&&!D.reavOk?`Sua reavaliação libera em ${fmtDt(D.reavData)}.`:"",D.temComp&&+D.c.desconto_pct?`Preços já com ${D.c.desconto_pct}% de desconto de cliente.`:""].filter(Boolean);
+  const notas=coach?[]:[D.ehGold&&!D.goldOk&&D.goldProx?`Sua próxima avaliação do plano Gold libera em ${fmtDt(D.goldProx)}.`:"",D.reav&&!D.reavOk?`Sua reavaliação com desconto libera em ${fmtDt(D.reavData)}.`:""].filter(Boolean);
   const passo1=()=>{
     $("dlgBox").innerHTML=`<h2>Nova avaliação da corrida</h2>
      ${opc.length?`<p style="margin:6px 0 0">Escolha o tipo:</p>${opc.map(([k,t,d])=>`<button class="avOp" data-op="${k}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("")}`:`<div class="empty">As avaliações ainda não estão disponíveis para compra. Fale com o treinador.</div>`}
      ${notas.map(n=>`<p class="muted" style="font-size:13px;margin:8px 0 0">${esc(n)}</p>`).join("")}
      <div class="btns"><button class="btn b3" id="avNo">Cancelar</button></div>`;
     $("avNo").onclick=closeDlg;document.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>{st.op=b.dataset.op;passo2()});openDlg()};
-  const passo2=()=>{const op=st.op,compra=op==="simples"||op==="completa",modelo=op.endsWith("simples")?"simples":"completa",valor=compra?D.preco(modelo):0;
+  const passo2=()=>{const op=st.op,compra=op==="simples"||op==="completa"||op==="reav",modelo=op.endsWith("simples")?"simples":"completa",valor=compra?D.preco(op==="reav"?"reav":modelo):0;
     $("dlgBox").innerHTML=`<h2>${esc(opc.find(o=>o[0]===op)[1].split(" · ")[0])}</h2>
      ${compra?`<div class="avPix"><small>Valor</small><b>${brl(valor)}</b>${D.c.pix_chave?`<small style="margin-top:6px">Chave PIX${D.c.pix_nome?" · "+esc(D.c.pix_nome):""}</small><div class="avPixK"><code>${esc(D.c.pix_chave)}</code><button class="btn b3" id="avCp" style="min-height:38px;padding:4px 12px">Copiar</button></div>`:`<small style="margin-top:6px">Combine o PIX com o treinador.</small>`}</div>
        <label for="avComp">Comprovante do PIX (foto ou PDF)</label><input id="avComp" type="file" accept="image/*,application/pdf">`:""}
@@ -1396,7 +1396,7 @@ async function avEnviar(aid,after){
         const row={aluno_id:aid,video_path:p1,video2_path:p2,video3_path:p3,tipo:["lateral",p2&&"costas",p3&&"frente"].filter(Boolean).join("+"),ritmo_seg:rit,obs_atleta:$("avO").value.trim()||null,modelo};
         if(coach)Object.assign(row,{origem:"treinador",pag_status:"isento",valor:0});
         else if(op==="gold")row.origem="gold";
-        else if(op==="reav")Object.assign(row,{origem:"reavaliacao",ref_id:D.reav.id});
+        else if(op==="reav")Object.assign(row,{origem:"reavaliacao",ref_id:D.reav.id,comprovante_path:comp});
         else Object.assign(row,{origem:"compra",comprovante_path:comp});
         const{error}=await sb.from("avaliacoes").insert(row);if(error)throw new Error(error.message);
         if(alt&&!coach)me.altura_cm=alt;
@@ -1413,7 +1413,7 @@ async function avCard(aid,coach){
    ${L.length?L.map(a=>{const[c,t]=avStatusTxt(a);return `<div class="pill"><div><b>${fmtDA((a.criado_em||"").slice(0,10))}</b> <span class="tag">${a.origem==="reavaliacao"?"Reavaliação":AV_MOD[a.modelo]||""}</span><br>
      <span class="venc ${c}">${t}</span>${a.nota!=null&&a.status==="analisada"?` <b>Nota ${String(a.nota).replace(".",",")}</b>`:""}
      ${a.obs_atleta?`<br><span class="muted">"${esc(a.obs_atleta)}"</span>`:""}${coach?`<br><span class="muted">${AV_ORIG[a.origem]||""}${a.valor?" · "+brl(a.valor):""}</span>`:""}</div>
-     <div class="btns" style="margin:0;flex-wrap:nowrap">${coach?`<button class="btn b1" data-avan="${a.id}">${a.status==="analisada"?"Editar":"Analisar"}</button>`:""}${a.status==="analisada"?`<button class="btn b2" data-avver="${a.id}">Ver</button>`:""}${coach||(a.status==="enviado"&&(a.origem!=="compra"||a.pag_status==="recusado"))?`<button class="btn bd" data-avdel="${a.id}">Apagar</button>`:""}</div></div>`}).join(""):`<div class="empty">Nenhuma avaliação ainda.</div>`}
+     <div class="btns" style="margin:0;flex-wrap:nowrap">${coach?`<button class="btn b1" data-avan="${a.id}">${a.status==="analisada"?"Editar":"Analisar"}</button>`:""}${a.status==="analisada"?`<button class="btn b2" data-avver="${a.id}">Ver</button>`:""}${coach||(a.status==="enviado"&&["isento","recusado","pendente"].includes(a.pag_status))?`<button class="btn bd" data-avdel="${a.id}">Apagar</button>`:""}</div></div>`}).join(""):`<div class="empty">Nenhuma avaliação ainda.</div>`}
    <div class="btns"><button class="btn b1" id="avNova">${coach?"Registrar avaliação":"Nova avaliação"}</button></div></section>`;
 }
 function bindAvCard(aid,coach,after){
@@ -1458,10 +1458,10 @@ async function vAvaliacoes(){
     ${cli.length?cli.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-avcli="${a.id}">Avaliações</button><button class="btn b3" data-avconv="${a.id}">Virar aluno</button></div></div>`).join(""):`<div class="empty">Nenhum ainda.</div>`}<div id="avCliBox"></div></section>
    <section class="card"><h2>Preços e regras</h2>
     <div class="g2"><div><label for="cfS">Avaliação Simples (R$)</label><input id="cfS" inputmode="decimal" value="${c.preco_simples||""}"></div><div><label for="cfC">Avaliação Completa (R$)</label><input id="cfC" inputmode="decimal" value="${c.preco_completa||""}"></div></div>
-    <div class="g2"><div><label for="cfD">Desconto para quem já fez a Completa (%)</label><input id="cfD" inputmode="decimal" value="${c.desconto_pct||""}"></div><div><label for="cfR">Reavaliação libera após (semanas)</label><input id="cfR" inputmode="numeric" value="${c.reav_semanas}"></div></div>
+    <div class="g2"><div><label for="cfD">Desconto na reavaliação (%)</label><input id="cfD" inputmode="decimal" value="${c.desconto_pct||""}"></div><div><label for="cfR">Reavaliação libera após (semanas)</label><input id="cfR" inputmode="numeric" value="${c.reav_semanas}"></div></div>
     <div class="g2"><div><label for="cfG">Plano Gold: 1 avaliação a cada (meses)</label><input id="cfG" inputmode="numeric" value="${c.gold_meses}"></div><div><label for="cfPn">Nome do recebedor do PIX</label><input id="cfPn" value="${esc(c.pix_nome||"")}"></div></div>
     <label for="cfP">Chave PIX</label><input id="cfP" value="${esc(c.pix_chave||"")}" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória">
-    <p class="muted" style="font-size:13px;margin:8px 0 0"><b>Simples:</b> feedback técnico por escrito e em áudio. <b>Completa:</b> relatório com imagens, exercícios corretivos e uma reavaliação incluída. Avaliação com preço zerado não aparece para compra.</p>
+    <p class="muted" style="font-size:13px;margin:8px 0 0"><b>Simples:</b> feedback técnico por escrito e em áudio. <b>Completa:</b> relatório com imagens e exercícios corretivos; depois do prazo, o cliente pode fazer a reavaliação com o desconto acima. Avaliação com preço zerado não aparece para compra.</p>
     <div class="btns"><button class="btn b1" id="cfOk">Salvar</button></div><div class="msg" id="msg"></div></section>`;
   bindAvBotoes(true,vAvaliacoes);
   document.querySelectorAll("[data-avcli]").forEach(b=>b.onclick=async()=>{const id=b.dataset.avcli;$("avCliBox").innerHTML=await avCard(id,true);bindAvCard(id,true,vAvaliacoes);$("avCliBox").scrollIntoView({behavior:"smooth"})});
@@ -1733,7 +1733,7 @@ async function avAbrir(id,coach,after){
    ${(a.blocos_rec||[]).length?`<h3 style="margin:18px 0 4px">Exercícios recomendados</h3>${a.blocos_rec.map(b=>`<div class="avIt"><b>${esc(b.nome)}</b> <span class="tag">${esc(b.categoria||"")}</span>${(b.itens||[]).length?`<ul class="mot">${itensTxt(b.itens)}</ul>`:""}${b.texto?`<p style="margin:4px 0 0;white-space:pre-line">${esc(b.texto)}</p>`:""}</div>`).join("")}`:""}
    ${(()=>{const us=[...new Set([...badK,...okK].flatMap(k=>AV_REFK[k]||[]).concat(["dingenen"]))].filter(r=>AV_REF[r]).sort((x,y)=>AV_REF[x][1].localeCompare(AV_REF[y][1]));
      return `<h3 style="margin:18px 0 4px">Referências científicas</h3><ol class="avRefs">${us.map(r=>`<li>${esc(AV_REF[r][1])}</li>`).join("")}</ol>`})()}
-   ${a.modelo==="completa"&&a.origem==="compra"&&a.analisada_em?`<div class="avPix" style="margin-top:16px"><b style="font-size:18px">Reavaliação incluída</b><small>Libera a partir de ${fmtDt(new Date(new Date(a.analisada_em).getTime()+cfg.reav_semanas*7*864e5))}. Envie um vídeo novo pelo app para comparar a evolução.</small></div>`:""}
+   ${a.modelo==="completa"&&a.origem==="compra"&&a.analisada_em?`<div class="avPix" style="margin-top:16px"><b style="font-size:18px">Reavaliação${+cfg.desconto_pct?` com ${cfg.desconto_pct}% de desconto`:""}</b><small>Libera a partir de ${fmtDt(new Date(new Date(a.analisada_em).getTime()+cfg.reav_semanas*7*864e5))}. Envie um vídeo novo pelo app para comparar a evolução.</small></div>`:""}
    <p class="muted" style="font-size:12px;margin-top:14px">As faixas ideais são referências de treino baseadas nesses estudos: não existe um valor único "correto" para todo corredor. Medidas feitas com vídeo de celular (2D), cuja confiabilidade é boa quando se observa a média de vários passos (Dingenen et al., 2018). Não é um diagnóstico.</p></div>
    <div class="btns noprint">${urls.some(Boolean)?`<button class="btn b1" id="avZap">Compartilhar imagens</button>`:""}<button class="btn b2" id="avPr">Salvar PDF / imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
   $("avCl").onclick=closeDlg;$("avPr").onclick=()=>window.print();
