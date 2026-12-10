@@ -319,3 +319,4 @@ create table if not exists public.avaliacoes (
   pontuacao numeric, nota numeric, mensagem text, blocos_rec jsonb, analisada_em timestamptz
 );
 -- RLS: atleta envia/lê as suas; treinador tudo. Bucket privado "avaliacoes" (50 MB), pastas {uid}/...
+grant select, insert, update, delete on public.avaliacoes to authenticated;
