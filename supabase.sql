@@ -239,3 +239,17 @@ begin
   end if;
   return new;
 end; $$;
+
+-- Pagamentos, comprovantes e bloqueio por atraso (2 mensalidades)
+alter table public.perfis add column if not exists liberado boolean not null default false;
+create table if not exists public.pagamentos (
+  id bigint generated always as identity primary key,
+  aluno_id uuid not null references public.perfis(id) on delete cascade,
+  referencia date,
+  arquivo text,
+  status text not null default 'enviado' check (status in ('enviado','aprovado','recusado')),
+  obs text,
+  criado_em timestamptz not null default now()
+);
+-- (políticas, função enviar_comprovante, em_dia, bucket "comprovantes" e regra de leitura de treinos:
+--  aplicadas pela migração pagamentos_comprovantes_bloqueio no Supabase)

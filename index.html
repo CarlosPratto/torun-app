@@ -35,6 +35,7 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 @media print{body *{visibility:hidden}#dlg,#dlg *{visibility:visible}#dlg{position:absolute;inset:0;background:#fff;display:block}#dlg .box{max-height:none;overflow:visible;box-shadow:none;border-radius:0;background:#fff;color:#000;max-width:none}.noprint{display:none!important}.rel :not(.semaf):not(.dot){color:#000}.kpi{border:1px solid #ccc;background:#fff!important}.semaf,.dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}.relMarca span{color:#4b2a85!important}}
 .aviso.warn{border-color:#d9a400}.aviso.bad{border-color:#c62828}.aviso h2{margin-top:0}
 .venc{font-size:13px;font-weight:700;border-radius:999px;padding:1px 8px}.venc.ok{background:#1f7a3a;color:#fff}.venc.warn{background:#f2c230;color:#2a1a00}.venc.bad{background:#c62828;color:#fff}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;margin-top:14px}.chk input{width:22px;height:22px;min-height:0}
 .blCard{border:1.5px solid var(--ln);border-radius:14px;padding:10px 12px 12px;margin-top:12px;background:var(--bg)}
 .blHd{display:flex;justify-content:space-between;align-items:center;gap:8px}.blHd .lnk{padding:0 4px}
 .lnk{background:none;border:0;color:#cfc3ea;font:500 14px Poppins,sans-serif;cursor:pointer;padding:8px;min-height:44px}
@@ -190,6 +191,7 @@ async function start(){
   }
   if(me.papel==="treinador"){view="alunos";await loadAlunos()}
   else if(!me.ativo){return renderPendente()}
+  else if(bloqueado(me)){return renderBloqueado()}
   else view="hoje";
   render();
 }
@@ -475,12 +477,13 @@ function avisoMensalidade(){const v=vencInfo(me);if(!v||v.dias>7)return"";
   const zap=cfg.whatsapp?`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(`Olá! Sou ${me.nome}, quero acertar a mensalidade do plano ${me.plano||""} que ${v.dias<0?"venceu":"vence"} em ${fmtDA(me.proximo_venc)}.`)}`:"";
   return `<section class="card aviso ${v.c}"><h2>${v.dias<0?"Mensalidade vencida":"Sua mensalidade está para vencer"}</h2>
     <p style="margin:0">${v.t} (${fmtDA(me.proximo_venc)})${me.plano?` · Plano ${esc(me.plano)}`:""}. ${v.dias<0?"Coloque em dia para continuar recebendo seus treinos.":"Lembre de fazer o pagamento para manter seus treinos em dia."}</p>
-    ${zap?`<div class="btns"><a class="btn b1" href="${zap}" target="_blank" rel="noopener">Falar com o treinador</a></div>`:""}</section>`}
+    <div class="btns"><button class="btn b1" id="pgEnv">Já paguei · enviar comprovante</button>${zap?`<a class="btn b3" href="${zap}" target="_blank" rel="noopener">Falar com o treinador</a>`:""}</div></section>`}
 function minhaContaCard(){const v=vencInfo(me),a=idade(me.nascimento);
   return `<section class="card"><h2>Meu cadastro</h2>
    ${cadOk(me)?`<p style="margin:0">${a!=null?a+" anos · ":""}${n1(+me.peso_kg)} kg · ${n1(+me.altura_cm)} cm</p>`:`<p style="margin:0">Complete seu cadastro com data de nascimento, peso e altura. Pode fazer quando quiser.</p>`}
    <p class="muted" style="margin:6px 0 0">Plano: <b>${esc(me.plano||"—")}</b> · Próximo vencimento: <b>${fmtDA(me.proximo_venc)}</b>${v?` · ${v.t}`:""}</p>
-   <div class="btns"><button class="btn ${cadOk(me)?"b3":"b1"}" id="goCad">${cadOk(me)?"Editar cadastro":"Completar cadastro"}</button></div></section>`}
+   <div id="pgList"></div>
+   <div class="btns"><button class="btn ${cadOk(me)?"b3":"b1"}" id="goCad">${cadOk(me)?"Editar cadastro":"Completar cadastro"}</button><button class="btn b2" id="pgEnv2">Enviar comprovante</button></div></section>`}
 function openCadastro(done){
   $("dlgBox").innerHTML=`<h2>Meu cadastro</h2>
    <label for="cdN">Data de nascimento</label><input id="cdN" type="date" value="${me.nascimento||""}">
@@ -499,6 +502,53 @@ function openCadastro(done){
     Object.assign(me,{nascimento:nasc,peso_kg:peso,altura_cm:alt});closeDlg();done&&done()};
   openDlg()}
 
+/* ================= comprovantes e bloqueio ================= */
+const bloqueado=p=>p&&p.papel==="aluno"&&!p.liberado&&p.proximo_venc&&hoje()>addMes(p.proximo_venc,1);
+const ST_PG={enviado:"Em conferência",aprovado:"Confirmado",recusado:"Recusado"};
+function enviarComprovante(done){
+  const inp=document.createElement("input");inp.type="file";inp.accept="image/*,application/pdf";
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+    if(f.size>10*1024*1024)return alert("Arquivo muito grande (máximo 10 MB).");
+    const ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"jpg";
+    const path=`${me.id}/${Date.now()}.${ext}`;
+    $("dlgBox").innerHTML=`<h2>Enviando comprovante…</h2><div class="loading">Aguarde</div>`;openDlg();
+    const up=await sb.storage.from("comprovantes").upload(path,f,{contentType:f.type||undefined});
+    if(up.error){$("dlgBox").innerHTML=`<h2>Não foi possível enviar</h2><p>${esc(up.error.message)}</p><div class="btns"><button class="btn b3" id="x">Fechar</button></div>`;$("x").onclick=closeDlg;return}
+    const{data,error}=await sb.rpc("enviar_comprovante",{p_arquivo:path});
+    if(error){$("dlgBox").innerHTML=`<h2>Não foi possível registrar</h2><p>${esc(error.message)}</p><div class="btns"><button class="btn b3" id="x">Fechar</button></div>`;$("x").onclick=closeDlg;return}
+    me.proximo_venc=data;
+    $("dlgBox").innerHTML=`<h2>Comprovante enviado!</h2><p>Obrigado. Sua mensalidade foi registrada e o próximo vencimento agora é <b>${fmtDA(data)}</b>. O treinador vai conferir o comprovante.</p><div class="btns"><button class="btn b1" id="x">Ok</button></div>`;
+    $("x").onclick=()=>{closeDlg();done&&done()}};
+  inp.click()}
+async function meusPagamentos(){const{data}=await sb.from("pagamentos").select("*").eq("aluno_id",me.id).order("criado_em",{ascending:false}).limit(5);
+  return (data||[]).length?`<p class="muted" style="margin:10px 0 2px"><b>Últimos pagamentos</b></p>${data.map(p=>`<p class="muted" style="margin:0">${fmtDA(p.criado_em.slice(0,10))} · ref. ${fmtDA(p.referencia)} · <span class="venc ${p.status==="aprovado"?"ok":p.status==="recusado"?"bad":"warn"}">${ST_PG[p.status]}</span></p>`).join("")}`:""}
+function renderBloqueado(){
+  const w=cfg.whatsapp?`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(`Olá! Sou ${me.nome}, meu acesso ao app foi bloqueado pela mensalidade. Quero colocar em dia.`)}`:"";
+  $("app").innerHTML=`<div class="auth"><div class="box"><h1>Acesso pausado</h1>
+   <p>Sua mensalidade está atrasada desde <b>${fmtDA(me.proximo_venc)}</b>, por isso o acesso aos treinos foi pausado.</p>
+   <p>Assim que você enviar o comprovante de pagamento, o acesso volta na hora.</p>
+   <button class="btn b1 full" id="pgEnv">Enviar comprovante</button>
+   ${w?`<a class="btn b2 full" style="margin-top:10px" href="${w}" target="_blank" rel="noopener">Falar com o treinador</a>`:""}
+   <div class="btns"><button class="btn b3" id="re">Atualizar</button><button class="btn b3" id="out">Sair</button></div></div></div>`;
+  $("pgEnv").onclick=()=>enviarComprovante(()=>start());$("re").onclick=start;$("out").onclick=()=>sb.auth.signOut()}
+async function comprovantesCard(){
+  const{data}=await sb.from("pagamentos").select("*").eq("status","enviado").order("criado_em");
+  const L=(data||[]).filter(p=>p.arquivo);if(!L.length)return"";
+  const nome=id=>(cache.alunos.find(a=>a.id===id)||{}).nome||"Aluno";
+  return `<section class="card" style="border-color:var(--verde)"><h2>Comprovantes para conferir</h2>
+   ${L.map(p=>`<div class="pill"><div><b>${esc(nome(p.aluno_id))}</b><br><span class="muted">Mensalidade de ${fmtDA(p.referencia)} · enviado ${fmtD(p.criado_em.slice(0,10))}</span></div>
+   <div class="btns" style="margin:0;flex-wrap:wrap;justify-content:flex-end"><button class="btn b2" data-cv="${esc(p.arquivo)}">Ver</button><button class="btn b1" data-cok="${p.id}">Confirmar</button><button class="btn bd" data-cno="${p.id}">Recusar</button></div></div>`).join("")}</section>`}
+function bindComprovantes(){
+  document.querySelectorAll("[data-cv]").forEach(b=>b.onclick=async()=>{const w=window.open("","_blank");const{data,error}=await sb.storage.from("comprovantes").createSignedUrl(b.dataset.cv,600);
+    if(error){w&&w.close();return alert(error.message)}if(w)w.location=data.signedUrl;else location.href=data.signedUrl});
+  document.querySelectorAll("[data-cok]").forEach(b=>b.onclick=async()=>{await sb.from("pagamentos").update({status:"aprovado"}).eq("id",+b.dataset.cok);renderCoach()});
+  document.querySelectorAll("[data-cno]").forEach(b=>b.onclick=async()=>{
+    const{data:p}=await sb.from("pagamentos").select("*").eq("id",+b.dataset.cno).maybeSingle();if(!p)return;
+    if(!confirm(`Recusar este comprovante?\nO vencimento volta para ${fmtDA(p.referencia)} e o atleta vê como recusado.`))return;
+    await sb.from("pagamentos").update({status:"recusado"}).eq("id",p.id);
+    if(p.referencia)await sb.from("perfis").update({proximo_venc:p.referencia}).eq("id",p.aluno_id);
+    await loadAlunos();renderCoach()})}
+
 /* ================= aluno: hoje ================= */
 async function vHoje(){
   const h=hoje();
@@ -509,6 +559,8 @@ async function vHoje(){
     ${tH.length?tH.map(t=>treinoHtml(t,byT[t.id])).join(""):`<div class="empty">Nenhum treino para hoje. Dia de descanso ou o treino ainda vai ser publicado.</div>`}</section>
     ${tA.length?`<section class="card"><h2>Amanhã</h2>${tA.map(t=>treinoHtml(t,byT[t.id])).join("")}</section>`:""}${minhaContaCard()}`;
   ["goCad","goCad2"].forEach(i=>{if($(i))$(i).onclick=()=>openCadastro(()=>render())});
+  ["pgEnv","pgEnv2"].forEach(i=>{if($(i))$(i).onclick=()=>enviarComprovante(()=>render())});
+  meusPagamentos().then(h=>{if($("pgList"))$("pgList").innerHTML=h});
   if($("goMk"))$("goMk").onclick=()=>openMarcas(me.id,()=>render());
   bindReg(treinos,byT);
 }
@@ -762,19 +814,22 @@ async function vAlunos(){
     const ult=(rels||[]).find(r=>r.aluno_id===a.id),antigo=ra.some(r=>r.data<=addD(h,-21));
     st[a.id].rel=ult?ult.fim<=addD(h,-28):antigo});
   const comSem=ativos.filter(a=>!st[a.id].tem);
-  $("main").innerHTML=`${pend.length?`<section class="card"><h2>Aguardando liberação</h2>${pend.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b1" data-lib="${a.id}">Liberar</button></div>`).join("")}</section>`:""}
+  const cpv=await comprovantesCard();
+  $("main").innerHTML=`${cpv}${pend.length?`<section class="card"><h2>Aguardando liberação</h2>${pend.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b1" data-lib="${a.id}">Liberar</button></div>`).join("")}</section>`:""}
   ${comSem.length?`<section class="card"><h2>Sem treino nesta semana</h2><p class="muted" style="margin:0">${comSem.map(a=>esc(a.nome)).join(", ")}</p></section>`:""}
   <section class="card"><h2>Alunos ativos</h2>
   ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}${s.ot.n?` <span class="dot ${NIVEL[s.ot.nivel][0]}" title="${NIVEL[s.ot.nivel][1]}">${["Verde","Amarelo","Vermelho"][s.ot.nivel]}</span>`:""}<br>
     <span class="muted">${[idade(a.nascimento)!=null?idade(a.nascimento)+" anos":"",a.peso_kg?n1(+a.peso_kg)+" kg":"",a.altura_cm?n1(+a.altura_cm)+" cm":""].filter(Boolean).join(" · ")||"Cadastro incompleto"}</span><br>
-    ${(v=>v?`<span class="venc ${v.c}">${v.t} · ${fmtDA(a.proximo_venc)}</span> <button class="lnk" style="padding:0" data-pg="${a.id}">Registrar pagamento</button><br>`:"")(vencInfo(a))}
+    ${bloqueado(a)?`<span class="venc bad">Acesso bloqueado</span> `:a.liberado&&vencInfo(a)&&vencInfo(a).dias<0?`<span class="venc warn">Liberado por você</span> `:""}${(v=>v?`<span class="venc ${v.c}">${v.t} · ${fmtDA(a.proximo_venc)}</span> <button class="lnk" style="padding:0" data-pg="${a.id}">Registrar pagamento</button><br>`:"")(vencInfo(a))}
     <span class="muted">Semana: ${s.f}/${s.p} treinos feitos</span>${s.rel?` <button class="lnk" style="padding:0;color:var(--verde);font-weight:700" data-rel="${a.id}">Relatório disponível</button>`:""}${s.last?`<br><span class="muted">"${esc(s.last.comentario)}"</span>`:""}</div>
     <div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-ver="${a.id}">Treinos</button><button class="btn b3" data-ea="${a.id}">Editar</button></div></div>`}).join(""):`<div class="empty">Nenhum aluno ativo. Peça para o aluno criar a conta no app e libere aqui.</div>`}
   </section>
   <section class="card"><h2>Como adicionar um aluno</h2><p style="margin:0">Envie o link do app para o aluno. Ele toca em <b>Criar conta</b> e o nome dele aparece aqui em "Aguardando liberação". É só tocar em <b>Liberar</b>.</p></section>`;
+  bindComprovantes();
   document.querySelectorAll("[data-pg]").forEach(b=>b.onclick=async()=>{const a=cache.alunos.find(x=>x.id===b.dataset.pg),novo=addMes(a.proximo_venc||hoje(),1);
     if(!confirm(`Confirmar pagamento de ${a.nome}?\nO próximo vencimento passa de ${fmtDA(a.proximo_venc)} para ${fmtDA(novo)}.`))return;
-    const{error}=await sb.from("perfis").update({proximo_venc:novo}).eq("id",a.id);if(error)return alert(error.message);await loadAlunos();renderCoach()});
+    const{error}=await sb.from("perfis").update({proximo_venc:novo}).eq("id",a.id);if(error)return alert(error.message);
+    await sb.from("pagamentos").insert({aluno_id:a.id,referencia:a.proximo_venc,status:"aprovado",obs:"Registrado pelo treinador"});await loadAlunos();renderCoach()});
   document.querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>openRelatorio(b.dataset.rel));
   document.querySelectorAll("[data-lib]").forEach(b=>b.onclick=async()=>{await sb.from("perfis").update({ativo:true}).eq("id",b.dataset.lib);await loadAlunos();renderCoach()});
   document.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.ver;view="treinos";coachSub="treinos";semana=segunda(hoje());renderCoach()});
@@ -782,10 +837,11 @@ async function vAlunos(){
     $("dlgBox").innerHTML=`<h2>Editar aluno</h2><label for="eN">Nome</label><input id="eN" value="${esc(a.nome)}">
      <label for="eP">Plano</label><select id="eP">${["","Silver","Gold","Outro"].map(p=>`<option ${a.plano===p?"selected":""} value="${p}">${p||"—"}</option>`).join("")}</select>
      <label for="eV">Próximo vencimento da mensalidade</label><input id="eV" type="date" value="${a.proximo_venc||""}">
+     <label class="chk"><input type="checkbox" id="eL" ${a.liberado?"checked":""}> Liberar acesso mesmo com mensalidade atrasada</label>
      <p class="muted" style="font-size:13px">${[idade(a.nascimento)!=null?idade(a.nascimento)+" anos (nasc. "+fmtDA(a.nascimento)+")":"Sem data de nascimento",a.peso_kg?n1(+a.peso_kg)+" kg":"",a.altura_cm?n1(+a.altura_cm)+" cm":""].filter(Boolean).join(" · ")}</p>
      <div class="btns"><button class="btn b1" id="eOk">Salvar</button><button class="btn bd" id="eOff">Desativar acesso</button><button class="btn b3" id="eNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
     $("eNo").onclick=closeDlg;
-    $("eOk").onclick=async()=>{const{error}=await sb.from("perfis").update({nome:$("eN").value.trim()||a.nome,plano:$("eP").value,proximo_venc:$("eV").value||null}).eq("id",a.id);if(error)return msg(error.message,1);closeDlg();await loadAlunos();renderCoach()};
+    $("eOk").onclick=async()=>{const{error}=await sb.from("perfis").update({nome:$("eN").value.trim()||a.nome,plano:$("eP").value,proximo_venc:$("eV").value||null,liberado:$("eL").checked}).eq("id",a.id);if(error)return msg(error.message,1);closeDlg();await loadAlunos();renderCoach()};
     $("eOff").onclick=async()=>{await sb.from("perfis").update({ativo:false}).eq("id",a.id);closeDlg();await loadAlunos();renderCoach()};
     openDlg()});
 }
