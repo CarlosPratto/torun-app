@@ -36,6 +36,8 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .aviso.warn{border-color:#d9a400}.aviso.bad{border-color:#c62828}.aviso h2{margin-top:0}
 .venc{font-size:13px;font-weight:700;border-radius:999px;padding:1px 8px}.venc.ok{background:#1f7a3a;color:#fff}.venc.warn{background:#f2c230;color:#2a1a00}.venc.bad{background:#c62828;color:#fff}
 .chk{display:flex;gap:10px;align-items:center;font-weight:500;margin-top:14px}.chk input{width:22px;height:22px;min-height:0}
+.vol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 4px}.vol>div{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.vol small{display:block;color:var(--mut);font-size:12px}.vol b{display:block;font:italic 800 22px Poppins,sans-serif}.vol span{display:block;color:var(--mut);font-size:12px}
 .blCard{border:1.5px solid var(--ln);border-radius:14px;padding:10px 12px 12px;margin-top:12px;background:var(--bg)}
 .blHd{display:flex;justify-content:space-between;align-items:center;gap:8px}.blHd .lnk{padding:0 4px}
 .lnk{background:none;border:0;color:#cfc3ea;font:500 14px Poppins,sans-serif;cursor:pointer;padding:8px;min-height:44px}
@@ -272,6 +274,17 @@ async function render(){
 }
 
 /* ================= dados ================= */
+function volumes(treinos,regs,ini,nsem){
+  const feito={};(regs||[]).filter(r=>r.feito).forEach(r=>{feito[r.data]=(feito[r.data]||0)+(+r.distancia_km||0)});
+  const out=[];for(let i=0;i<nsem;i++){const s=addD(ini,i*7),e=addD(s,6);
+    out.push({s,e,plan:(treinos||[]).filter(t=>t.data>=s&&t.data<=e).reduce((a,t)=>a+(+t.distancia_km||0),0),
+      feito:Object.entries(feito).filter(([d])=>d>=s&&d<=e).reduce((a,[,v])=>a+v,0)})}
+  return out}
+const kmv=v=>String(Math.round(v*10)/10).replace(".",",")+" km";
+function volBox(sem,bloco){
+  const P=bloco.reduce((a,w)=>a+w.plan,0),F=bloco.reduce((a,w)=>a+w.feito,0),pct=(f,p)=>p>0?` · ${Math.round(f/p*100)}%`:"";
+  return `<div class="vol"><div><small>Volume da semana</small><b>${kmv(sem.plan)}</b><span>feito ${kmv(sem.feito)}${pct(sem.feito,sem.plan)}</span></div>
+    <div><small>Últimas 4 semanas (${fmtD(bloco[0].s)} a ${fmtD(bloco[3].e)})</small><b>${kmv(P)}</b><span>feito ${kmv(F)}${pct(F,P)}</span></div></div>`}
 async function getTreinos(aid,de,ate){
   const{data:t,error}=await sb.from("treinos").select("*").eq("aluno_id",aid).gte("data",de).lte("data",ate).order("data").order("id");
   if(error)throw error;
@@ -587,7 +600,9 @@ async function vPlano(id){
   $("main").innerHTML=`<section class="card"><button class="lnk" id="plVolta" style="padding:0">‹ Todos os planejamentos</button>
     <h2 style="margin-top:8px">${esc(p.nome)}</h2><p class="muted" style="margin:0">${p.semanas} semanas · ${T.length} treinos${p.descricao?" · "+esc(p.descricao):""}</p>
     <div class="btns"><button class="btn b1" id="plAp">Aplicar a um atleta</button><button class="btn b3" id="plEd">Editar nome/semanas</button><button class="btn b3" id="plDup">Duplicar plano</button><button class="btn bd" id="plDel">Apagar</button></div></section>
-   <section class="card"><div class="seg" id="plSems">${Array.from({length:p.semanas},(_,i)=>`<button data-sm="${i+1}" aria-pressed="${planoSem===i+1}">Semana ${i+1}</button>`).join("")}</div>
+   <section class="card">${(()=>{const vs=Array.from({length:p.semanas},(_,i)=>T.filter(t=>t.semana===i+1).reduce((a,t)=>a+(+t.distancia_km||0),0)),tot=vs.reduce((a,b)=>a+b,0);
+      return `<div class="vol"><div><small>Volume da semana ${planoSem}</small><b>${kmv(vs[planoSem-1])}</b></div><div><small>Volume total (${p.semanas} semanas)</small><b>${kmv(tot)}</b><span>${vs.map((v,i)=>`S${i+1}: ${kmv(v)}`).join(" · ")}</span></div></div>`})()}
+    <div class="seg" id="plSems" style="margin-top:12px">${Array.from({length:p.semanas},(_,i)=>`<button data-sm="${i+1}" aria-pressed="${planoSem===i+1}">Semana ${i+1}</button>`).join("")}</div>
     ${DIAS.map((dn,i)=>{const ds=T.filter(t=>t.semana===planoSem&&t.dia===i);
       return `<div class="day"><div class="dh"><b>${dn}</b><button class="btn b3" style="min-height:38px;padding:4px 12px" data-pn="${i}">+ Treino</button></div>${ds.length?ds.map(card).join(""):`<p class="muted" style="margin:6px 0 0">Sem treino</p>`}</div>`}).join("")}
     <div class="btns"><button class="btn b2" id="plCpS">Copiar semana ${planoSem} para…</button></div></section>`;
@@ -731,9 +746,11 @@ async function vSemana(aid,el,coach){
   const feitos=plan.filter(t=>byT[t.id]?.feito).length;
   const kmP=plan.reduce((a,t)=>a+(+t.distancia_km||0),0);
   const kmF=plan.reduce((a,t)=>a+(byT[t.id]?.feito?(+byT[t.id].distancia_km||0):0),0);
+  const b4=await getTreinos(aid,addD(de,-21),ate),vol4=volumes(b4.treinos,b4.regs,addD(de,-21),4);
   el.innerHTML=`<section class="card">
    <div class="wk"><button id="wP" aria-label="Semana anterior">‹</button><strong>${fmtD(de)} a ${fmtD(ate)}</strong><button id="wN" aria-label="Próxima semana">›</button></div>
-   <p class="muted" style="text-align:center;margin:0 0 6px">${feitos} de ${plan.length} treinos feitos · ${kmf(kmF)} de ${kmf(kmP)} planejados</p>
+   <p class="muted" style="text-align:center;margin:0 0 6px">${feitos} de ${plan.length} treinos feitos</p>
+   ${volBox(vol4[3],vol4)}
    ${coach?`<div class="btns" style="margin-top:4px"><button class="btn b2" id="cpW">Copiar esta semana</button><button class="btn b3" id="svPl">Salvar como planejamento</button></div>`:""}
    ${DIAS.map((dn,i)=>{const d=addD(de,i),ts=treinos.filter(t=>t.data===d);
      return `<div class="day ${d===hoje()?"hoje":""}"><div class="dh"><b>${dn} · ${fmtD(d)}</b>${coach?`<button class="btn b3" style="min-height:38px;padding:4px 12px" data-add="${d}">+ Treino</button>`:""}</div>
@@ -760,7 +777,7 @@ async function vEvolucao(aid,el){
   const h=hoje(),ini=addD(segunda(h),-7*7);
   const[{data:regs},{data:trs},{data:recs}]=await Promise.all([
     sb.from("registros").select("*").eq("aluno_id",aid).gte("data",ini).lte("data",h),
-    sb.from("treinos").select("id,data,tipo").eq("aluno_id",aid).gte("data",ini).lte("data",h),
+    sb.from("treinos").select("id,data,tipo,distancia_km").eq("aluno_id",aid).gte("data",ini).lte("data",addD(segunda(h),6)),
     sb.from("recordes").select("*").eq("aluno_id",aid).order("distancia_km").order("tempo_seg")]);
   const sem=[];for(let i=0;i<8;i++){const s=addD(ini,i*7);sem.push({s,km:0,carga:0})}
   (regs||[]).filter(r=>r.feito).forEach(r=>{const w=sem.find(x=>r.data>=x.s&&r.data<=addD(x.s,6));if(w){w.km+=(+r.distancia_km||0);w.carga+=(r.pse||0)*(r.duracao_min||0)}});
@@ -780,6 +797,12 @@ async function vEvolucao(aid,el){
    <div class="kpi"><small>Treinos cumpridos</small><b>${ades==null?"—":ades+"%"}</b></div>
    <div class="kpi"><small>Esforço médio</small><b>${pm==null?"—":String(Math.round(pm*10)/10).replace(".",",")}</b></div></div>
   </section>
+  ${(()=>{const v=volumes(trs,regs,ini,8),bl=[v.slice(0,4),v.slice(4,8)];
+    return `<section class="card"><h2>Volume de corrida</h2><p class="muted" style="margin:0">Planejado × feito, em km</p>
+    <table class="relT"><thead><tr><th>Semana</th><th class="n">Planejado</th><th class="n">Feito</th><th class="n">%</th></tr></thead><tbody>
+    ${v.map(w=>`<tr><td>${fmtD(w.s)} a ${fmtD(w.e)}</td><td class="n">${kmv(w.plan)}</td><td class="n">${kmv(w.feito)}</td><td class="n">${w.plan?Math.round(w.feito/w.plan*100)+"%":"—"}</td></tr>`).join("")}</tbody></table>
+    <h3 style="margin:14px 0 4px">Blocos de 4 semanas</h3>
+    <table class="relT"><tbody>${bl.map(b=>{const P=b.reduce((a,w)=>a+w.plan,0),F=b.reduce((a,w)=>a+w.feito,0);return `<tr><td>${fmtD(b[0].s)} a ${fmtD(b[3].e)}</td><td class="n">${kmv(P)}</td><td class="n">${kmv(F)}</td><td class="n">${P?Math.round(F/P*100)+"%":"—"}</td></tr>`}).join("")}</tbody></table></section>`})()}
   <section class="card"><h2>Km por semana</h2><div class="bars">${sem.map(w=>`<div class="bar"><span>${fmtD(w.s)}</span><div class="tr"><div class="fl" style="width:${w.km/mk*100}%"></div></div><span>${kmf(Math.round(w.km*10)/10)}</span></div>`).join("")}</div></section>
   <section class="card"><h2>Carga por semana</h2><p class="muted" style="margin:0">Carga = esforço (PSE) × minutos de treino</p><div class="bars">${sem.map(w=>`<div class="bar c"><span>${fmtD(w.s)}</span><div class="tr"><div class="fl" style="width:${w.carga/mc*100}%"></div></div><span>${Math.round(w.carga)}</span></div>`).join("")}</div></section>
   <section class="card"><h2>Recordes e provas</h2>
@@ -968,7 +991,7 @@ const kmhT=sk=>(3600/sk).toFixed(1).replace(".",",");
 function prModo(tipo){return tipo==="Descanso"?"nada":tipo==="Fartlek"?"fk":ROD_T.includes(tipo)?"rod":"int"}
 function prTot(b){const m=prModo(b.tipo);let d=null,s=null;
   if(m==="int"){const n=(b.se||1)*(b.re||1);if(b.dist_m)d=b.dist_m*n;if(b.iv)s=b.iv*n+(b.pa||0)*(n-1)}
-  else if(m==="rod"){d=b.dist_m||null;s=b.tempo||null}
+  else if(m==="rod"){d=b.dist_m||(b.tempo&&b.ritmo?Math.round(b.tempo/b.ritmo*1000):null);s=b.tempo||(b.dist_m&&b.ritmo?Math.round(b.ritmo*b.dist_m/1000):null)}
   else if(m==="fk"){const n=b.re||1;if(b.fk==="dist"&&(b.a||b.b))d=n*((b.a||0)+(b.b||0));if(b.fk==="tempo"&&(b.a||b.b))s=n*((b.a||0)+(b.b||0))}
   return{d,s}}
 function prTxt(b){const m=prModo(b.tipo),p=[];
