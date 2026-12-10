@@ -326,3 +326,8 @@ alter table public.avaliacoes add column if not exists ritmo_seg int;
 alter table public.avaliacoes add column if not exists temporais jsonb;   -- marcas de passada e resultados
 alter table public.avaliacoes add column if not exists visual jsonb;      -- checklist visual
 alter table public.avaliacoes add column if not exists video3_path text;  -- vídeo de frente (opcional)
+
+-- Avaliação como produto (migração avaliacao_produto):
+-- perfis.tipo ('consultoria' | 'avaliacao'); avaliacoes: modelo, origem (compra|gold|reavaliacao|treinador),
+-- pag_status, comprovante_path, valor, ref_id, audio_path; tabela config_avaliacao (preços, desconto, PIX);
+-- trigger regra_avaliacao valida Gold (1 a cada N meses), reavaliação (após N semanas) e compra (comprovante, valor calculado no servidor).

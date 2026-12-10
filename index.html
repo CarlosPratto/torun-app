@@ -45,6 +45,8 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .avVisR{border-bottom:1px solid var(--ln);padding:8px 0}.avVisR .seg{margin-top:6px}.avVisR input{margin-top:6px}
 .avRefs{font-size:12px;padding-left:18px;margin:4px 0;color:var(--mut)}.avRefs li{margin:3px 0}
 .avDot.warn{background:#f2c230}
+.avOp{display:block;width:100%;text-align:left;background:var(--bg);border:1.5px solid var(--ln);border-radius:14px;padding:12px 14px;margin-top:8px;color:var(--tx);font:400 14px/1.4 Poppins,sans-serif;cursor:pointer}.avOp b{display:block;font-size:16px;margin-bottom:2px}.avOp:hover,.avOp:focus{border-color:var(--roxo)}
+.avPix{background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:10px 14px;margin-top:10px}.avPix small{display:block;color:var(--mut);font-size:12px}.avPix b{font:800 italic 24px Poppins,sans-serif}.avPixK{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.avPixK code{font-size:15px;word-break:break-all}
 .avBib{max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:4px 10px}
 @media print{.avIt,.avBar,.avDot{-webkit-print-color-adjust:exact;print-color-adjust:exact}.avScore div{background:#fff!important}}
 .relT{width:100%;border-collapse:collapse;font-size:14px}.relT th,.relT td{padding:6px 4px;border-bottom:1px solid var(--ln);text-align:left}.relT .n{text-align:right}
@@ -191,10 +193,11 @@ const ICON={
  blo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>',
  pla:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg>',
+ ava:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg>',
  alu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5"/></svg>'
 };
 
-let sb=null,me=null,view="hoje",semana=segunda(hoje()),alunoSel=null,coachSub="treinos",authMode="login",cache={alunos:[]};
+let cadTipo="consultoria";let sb=null,me=null,view="hoje",semana=segunda(hoje()),alunoSel=null,coachSub="treinos",authMode="login",cache={alunos:[]};
 
 /* ================= início ================= */
 if(!cfg.supabaseUrl||cfg.supabaseUrl.startsWith("COLE")||!window.supabase){
@@ -222,6 +225,7 @@ async function start(){
     }
   }
   if(me.papel==="treinador"){view="alunos";await loadAlunos()}
+  else if(me.tipo==="avaliacao"){view="aval"}
   else if(!me.ativo){return renderPendente()}
   else if(bloqueado(me)){return renderBloqueado()}
   else view="hoje";
@@ -234,16 +238,18 @@ function renderAuth(){
   $("app").innerHTML=`<div class="auth"><div class="box">
    <h1>To Run <em>RP10s</em></h1><p class="muted">Área do atleta</p>
    ${m==="nova"?`<label for="aP">Nova senha</label><input id="aP" type="password" autocomplete="new-password" minlength="6">`:`
-   ${m==="cad"?`<label for="aN">Nome completo</label><input id="aN" autocomplete="name">`:""}
+   ${m==="cad"?`<label>O que você quer?</label><div class="seg" id="aT"><button type="button" data-t="consultoria" aria-pressed="${cadTipo==="consultoria"}">Consultoria de treino</button><button type="button" data-t="avaliacao" aria-pressed="${cadTipo==="avaliacao"}">Só avaliação da corrida</button></div>
+   <label for="aN">Nome completo</label><input id="aN" autocomplete="name">`:""}
    <label for="aE">E-mail</label><input id="aE" type="email" autocomplete="email" inputmode="email">
    ${m!=="esq"?`<label for="aP">Senha</label><input id="aP" type="password" autocomplete="${m==="cad"?"new-password":"current-password"}">`:""}
-   ${m==="cad"?`<h3 style="margin-top:18px;font-size:19px">Suas melhores marcas</h3><p class="muted" style="margin:4px 0 0">Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.</p>${marcasInputs()}`:""}`}
+   ${m==="cad"&&cadTipo==="consultoria"?`<h3 style="margin-top:18px;font-size:19px">Suas melhores marcas</h3><p class="muted" style="margin:4px 0 0">Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.</p>${marcasInputs()}`:""}`}
    <button class="btn b1 full" style="margin-top:16px" id="aGo">${{login:"Entrar",cad:"Criar conta",esq:"Enviar link",nova:"Salvar nova senha"}[m]}</button>
    <div class="msg" id="msg"></div>
    <div class="btns" style="justify-content:space-between">
      ${m==="login"?`<button class="lnk" style="color:var(--mut)" id="toCad">Criar conta</button><button class="lnk" style="color:var(--mut)" id="toEsq">Esqueci a senha</button>`:m!=="nova"?`<button class="lnk" style="color:var(--mut)" id="toLog">Voltar para o login</button>`:""}
    </div></div></div>`;
   if($("toCad"))$("toCad").onclick=()=>{authMode="cad";renderAuth()};
+  if($("aT"))$("aT").onclick=e=>{const b=e.target.closest("button");if(!b)return;const keep={n:$("aN").value,e:$("aE").value,p:$("aP").value};cadTipo=b.dataset.t;renderAuth();$("aN").value=keep.n;$("aE").value=keep.e;$("aP").value=keep.p};
   if($("toEsq"))$("toEsq").onclick=()=>{authMode="esq";renderAuth()};
   if($("toLog"))$("toLog").onclick=()=>{authMode="login";renderAuth()};
   const go=async()=>{
@@ -252,8 +258,8 @@ function renderAuth(){
     try{
       if(m==="login"){const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error;start()}
       else if(m==="cad"){const n=$("aN").value.trim();if(!n)throw new Error("Coloque seu nome.");if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");
-        const marcas=lerMarcas();if(!marcas.length)throw new Error("Preencha pelo menos uma das suas melhores marcas.");
-        const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n,marcas},emailRedirectTo:location.origin}});if(error)throw error;
+        const marcas=cadTipo==="consultoria"?lerMarcas():[];if(cadTipo==="consultoria"&&!marcas.length)throw new Error("Preencha pelo menos uma das suas melhores marcas.");
+        const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n,marcas,tipo:cadTipo},emailRedirectTo:location.origin}});if(error)throw error;
         if(data.session){start()}else{msg("Conta criada! Confira seu e-mail (e a caixa de spam) para confirmar o cadastro e depois entre.");$("aGo").style.display="none"}}
       else if(m==="esq"){const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin});if(error)throw error;msg("Pronto! Enviamos um link para o seu e-mail.")}
       else if(m==="nova"){if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");const{error}=await sb.auth.updateUser({password:p});if(error)throw error;authMode="login";start()}
@@ -287,13 +293,14 @@ function shell(title,sub,body,navItems){
     <div class="row"><div class="brand">To Run <em>RP10s</em></div><button class="lnk" id="out">Sair</button></div>
     <h1>${title}</h1>${sub?`<small>${sub}</small>`:""}</div></header>
   <main><div class="wrap" id="main">${body}</div></main>
-  <nav class="nav"><div class="in">${navItems.map(([k,t,ic])=>`<button data-v="${k}" ${view===k?'aria-current="page"':""}>${ICON[ic]}${t}</button>`).join("")}</div></nav>`;
+  ${navItems.length?`<nav class="nav"><div class="in">${navItems.map(([k,t,ic])=>`<button data-v="${k}" ${view===k?'aria-current="page"':""}>${ICON[ic]}${t}</button>`).join("")}</div></nav>`:""}`;
   $("out").onclick=()=>sb.auth.signOut();
   document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo(0,0)});
 }
 async function render(){
   if(!me)return;
   if(me.papel==="treinador")return renderCoach();
+  if(me.tipo==="avaliacao")return renderClienteAv();
   const nav=[["hoje","Hoje","hoje"],["semana","Semana","sem"],["provas","Provas","cal"],["evolucao","Evolução","evo"],["materiais","Materiais","mat"]];
   const nome=esc(me.nome.split(" ")[0]);
   if(view==="hoje"){shell(`Bora, ${nome}!`,fmtLong(hoje()),`<div class="loading">Carregando treino…</div>`,nav);await vHoje()}
@@ -303,6 +310,16 @@ async function render(){
   else{shell("Materiais","E-books, guias e calculadoras",`<div class="loading">Carregando…</div>`,nav);await vMateriais(false)}
 }
 
+async function renderClienteAv(){
+  shell(`Olá, ${esc(me.nome.split(" ")[0])}!`,"Avaliação da corrida",`<div class="loading">Carregando…</div>`,[]);
+  const D=await avDireitos(me.id,me),card=await avCard(me.id,false);
+  $("main").innerHTML=`${card}<section class="card"><h2>Como funciona</h2>
+   <ul class="mot"><li><b>Avaliação Simples${+D.c.preco_simples?" · "+brl(D.preco("simples")):""}:</b> feedback técnico por escrito e em áudio, a partir de um vídeo seu correndo de lado.</li>
+   <li><b>Avaliação Completa${+D.c.preco_completa?" · "+brl(D.preco("completa")):""}:</b> relatório com as imagens dos ângulos, cadência e passadas, exercícios corretivos e uma reavaliação incluída depois de ${D.c.reav_semanas} semanas.${+D.c.desconto_pct?` Depois dela, ${D.c.desconto_pct}% de desconto nas próximas.`:""}</li>
+   <li>Você paga por PIX, anexa o comprovante e os vídeos aqui mesmo. O treinador confere e devolve o relatório no app.</li></ul></section>
+   ${D.reav&&!D.reavOk?`<section class="card"><p style="margin:0">Sua reavaliação libera em <b>${fmtDt(D.reavData)}</b>.</p></section>`:D.reavOk?`<section class="card"><p style="margin:0"><b>Sua reavaliação já está liberada.</b> Toque em "Nova avaliação".</p></section>`:""}`;
+  bindAvCard(me.id,false,renderClienteAv);
+}
 /* ================= dados ================= */
 const VOL_IDEAL={"5 km":{prep:[35,50],dev:[30,45],comp:[20,30],trans:[10,20]},"10 km":{prep:[40,55],dev:[40,60],comp:[30,45],trans:[15,25]},
   "21 km":{prep:[50,65],dev:[55,75],comp:[40,55],trans:[20,30]},"42 km":{prep:[60,90],dev:[70,100],comp:[50,70],trans:[30,40]}};
@@ -679,7 +696,7 @@ async function vPlano(id){
     openDlg()};
 }
 function openAplicar(p){
-  const at=cache.alunos.filter(a=>a.ativo),prox=addD(segunda(hoje()),7);
+  const at=cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao"),prox=addD(segunda(hoje()),7);
   $("dlgBox").innerHTML=`<h2>Aplicar planejamento</h2><p class="muted" style="margin:0">${esc(p.nome)} · ${p.semanas} semanas</p>
    <label for="aA">Atleta</label><select id="aA">${at.map(a=>`<option value="${a.id}" ${a.id===alunoSel?"selected":""}>${esc(a.nome)}</option>`).join("")}</select>
    <label for="aI">Começar na semana de</label><input id="aI" type="date" value="${prox}">
@@ -1306,64 +1323,154 @@ function avTempCalc(T,Q,alt){const m=(T.marks||[]).slice().sort((a,b)=>a.t-b.t),
   return out}
 const AV_ST={enviado:"Aguardando análise",analisada:"Análise pronta"};
 
+let AVCFG=null;
+async function avConfig(f){if(AVCFG&&!f)return AVCFG;const{data}=await sb.from("config_avaliacao").select("*").eq("id",1).maybeSingle();AVCFG=data||{preco_simples:0,preco_completa:0,desconto_pct:0,reav_semanas:6,gold_meses:2};return AVCFG}
+const brl=v=>(+v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const AV_MOD={simples:"Simples",completa:"Completa"};
+const AV_ORIG={compra:"Compra",gold:"Plano Gold",reavaliacao:"Reavaliação",treinador:"Pelo treinador"};
+const avAddMes=(d,m)=>{const x=new Date(d);x.setMonth(x.getMonth()+m);return x};
+async function avDireitos(aid,pf){
+  const[c,{data}]=await Promise.all([avConfig(),sb.from("avaliacoes").select("id,modelo,origem,status,analisada_em,criado_em,ref_id").eq("aluno_id",aid)]);
+  const L=data||[],agora=new Date();
+  const golds=L.filter(a=>a.origem==="gold").sort((x,y)=>(y.criado_em||"").localeCompare(x.criado_em||""));
+  const ehGold=pf&&pf.plano==="Gold"&&pf.ativo&&pf.tipo!=="avaliacao";
+  const goldProx=golds.length?avAddMes(golds[0].criado_em,c.gold_meses):null;
+  const goldOk=ehGold&&(!goldProx||goldProx<=agora);
+  const cand=L.filter(a=>a.modelo==="completa"&&a.origem==="compra"&&a.status==="analisada"&&a.analisada_em&&!L.some(b=>b.ref_id===a.id&&b.origem==="reavaliacao")).sort((x,y)=>y.analisada_em.localeCompare(x.analisada_em))[0];
+  const reavData=cand?new Date(new Date(cand.analisada_em).getTime()+c.reav_semanas*7*864e5):null;
+  const temComp=L.some(a=>a.modelo==="completa"&&a.status==="analisada");
+  const preco=m=>Math.round((m==="simples"?+c.preco_simples:+c.preco_completa)*(temComp?(100-(+c.desconto_pct||0))/100:1)*100)/100;
+  return{c,ehGold,goldOk,goldProx,reav:cand||null,reavData,reavOk:!!(cand&&reavData<=agora),temComp,preco}}
+const fmtDt=d=>d?fmtDA(new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)):"—";
 async function avEnviar(aid,after){
-  $("dlgBox").innerHTML=`<h2>Enviar vídeo para avaliação</h2>
-   <p style="margin:6px 0 0">Como gravar:</p><ul class="mot">
-    <li>Celular parado (apoiado ou com outra pessoa), na altura do quadril.</li>
-    <li>Corpo inteiro aparecendo, da cabeça ao pé, a uns 4 a 6 metros.</li>
-    <li>Corra no seu ritmo de treino. 10 a 20 segundos bastam. Na esteira fica ainda melhor.</li>
-    <li>Lugar claro, roupa justa e que contraste com o fundo. Bermuda ou calça justa ajudam a ver o joelho.</li>
-    <li>Se o celular tiver, grave em 60 fps ou em câmera lenta.</li>
-    <li>No iPhone: Ajustes &gt; Câmera &gt; Formatos &gt; <b>Mais compatível</b>.</li></ul>
-   <label for="avF">Vídeo de lado (obrigatório, até 50 MB)</label><input id="avF" type="file" accept="video/*">
-   <label for="avF2">Vídeo de costas (opcional, até 50 MB)</label><input id="avF2" type="file" accept="video/*">
-   <label for="avF3">Vídeo de frente (opcional, até 50 MB)</label><input id="avF3" type="file" accept="video/*">
-   <p class="muted" style="font-size:13px;margin:2px 0 0">Só o de lado já dá uma boa avaliação. Para uma análise completa, mande os 3: de lado, de costas (pelve, joelho e pisada) e de frente (joelho e braços).</p>
-   <label for="avR">Ritmo em que estava correndo (min/km)</label><input id="avR" inputmode="numeric" placeholder="Ex.: 5:30">
-   <label for="avO">Observação (opcional)</label><textarea id="avO" rows="2" placeholder="Ex.: sinto dor na canela direita"></textarea>
-   <div class="btns"><button class="btn b1" id="avOk">Enviar</button><button class="btn b3" id="avNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
-  $("avNo").onclick=closeDlg;
-  $("avOk").onclick=async()=>{const f=$("avF").files[0],f2=$("avF2").files[0],f3=$("avF3").files[0];
-    if(!f)return msg("Escolha o vídeo de lado.",1);
-    if([f,f2,f3].some(x=>x&&x.size>52428800))return msg("Um dos vídeos passou de 50 MB. Grave um trecho menor (10 a 20 segundos).",1);
-    let rit=null;const rv=$("avR").value.trim();if(rv){const mm=rv.match(/^(\d{1,2})[:.,](\d{1,2})$/)||rv.match(/^(\d{1,2})$/);if(!mm)return msg("Escreva o ritmo assim: 5:30",1);rit=+mm[1]*60+(+mm[2]||0)}
-    const ext=x=>(x.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";
-    $("avOk").disabled=true;msg("Enviando… pode levar até 1 minuto, não feche o app.");
-    const p1=`${aid}/${Date.now()}_lado.${ext(f)}`,up=await sb.storage.from("avaliacoes").upload(p1,f,{contentType:f.type||"video/mp4"});
-    if(up.error){$("avOk").disabled=false;return msg("Não foi possível enviar: "+up.error.message,1)}
-    let p2=null;if(f2){p2=`${aid}/${Date.now()}_costas.${ext(f2)}`;const u2=await sb.storage.from("avaliacoes").upload(p2,f2,{contentType:f2.type||"video/mp4"});
-      if(u2.error){await sb.storage.from("avaliacoes").remove([p1]);$("avOk").disabled=false;return msg("Não foi possível enviar o vídeo de costas: "+u2.error.message,1)}}
-    let p3=null;if(f3){p3=`${aid}/${Date.now()}_frente.${ext(f3)}`;const u3=await sb.storage.from("avaliacoes").upload(p3,f3,{contentType:f3.type||"video/mp4"});
-      if(u3.error){await sb.storage.from("avaliacoes").remove([p1,p2].filter(Boolean));$("avOk").disabled=false;return msg("Não foi possível enviar o vídeo de frente: "+u3.error.message,1)}}
-    const{error}=await sb.from("avaliacoes").insert({aluno_id:aid,video_path:p1,video2_path:p2,video3_path:p3,tipo:["lateral",p2&&"costas",p3&&"frente"].filter(Boolean).join("+"),ritmo_seg:rit,obs_atleta:$("avO").value.trim()||null});
-    if(error){$("avOk").disabled=false;return msg(error.message,1)}
-    closeDlg();after&&after()};
-  openDlg();
+  const coach=me.papel==="treinador",pf=coach?cache.alunos.find(x=>x.id===aid):me;
+  const D=coach?null:await avDireitos(aid,pf);
+  const st={op:null};
+  const opc=[];
+  if(coach)opc.push(["coach-completa","Avaliação Completa","Registrada por você, sem pagamento."],["coach-simples","Avaliação Simples","Registrada por você, sem pagamento."]);
+  else{
+    if(D.goldOk)opc.push(["gold","Avaliação Completa do plano Gold","Incluída no seu plano (uma a cada "+D.c.gold_meses+" meses)."]);
+    if(D.reavOk)opc.push(["reav","Reavaliação","Incluída na sua avaliação completa anterior. Compara o antes e o depois."]);
+    if(+D.c.preco_simples>0)opc.push(["simples","Avaliação Simples · "+brl(D.preco("simples")),"Feedback técnico por escrito e em áudio, a partir do vídeo de lado."]);
+    if(+D.c.preco_completa>0)opc.push(["completa","Avaliação Completa · "+brl(D.preco("completa")),`Relatório com imagens dos ângulos, passadas e exercícios corretivos, com uma reavaliação incluída depois de ${D.c.reav_semanas} semanas.${+D.c.desconto_pct?` Nas próximas avaliações você ganha ${D.c.desconto_pct}% de desconto.`:""}`]);
+  }
+  const notas=coach?[]:[D.ehGold&&!D.goldOk&&D.goldProx?`Sua próxima avaliação do plano Gold libera em ${fmtDt(D.goldProx)}.`:"",D.reav&&!D.reavOk?`Sua reavaliação libera em ${fmtDt(D.reavData)}.`:"",D.temComp&&+D.c.desconto_pct?`Preços já com ${D.c.desconto_pct}% de desconto de cliente.`:""].filter(Boolean);
+  const passo1=()=>{
+    $("dlgBox").innerHTML=`<h2>Nova avaliação da corrida</h2>
+     ${opc.length?`<p style="margin:6px 0 0">Escolha o tipo:</p>${opc.map(([k,t,d])=>`<button class="avOp" data-op="${k}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("")}`:`<div class="empty">As avaliações ainda não estão disponíveis para compra. Fale com o treinador.</div>`}
+     ${notas.map(n=>`<p class="muted" style="font-size:13px;margin:8px 0 0">${esc(n)}</p>`).join("")}
+     <div class="btns"><button class="btn b3" id="avNo">Cancelar</button></div>`;
+    $("avNo").onclick=closeDlg;document.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>{st.op=b.dataset.op;passo2()});openDlg()};
+  const passo2=()=>{const op=st.op,compra=op==="simples"||op==="completa",modelo=op.endsWith("simples")?"simples":"completa",valor=compra?D.preco(modelo):0;
+    $("dlgBox").innerHTML=`<h2>${esc(opc.find(o=>o[0]===op)[1].split(" · ")[0])}</h2>
+     ${compra?`<div class="avPix"><small>Valor</small><b>${brl(valor)}</b>${D.c.pix_chave?`<small style="margin-top:6px">Chave PIX${D.c.pix_nome?" · "+esc(D.c.pix_nome):""}</small><div class="avPixK"><code>${esc(D.c.pix_chave)}</code><button class="btn b3" id="avCp" style="min-height:38px;padding:4px 12px">Copiar</button></div>`:`<small style="margin-top:6px">Combine o PIX com o treinador.</small>`}</div>
+       <label for="avComp">Comprovante do PIX (foto ou PDF)</label><input id="avComp" type="file" accept="image/*,application/pdf">`:""}
+     <h3 style="margin:16px 0 4px">Vídeos</h3>
+     <ul class="mot" style="margin-top:4px">
+      <li>Celular parado, na altura do quadril, corpo inteiro aparecendo, a uns 4 a 6 metros.</li>
+      <li>Corra no seu ritmo de treino. 10 a 20 segundos bastam. Na esteira fica ainda melhor.</li>
+      <li>Lugar claro e roupa justa. Se puder, grave em 60 fps ou câmera lenta.</li>
+      <li>No iPhone: Ajustes &gt; Câmera &gt; Formatos &gt; <b>Mais compatível</b>.</li></ul>
+     <label for="avF">Vídeo de lado (obrigatório, até 50 MB)</label><input id="avF" type="file" accept="video/*">
+     ${modelo==="completa"?`<label for="avF2">Vídeo de costas (opcional)</label><input id="avF2" type="file" accept="video/*">
+     <label for="avF3">Vídeo de frente (opcional)</label><input id="avF3" type="file" accept="video/*">
+     <p class="muted" style="font-size:13px;margin:2px 0 0">Com os 3 vídeos a análise fica completa: costas e frente mostram pelve, joelho, pisada e braços.</p>`:""}
+     <label for="avR">Ritmo em que estava correndo (min/km)</label><input id="avR" inputmode="numeric" placeholder="Ex.: 5:30">
+     ${!pf||!pf.altura_cm?`<label for="avAlt">${coach?"Altura do atleta":"Sua altura"} (cm)</label><input id="avAlt" inputmode="numeric" placeholder="Ex.: 172">`:""}
+     <label for="avO">Observação (opcional)</label><textarea id="avO" rows="2" placeholder="Ex.: sinto dor na canela direita"></textarea>
+     <div class="btns"><button class="btn b1" id="avOk">Enviar</button><button class="btn b3" id="avVolta">Voltar</button></div><div class="msg" id="msg"></div>`;
+    if($("avCp"))$("avCp").onclick=async()=>{try{await navigator.clipboard.writeText(D.c.pix_chave);$("avCp").textContent="Copiado"}catch(e){}};
+    $("avVolta").onclick=passo1;
+    $("avOk").onclick=async()=>{const f=$("avF").files[0],f2=$("avF2")&&$("avF2").files[0],f3=$("avF3")&&$("avF3").files[0],cp=$("avComp")&&$("avComp").files[0];
+      if(compra&&!cp)return msg("Anexe o comprovante do PIX.",1);
+      if(!f)return msg("Escolha o vídeo de lado.",1);
+      if([f,f2,f3,cp].some(x=>x&&x.size>52428800))return msg("Um dos arquivos passou de 50 MB. Grave um trecho menor (10 a 20 segundos).",1);
+      let rit=null;const rv=$("avR").value.trim();if(rv){const mm=rv.match(/^(\d{1,2})[:.,](\d{1,2})$/)||rv.match(/^(\d{1,2})$/);if(!mm)return msg("Escreva o ritmo assim: 5:30",1);rit=+mm[1]*60+(+mm[2]||0)}
+      let alt=null;if($("avAlt")&&$("avAlt").value.trim()){alt=num($("avAlt").value);if(!alt||alt<100||alt>230)return msg("Coloque a altura em centímetros, por exemplo 172.",1)}
+      const ext=x=>(x.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4",ts=Date.now(),feitos=[];
+      $("avOk").disabled=true;msg("Enviando… pode levar até 1 minuto, não feche o app.");
+      const sobe=async(x,nome)=>{const p=`${aid}/${ts}_${nome}.${ext(x)}`;const{error}=await sb.storage.from("avaliacoes").upload(p,x,{contentType:x.type||undefined});if(error)throw new Error(error.message);feitos.push(p);return p};
+      try{
+        if(alt)await sb.from("perfis").update({altura_cm:alt}).eq("id",aid);
+        const comp=cp?await sobe(cp,"comprovante"):null,p1=await sobe(f,"lado"),p2=f2?await sobe(f2,"costas"):null,p3=f3?await sobe(f3,"frente"):null;
+        const row={aluno_id:aid,video_path:p1,video2_path:p2,video3_path:p3,tipo:["lateral",p2&&"costas",p3&&"frente"].filter(Boolean).join("+"),ritmo_seg:rit,obs_atleta:$("avO").value.trim()||null,modelo};
+        if(coach)Object.assign(row,{origem:"treinador",pag_status:"isento",valor:0});
+        else if(op==="gold")row.origem="gold";
+        else if(op==="reav")Object.assign(row,{origem:"reavaliacao",ref_id:D.reav.id});
+        else Object.assign(row,{origem:"compra",comprovante_path:comp});
+        const{error}=await sb.from("avaliacoes").insert(row);if(error)throw new Error(error.message);
+        if(alt&&!coach)me.altura_cm=alt;
+        closeDlg();after&&after();
+      }catch(e){if(feitos.length)await sb.storage.from("avaliacoes").remove(feitos);$("avOk").disabled=false;msg("Não foi possível enviar: "+e.message,1)}}};
+  if(opc.length===1&&!notas.length){st.op=opc[0][0];openDlg();passo2()}else passo1();
 }
+function avStatusTxt(a){if(a.pag_status==="enviado"&&a.status!=="analisada")return["warn","Pagamento em conferência"];if(a.pag_status==="recusado")return["bad","Pagamento não confirmado"];
+  return a.status==="analisada"?["ok","Análise pronta"]:["warn","Aguardando análise"]}
 async function avCard(aid,coach){
   const{data}=await sb.from("avaliacoes").select("*").eq("aluno_id",aid).order("criado_em",{ascending:false});const L=data||[];
   return `<section class="card" id="avCard"><h2>Avaliação da corrida</h2>
-   <p class="muted" style="margin:4px 0 0">${coach?"Vídeos enviados pelo atleta. Você também pode enviar um vídeo que gravou.":"Envie um vídeo correndo. O treinador analisa sua técnica e devolve um relatório com nota, pontos de melhoria e exercícios."}</p>
-   ${L.length?L.map(a=>`<div class="pill"><div><b>${fmtDA((a.criado_em||"").slice(0,10))}</b> <span class="tag">${["De lado",/costas/.test(a.tipo||"")&&"costas",/frente/.test(a.tipo||"")&&"frente"].filter(Boolean).join(" + ")}</span><br>
-     <span class="venc ${a.status==="analisada"?"ok":"warn"}">${AV_ST[a.status]||esc(a.status||"")}</span>${a.nota!=null?` <b>Nota ${String(a.nota).replace(".",",")}</b>`:""}
-     ${a.obs_atleta?`<br><span class="muted">"${esc(a.obs_atleta)}"</span>`:""}</div>
-     <div class="btns" style="margin:0;flex-wrap:nowrap">${coach?`<button class="btn b1" data-avan="${a.id}">${a.status==="analisada"?"Editar":"Analisar"}</button>`:""}${a.status==="analisada"?`<button class="btn b2" data-avver="${a.id}">Ver</button>`:""}${coach||a.status==="enviado"?`<button class="btn bd" data-avdel="${a.id}">Apagar</button>`:""}</div></div>`).join(""):`<div class="empty">Nenhuma avaliação ainda.</div>`}
-   <div class="btns"><button class="btn b1" id="avNova">Enviar vídeo</button></div></section>`;
+   <p class="muted" style="margin:4px 0 0">${coach?"Avaliações deste atleta. Você também pode registrar uma com um vídeo que você gravou.":"Envie um vídeo correndo. O treinador analisa sua técnica e devolve o relatório."}</p>
+   ${L.length?L.map(a=>{const[c,t]=avStatusTxt(a);return `<div class="pill"><div><b>${fmtDA((a.criado_em||"").slice(0,10))}</b> <span class="tag">${a.origem==="reavaliacao"?"Reavaliação":AV_MOD[a.modelo]||""}</span><br>
+     <span class="venc ${c}">${t}</span>${a.nota!=null&&a.status==="analisada"?` <b>Nota ${String(a.nota).replace(".",",")}</b>`:""}
+     ${a.obs_atleta?`<br><span class="muted">"${esc(a.obs_atleta)}"</span>`:""}${coach?`<br><span class="muted">${AV_ORIG[a.origem]||""}${a.valor?" · "+brl(a.valor):""}</span>`:""}</div>
+     <div class="btns" style="margin:0;flex-wrap:nowrap">${coach?`<button class="btn b1" data-avan="${a.id}">${a.status==="analisada"?"Editar":"Analisar"}</button>`:""}${a.status==="analisada"?`<button class="btn b2" data-avver="${a.id}">Ver</button>`:""}${coach||(a.status==="enviado"&&(a.origem!=="compra"||a.pag_status==="recusado"))?`<button class="btn bd" data-avdel="${a.id}">Apagar</button>`:""}</div></div>`}).join(""):`<div class="empty">Nenhuma avaliação ainda.</div>`}
+   <div class="btns"><button class="btn b1" id="avNova">${coach?"Registrar avaliação":"Nova avaliação"}</button></div></section>`;
 }
 function bindAvCard(aid,coach,after){
   if(!$("avCard"))return;
   $("avNova").onclick=()=>avEnviar(aid,after);
+  bindAvBotoes(coach,after);
+}
+function bindAvBotoes(coach,after){
   document.querySelectorAll("[data-avver]").forEach(b=>b.onclick=()=>avAbrir(b.dataset.avver,coach,after));
   document.querySelectorAll("[data-avan]").forEach(b=>b.onclick=()=>avAnalisar(b.dataset.avan,after));
   document.querySelectorAll("[data-avdel]").forEach(b=>b.onclick=()=>confirmar("Apagar esta avaliação e os vídeos? Não dá para desfazer.",async()=>{
     const{data:a}=await sb.from("avaliacoes").select("*").eq("id",b.dataset.avdel).single();
-    if(a){const ps=[a.video_path,a.video2_path,a.video3_path,a.frame_path,...Object.values(a.quadros||{}).map(q=>q.frame_path)].filter(Boolean);if(ps.length)await sb.storage.from("avaliacoes").remove(ps);await sb.from("avaliacoes").delete().eq("id",a.id)}
+    if(a){const ps=[a.video_path,a.video2_path,a.video3_path,a.frame_path,a.audio_path,a.comprovante_path,...Object.values(a.quadros||{}).map(q=>q.frame_path)].filter(Boolean);
+      const{error}=await sb.from("avaliacoes").delete().eq("id",a.id);if(error)return alert(error.message);if(ps.length)await sb.storage.from("avaliacoes").remove(ps)}
     after&&after()}));
+  document.querySelectorAll("[data-avcomp]").forEach(b=>b.onclick=async()=>{const w=window.open("","_blank");const u=await avUrl(b.dataset.avcomp);if(u&&w)w.location=u;else if(w)w.close()});
+  document.querySelectorAll("[data-avpag]").forEach(b=>b.onclick=async()=>{const[id,s]=b.dataset.avpag.split("|");
+    if(s==="recusado"&&!confirm("Marcar este pagamento como não confirmado? O cliente verá o aviso no app."))return;
+    const{error}=await sb.from("avaliacoes").update({pag_status:s}).eq("id",id);if(error)return alert(error.message);after&&after()});
 }
-async function avPendentesCard(){
-  const{data}=await sb.from("avaliacoes").select("id,aluno_id,criado_em,obs_atleta").eq("status","enviado").order("criado_em");
-  if(!(data||[]).length)return"";
-  return `<section class="card"><h2>Vídeos para avaliar</h2>${data.map(a=>{const al=cache.alunos.find(x=>x.id===a.aluno_id);return `<div class="pill"><div><b>${esc(al?al.nome:"Atleta")}</b><br><span class="muted">Enviado em ${fmtDA((a.criado_em||"").slice(0,10))}${a.obs_atleta?` · "${esc(a.obs_atleta)}"`:""}</span></div><button class="btn b1" data-avan="${a.id}">Analisar</button></div>`}).join("")}</section>`;
+async function avResumoCard(){
+  const{data}=await sb.from("avaliacoes").select("id,status,pag_status");const L=data||[];
+  const fila=L.filter(a=>a.status==="enviado").length,pag=L.filter(a=>a.pag_status==="enviado").length;
+  if(!fila&&!pag)return"";
+  return `<section class="card"><h2>Avaliações</h2><p style="margin:4px 0 0">${[fila?`<b>${fila}</b> para analisar`:"",pag?`<b>${pag}</b> pagamento${pag>1?"s":""} para conferir`:""].filter(Boolean).join(" · ")}</p><div class="btns"><button class="btn b1" id="goAv">Abrir avaliações</button></div></section>`;
+}
+async function vAvaliacoes(){
+  const[c,{data}]=await Promise.all([avConfig(true),sb.from("avaliacoes").select("id,aluno_id,criado_em,modelo,origem,pag_status,status,comprovante_path,valor,nota,analisada_em,obs_atleta").order("criado_em",{ascending:false})]);
+  const L=data||[],nm=id=>{const a=cache.alunos.find(x=>x.id===id);return a?a.nome:"Cliente"};
+  const linha=(a,bts)=>`<div class="pill"><div><b>${esc(nm(a.aluno_id))}</b> <span class="tag">${a.origem==="reavaliacao"?"Reavaliação":AV_MOD[a.modelo]||""}</span><br>
+    <span class="muted">${fmtDA((a.criado_em||"").slice(0,10))} · ${AV_ORIG[a.origem]||""}${a.valor?" · "+brl(a.valor):""}</span>${a.obs_atleta?`<br><span class="muted">"${esc(a.obs_atleta)}"</span>`:""}</div>
+    <div class="btns" style="margin:0;flex-wrap:wrap;justify-content:flex-end">${bts}</div></div>`;
+  const pag=L.filter(a=>a.pag_status==="enviado"),fila=L.filter(a=>a.status==="enviado"),prontas=L.filter(a=>a.status==="analisada").slice(0,15);
+  const cli=cache.alunos.filter(a=>a.tipo==="avaliacao");
+  const mes=L.filter(a=>a.valor&&["aprovado"].includes(a.pag_status)&&(a.criado_em||"").slice(0,7)===hoje().slice(0,7)).reduce((s,a)=>s+(+a.valor),0);
+  $("main").innerHTML=`
+   ${pag.length?`<section class="card"><h2>Pagamentos para conferir</h2>${pag.map(a=>linha(a,`${a.comprovante_path?`<button class="btn b2" data-avcomp="${esc(a.comprovante_path)}">Comprovante</button>`:""}<button class="btn b1" data-avpag="${a.id}|aprovado">Confirmar</button><button class="btn bd" data-avpag="${a.id}|recusado">Recusar</button>`)).join("")}</section>`:""}
+   <section class="card"><h2>Para analisar</h2>${fila.length?fila.map(a=>linha(a,`${a.pag_status==="enviado"?`<span class="venc warn">Pagamento a conferir</span>`:a.pag_status==="recusado"?`<span class="venc bad">Pagamento recusado</span>`:""}<button class="btn b1" data-avan="${a.id}">Analisar</button>`)).join(""):`<div class="empty">Nenhum vídeo esperando análise.</div>`}</section>
+   <section class="card"><h2>Prontas recentemente</h2>${prontas.length?prontas.map(a=>linha(a,`${a.nota!=null?`<b>Nota ${String(a.nota).replace(".",",")}</b>`:""}<button class="btn b2" data-avver="${a.id}">Ver</button><button class="btn b3" data-avan="${a.id}">Editar</button>`)).join(""):`<div class="empty">Nenhuma ainda.</div>`}
+    ${mes?`<p class="muted" style="margin:10px 0 0">Recebido com avaliações este mês: <b>${brl(mes)}</b></p>`:""}</section>
+   <section class="card"><h2>Clientes só de avaliação</h2><p class="muted" style="margin:4px 0 0">Quem cria a conta escolhendo "Só avaliação da corrida". Eles não veem os treinos.</p>
+    ${cli.length?cli.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-avcli="${a.id}">Avaliações</button><button class="btn b3" data-avconv="${a.id}">Virar aluno</button></div></div>`).join(""):`<div class="empty">Nenhum ainda.</div>`}<div id="avCliBox"></div></section>
+   <section class="card"><h2>Preços e regras</h2>
+    <div class="g2"><div><label for="cfS">Avaliação Simples (R$)</label><input id="cfS" inputmode="decimal" value="${c.preco_simples||""}"></div><div><label for="cfC">Avaliação Completa (R$)</label><input id="cfC" inputmode="decimal" value="${c.preco_completa||""}"></div></div>
+    <div class="g2"><div><label for="cfD">Desconto para quem já fez a Completa (%)</label><input id="cfD" inputmode="decimal" value="${c.desconto_pct||""}"></div><div><label for="cfR">Reavaliação libera após (semanas)</label><input id="cfR" inputmode="numeric" value="${c.reav_semanas}"></div></div>
+    <div class="g2"><div><label for="cfG">Plano Gold: 1 avaliação a cada (meses)</label><input id="cfG" inputmode="numeric" value="${c.gold_meses}"></div><div><label for="cfPn">Nome do recebedor do PIX</label><input id="cfPn" value="${esc(c.pix_nome||"")}"></div></div>
+    <label for="cfP">Chave PIX</label><input id="cfP" value="${esc(c.pix_chave||"")}" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória">
+    <p class="muted" style="font-size:13px;margin:8px 0 0"><b>Simples:</b> feedback técnico por escrito e em áudio. <b>Completa:</b> relatório com imagens, exercícios corretivos e uma reavaliação incluída. Avaliação com preço zerado não aparece para compra.</p>
+    <div class="btns"><button class="btn b1" id="cfOk">Salvar</button></div><div class="msg" id="msg"></div></section>`;
+  bindAvBotoes(true,vAvaliacoes);
+  document.querySelectorAll("[data-avcli]").forEach(b=>b.onclick=async()=>{const id=b.dataset.avcli;$("avCliBox").innerHTML=await avCard(id,true);bindAvCard(id,true,vAvaliacoes);$("avCliBox").scrollIntoView({behavior:"smooth"})});
+  document.querySelectorAll("[data-avconv]").forEach(b=>b.onclick=async()=>{const a=cache.alunos.find(x=>x.id===b.dataset.avconv);
+    if(!confirm(`Transformar ${a.nome} em aluno da consultoria? Ele passa a ver os treinos e aparece em Alunos.`))return;
+    const{error}=await sb.from("perfis").update({tipo:"consultoria",ativo:true}).eq("id",a.id);if(error)return alert(error.message);await loadAlunos();vAvaliacoes()});
+  $("cfOk").onclick=async()=>{const n=id=>{const v=num($(id).value);return v==null||v<0?0:v};
+    const upd={preco_simples:n("cfS"),preco_completa:n("cfC"),desconto_pct:Math.min(100,n("cfD")),reav_semanas:Math.max(1,Math.round(n("cfR")||6)),gold_meses:Math.max(1,Math.round(n("cfG")||2)),pix_chave:$("cfP").value.trim()||null,pix_nome:$("cfPn").value.trim()||null,atualizado_em:new Date().toISOString()};
+    const{error}=await sb.from("config_avaliacao").update(upd).eq("id",1);if(error)return msg(error.message,1);AVCFG=null;msg("Salvo.")};
 }
 let AVPOSE=null;
 async function avPose(){
@@ -1398,7 +1505,12 @@ async function avAnalisar(id,after){
   const ordem=AV_SLOTS.filter(s=>(s.fase!=="fro"||a.video2_path)&&(s.fase!=="fre"||a.video3_path));
   const st={slot:(ordem.find(s=>!Q[s.id])||AV_SLOTS[0]).id,cur:null,saved:null,vid:"lado",rec:new Set((a.blocos_rec||[]).map(b=>b.id))};
   const linha=(rot,ids)=>`<div class="avSlRow" style="grid-template-columns:70px repeat(${ids.length},minmax(0,1fr))"><b>${rot}</b>${ids.map(id=>`<button class="avSl" data-sl="${id}"></button>`).join("")}</div>`;
-  $("dlgBox").innerHTML=`<h2>Análise · ${esc(al?al.nome:"")}</h2>${a.obs_atleta?`<p class="muted" style="margin:4px 0 0">Atleta: "${esc(a.obs_atleta)}"</p>`:""}
+  st.modelo=a.modelo||"completa";st.audio=null;st.audioPath=a.audio_path||null;
+  $("dlgBox").innerHTML=`<h2>Análise · ${esc(al?al.nome:"")}</h2>
+   <div class="g2" style="margin-top:6px"><div><label for="avMod">Modelo</label><select id="avMod"><option value="completa" ${st.modelo==="completa"?"selected":""}>Completa</option><option value="simples" ${st.modelo==="simples"?"selected":""}>Simples</option></select></div>
+    <div><label>Origem</label><p style="margin:10px 0 0">${AV_ORIG[a.origem]||""}${a.valor?" · "+brl(a.valor):""}${a.pag_status==="enviado"?` <span class="venc warn">pagamento a conferir</span>`:a.pag_status==="recusado"?` <span class="venc bad">pagamento recusado</span>`:""}</p></div></div>
+   <p class="muted" id="avModTx" style="font-size:13px;margin:6px 0 0"></p>
+   ${a.ref_id?`<p style="margin:6px 0 0"><b>Reavaliação:</b> o relatório vai comparar com a avaliação anterior.</p>`:""}${a.obs_atleta?`<p class="muted" style="margin:4px 0 0">Atleta: "${esc(a.obs_atleta)}"</p>`:""}
    ${a.video2_path||a.video3_path?`<div class="seg" style="margin-top:10px" id="avVs"><button data-v="lado" aria-pressed="true">De lado</button>${a.video2_path?`<button data-v="costas" aria-pressed="false">De costas</button>`:""}${a.video3_path?`<button data-v="frente" aria-pressed="false">De frente</button>`:""}</div>`:""}
    <div><p class="muted" style="margin:8px 0 0" id="avVidMsg">Carregando vídeo…</p><video id="avV" playsinline muted controls preload="auto" style="width:100%;max-height:45vh;border-radius:12px;background:#000;display:none"></video></div>
    <div class="btns" style="margin-top:8px"><button class="btn b3" id="avM1">− quadro</button><button class="btn b3" id="avP1">+ quadro</button>
@@ -1420,10 +1532,12 @@ async function avAnalisar(id,after){
    <div class="avMk"><button class="btn b2" data-mk="cD">Toca D</button><button class="btn b3" data-mk="sD">Sai D</button><button class="btn b2" data-mk="cE">Toca E</button><button class="btn b3" data-mk="sE">Sai E</button></div>
    <div id="avMarks"></div><div id="avTemp"></div>
    <h3 style="margin:18px 0 4px">3. Avaliação visual</h3><div id="avVis"></div>
-   <h3 style="margin:18px 0 4px">4. Mensagem e exercícios</h3>
-   <label for="avMsg">Mensagem do treinador</label><textarea id="avMsg" rows="4" placeholder="Resumo da análise e o que vamos trabalhar">${esc(a.mensagem||"")}</textarea>
-   <label>Blocos recomendados (da biblioteca)</label>
-   <div class="avBib">${BIB_CATS.map(c=>{const l=bib.filter(b=>b.categoria===c);return l.length?`<p class="muted" style="margin:8px 0 2px;font-weight:700">${esc(c)}</p>${l.map(b=>`<label class="chk"><input type="checkbox" data-rec="${b.id}" ${st.rec.has(b.id)?"checked":""}> ${esc(b.nome)}</label>`).join("")}`:""}).join("")||`<p class="muted">A biblioteca está vazia.</p>`}</div>
+   <h3 style="margin:18px 0 4px">4. Feedback, áudio e exercícios</h3>
+   <label for="avMsg" id="avMsgL">Mensagem do treinador</label><textarea id="avMsg" rows="4" placeholder="Resumo da análise e o que vamos trabalhar">${esc(a.mensagem||"")}</textarea>
+   <label>Áudio explicativo</label>
+   <div id="avAud"></div>
+   <div id="avBibW"><label>Exercícios corretivos (da biblioteca)</label>
+   <div class="avBib">${BIB_CATS.map(c=>{const l=bib.filter(b=>b.categoria===c);return l.length?`<p class="muted" style="margin:8px 0 2px;font-weight:700">${esc(c)}</p>${l.map(b=>`<label class="chk"><input type="checkbox" data-rec="${b.id}" ${st.rec.has(b.id)?"checked":""}> ${esc(b.nome)}</label>`).join("")}`:""}).join("")||`<p class="muted">A biblioteca está vazia.</p>`}</div></div>
    <p class="muted" style="font-size:13px;margin:12px 0 0">Só o vídeo de lado já permite uma avaliação completa dos ângulos e das passadas; costas e frente acrescentam pelve, joelho, pisada e braços. Ao finalizar, os vídeos são apagados. Ficam guardadas só as imagens dos quadros confirmados (bem leves).</p>
    <div class="btns"><button class="btn b1" id="avSave">Finalizar e enviar ao atleta</button><button class="btn b3" id="avRasc">Salvar rascunho</button><button class="btn b3" id="avNo">Fechar</button></div><div class="msg" id="msg"></div>`;
   $("avNo").onclick=()=>{closeDlg();after&&after()};
@@ -1524,11 +1638,36 @@ async function avAnalisar(id,after){
   const geral=()=>{const pts=[];Object.values(Q).forEach(q=>Object.values(q.valores||{}).forEach(v=>{const p=avPts(v);if(p!=null)pts.push(p)}));
     Object.values(T.valores||{}).forEach(v=>{const p=avPts(v);if(p!=null)pts.push(p)});Object.values(VI).forEach(v=>{if(v.st)pts.push(AV_VST[v.st][1])});
     return pts.length?Math.round(pts.reduce((x,y)=>x+y,0)/pts.length):null};
+  /* modelo e áudio */
+  const modUI=()=>{st.modelo=$("avMod").value;const simp=st.modelo==="simples";
+    $("avModTx").textContent=simp?"Simples: o atleta recebe o feedback técnico por escrito e o áudio. Quadros e medidas são opcionais (se confirmar quadros, as imagens também aparecem).":"Completa: relatório com imagens dos quadros, passadas, avaliação visual e exercícios corretivos.";
+    $("avBibW").style.display=simp?"none":"";$("avMsgL").textContent=simp?"Feedback técnico por escrito":"Mensagem do treinador"};
+  $("avMod").onchange=modUI;modUI();
+  let rec=null,chunks=[];
+  const audUI=async()=>{const temNovo=!!st.audio,url=temNovo?URL.createObjectURL(st.audio):st.audioPath?await avUrl(st.audioPath):null;
+    $("avAud").innerHTML=`${url?`<audio controls src="${esc(url)}" style="width:100%;margin-top:4px"></audio>`:`<p class="muted" style="margin:4px 0;font-size:13px">Nenhum áudio ainda.${st.modelo==="simples"?" Na Simples o áudio é a parte principal do retorno.":""}</p>`}
+     <div class="btns" style="margin-top:6px">${rec?`<button class="btn bd" id="avRecS">Parar gravação</button><span class="venc bad" style="align-self:center">Gravando…</span>`:`<button class="btn b2" id="avRecG">${url?"Gravar de novo":"Gravar áudio"}</button>`}
+      <label class="btn b3" style="cursor:pointer">Enviar arquivo<input type="file" id="avAudF" accept="audio/*" style="display:none"></label>${url&&!rec?`<button class="btn b3" id="avAudX">Remover</button>`:""}</div>
+     ${temNovo?`<p class="muted" style="font-size:13px;margin:0">Áudio novo: será salvo ao salvar o rascunho ou finalizar.</p>`:""}`;
+    if($("avRecG"))$("avRecG").onclick=async()=>{try{const sm=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mt=["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
+      rec=new MediaRecorder(sm,mt?{mimeType:mt}:undefined);chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+      rec.onstop=()=>{sm.getTracks().forEach(t=>t.stop());const ty=(rec.mimeType||"audio/webm").split(";")[0];st.audio=new Blob(chunks,{type:ty});rec=null;audUI()};
+      rec.start();audUI()}catch(e){msg("Não foi possível usar o microfone. Libere o acesso ou envie um arquivo de áudio.",1)}};
+    if($("avRecS"))$("avRecS").onclick=()=>rec&&rec.stop();
+    $("avAudF").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>52428800)return msg("O áudio passou de 50 MB.",1);st.audio=f;audUI()};
+    if($("avAudX"))$("avAudX").onclick=()=>{st.audio=null;st.audioDel=st.audioPath;st.audioPath=null;audUI()}};
+  audUI();
+  const salvaAudio=async()=>{if(st.audio){const ty=(st.audio.type||"audio/mp4").split(";")[0],ext=/mp4|m4a|aac/.test(ty)?"m4a":/mpeg|mp3/.test(ty)?"mp3":/ogg/.test(ty)?"ogg":/wav/.test(ty)?"wav":"webm";
+      const p=`${a.aluno_id}/audio_${a.id}_${Date.now()}.${ext}`,{error}=await sb.storage.from("avaliacoes").upload(p,st.audio,{contentType:ty});if(error)throw new Error("Áudio: "+error.message);
+      if(st.audioPath)st.audioDel=st.audioPath;st.audioPath=p;st.audio=null}
+    if(st.audioDel&&st.audioDel!==st.audioPath){await sb.storage.from("avaliacoes").remove([st.audioDel]);st.audioDel=null}};
   const persist=async extra=>{tempUI();
+    try{await salvaAudio()}catch(e){return{error:e}}
     document.querySelectorAll("[data-rec]").forEach(c=>{const i=+c.dataset.rec;c.checked?st.rec.add(i):st.rec.delete(i)});
     const recs=bib.filter(b=>st.rec.has(b.id)).map(b=>({id:b.id,nome:b.nome,categoria:b.categoria,texto:b.texto||"",itens:b.itens||[]}));
     const sc=geral();
-    const upd={quadros:Q,temporais:T,visual:VI,ritmo_seg:T.ritmo_seg,itens:Object.keys(TX).map(k=>({k,...TX[k]})),pontuacao:sc,nota:avNota(sc),mensagem:$("avMsg").value.trim()||null,blocos_rec:recs,...(extra||{})};
+    const upd={quadros:Q,temporais:T,visual:VI,ritmo_seg:T.ritmo_seg,itens:Object.keys(TX).map(k=>({k,...TX[k]})),pontuacao:sc,nota:avNota(sc),mensagem:$("avMsg").value.trim()||null,blocos_rec:st.modelo==="simples"?[]:recs,modelo:st.modelo,audio_path:st.audioPath,...(extra||{})};
     return sb.from("avaliacoes").update(upd).eq("id",a.id)};
   $("avConf").onclick=async()=>{const c=st.cur;if(!c)return;$("avConf").disabled=true;msg("Salvando o quadro…");desenha();
     const b=await blob();if(!b){$("avConf").disabled=false;return msg("Não foi possível gerar a imagem deste quadro.",1)}
@@ -1545,14 +1684,16 @@ async function avAnalisar(id,after){
     delete Q[st.slot];persist().then(async({error})=>{if(error)return msg(error.message,1);if(q.frame_path)await sb.storage.from("avaliacoes").remove([q.frame_path]);abreSlot(st.slot);msg("Quadro removido.")})};
   $("avBx").onclick=async()=>{let b=null;if(st.cur){desenha();b=await blob()}else if(st.saved){const u=await avUrl(st.saved.frame_path);if(u)b=await (await fetch(u)).blob()}
     if(b)avCompartilhar([[b,`avaliacao_${pnome}_${st.slot}.jpg`]],avSlotNome(st.slot))};
-  const fin=async final=>{const n=AV_SLOTS.filter(s=>Q[s.id]).length;
-    if(final&&!n)return msg("Confirme pelo menos um quadro antes de finalizar.",1);
-    const faltam=ordem.filter(s=>s.fase!=="voo"&&!Q[s.id]).length,temVid=a.video_path||a.video2_path||a.video3_path;
+  const fin=async final=>{const n=AV_SLOTS.filter(s=>Q[s.id]).length,simp=st.modelo==="simples";
+    if(rec)return msg("Pare a gravação do áudio antes de salvar.",1);
+    if(final&&simp&&!$("avMsg").value.trim()&&!st.audio&&!st.audioPath)return msg("Na Simples, escreva o feedback ou grave o áudio antes de finalizar.",1);
+    if(final&&!simp&&!n)return msg("Confirme pelo menos um quadro antes de finalizar.",1);
+    const faltam=simp?0:ordem.filter(s=>s.fase!=="voo"&&!Q[s.id]).length,temVid=a.video_path||a.video2_path||a.video3_path;
     if(final&&faltam&&!confirm(`Faltam ${faltam} quadros. Finalizar mesmo assim?${temVid?"\nOs vídeos serão apagados.":""}`))return;
     if(final&&!faltam&&temVid&&!confirm("Finalizar? Os vídeos serão apagados."))return;
     if(st.cur&&!confirm("O quadro que está na tela ainda não foi confirmado e não vai entrar no relatório. Continuar?"))return;
     $("avSave").disabled=$("avRasc").disabled=true;msg("Salvando…");
-    const{error}=await persist(final?{status:"analisada",analisada_em:new Date().toISOString(),video_path:null,video2_path:null,video3_path:null,frame_path:null}:null);
+    const{error}=await persist(final?{status:"analisada",analisada_em:a.analisada_em||new Date().toISOString(),video_path:null,video2_path:null,video3_path:null,frame_path:null}:null);
     $("avSave").disabled=$("avRasc").disabled=false;if(error)return msg(error.message,1);
     if(final){const rm=[a.video_path,a.video2_path,a.video3_path,a.frame_path].filter(p=>p&&!Object.values(Q).some(q=>q.frame_path===p));if(rm.length)await sb.storage.from("avaliacoes").remove(rm);
       closeDlg();after&&after();avAbrir(a.id,true,after)}else msg("Rascunho salvo.")};
@@ -1564,7 +1705,8 @@ async function avAbrir(id,coach,after){
   const{data:a}=await sb.from("avaliacoes").select("*").eq("id",id).single();if(!a)return;
   const al=coach?cache.alunos.find(x=>x.id===a.aluno_id):me,Q=avQuadros(a),TX=avTextos(a),T=a.temporais||{},TV=T.valores||{},VI=a.visual||{};
   const qs=AV_SLOTS.map(s=>Q[s.id]).filter(q=>q&&q.fase!=="voo"),urls=await Promise.all(qs.map(q=>avUrl(q.frame_path)));
-  const sc=a.pontuacao!=null?Math.round(a.pontuacao):null;
+  const sc=a.pontuacao!=null?Math.round(a.pontuacao):null,simp=a.modelo==="simples";
+  const[aud,prev,cfg]=await Promise.all([avUrl(a.audio_path),a.ref_id?sb.from("avaliacoes").select("*").eq("id",a.ref_id).maybeSingle().then(r=>r.data):null,avConfig()]);
   const ruins={},bons={},add=(o,k,x)=>{(o[k]=o[k]||[]).push(x)};
   qs.forEach(q=>Object.entries(q.valores||{}).forEach(([k,v])=>{if(v.valor==null||!avTemFaixa(v))return;add(avOk(v)?bons:ruins,k,{onde:avSlotNome(q.slot),v})}));
   Object.entries(TV).forEach(([k,v])=>{if(v.valor==null||!avTemFaixa(v))return;add(avOk(v)?bons:ruins,k,{onde:"passadas",v})});
@@ -1573,12 +1715,14 @@ async function avAbrir(id,coach,after){
   const tv=AV_TEMP.filter(([k])=>TV[k]&&TV[k].valor!=null),vis=AV_VIS.filter(k=>VI[k]&&VI[k].st);
   const tab=(q)=>`<table class="relT" style="margin-top:6px"><tbody>${avFase(q.fase).it.filter(([k])=>q.valores&&q.valores[k]&&q.valores[k].valor!=null).map(([k])=>{const v=q.valores[k];return `<tr><td><span class="avDot ${avOk(v)?"ok":"bad"}"></span>${esc(AV_TX[k].nome)}</td><td class="n"><b>${avNum(v.valor,AV_TX[k].un)}</b></td><td class="n muted">${avFaixa(v)}</td></tr>`}).join("")}</tbody></table>`;
   const onde=(r,k)=>r.map(x=>x.vis?(x.vis.st==="corrigir"?"Visual: corrigir":"Visual: atenção")+(x.vis.obs?` (${esc(x.vis.obs)})`:""):`${x.onde==="passadas"?"Passadas":esc(x.onde)} (${avNum(x.v.valor,AV_TX[k].un)})`).join("; ");
-  $("dlgBox").innerHTML=`<div class="rel avRel"><div class="relHd"><div><div class="relMarca">To Run <span>RP10s</span></div><h2 style="margin-top:6px">Avaliação da corrida</h2>
+  $("dlgBox").innerHTML=`<div class="rel avRel"><div class="relHd"><div><div class="relMarca">To Run <span>RP10s</span></div><h2 style="margin-top:6px">${a.origem==="reavaliacao"?"Reavaliação":"Avaliação"} da corrida</h2><p style="margin:2px 0 0;font-weight:700">${simp?"Simples · feedback técnico":"Completa"}</p>
      <p class="muted" style="margin:2px 0 0">${esc(al?al.nome:"")} · ${fmtDA((a.analisada_em||a.criado_em||"").slice(0,10))}${a.ritmo_seg?` · ritmo ${fmtT(a.ritmo_seg)}/km`:""}</p></div></div>
-   <div class="avScore" style="margin-top:4px"><div><small>Pontuação geral</small><b>${sc??"—"}/100</b></div><div><small>Nota</small><b>${a.nota==null?"—":String(a.nota).replace(".",",")}</b></div></div>
+   ${sc!=null?`<div class="avScore" style="margin-top:4px"><div><small>Pontuação geral</small><b>${sc??"—"}/100</b></div><div><small>Nota</small><b>${a.nota==null?"—":String(a.nota).replace(".",",")}</b></div></div>
    ${sc!=null?`<div class="avBar"><div style="width:${sc}%"></div></div>`:""}
-   <p style="margin:10px 0 0"><b>${okK.length}</b> pontos dentro do ideal e <b>${badK.length}</b> para melhorar.</p>
-   ${a.mensagem?`<h3 style="margin:16px 0 4px">Mensagem do treinador</h3><p style="margin:0;white-space:pre-line">${esc(a.mensagem)}</p>`:""}
+   <p style="margin:10px 0 0"><b>${okK.length}</b> pontos dentro do ideal e <b>${badK.length}</b> para melhorar.</p>`:""}
+   ${a.mensagem?`<h3 style="margin:16px 0 4px">${simp?"Feedback técnico":"Mensagem do treinador"}</h3><p style="margin:0;white-space:pre-line">${esc(a.mensagem)}</p>`:""}
+   ${aud?`<h3 style="margin:16px 0 4px">Áudio do treinador</h3><audio class="noprint" controls src="${esc(aud)}" style="width:100%"></audio>`:""}
+   ${prev?avComparaHtml(prev,a):""}
    ${tv.length?`<h3 style="margin:18px 0 4px">Passadas</h3><table class="relT"><tbody>${tv.map(([k])=>{const v=TV[k];return `<tr><td>${avTemFaixa(v)?`<span class="avDot ${avOk(v)?"ok":"bad"}"></span>`:""}${esc(AV_TX[k].nome)}</td><td class="n"><b>${avNum(v.valor,AV_TX[k].un)}</b></td><td class="n muted">${avFaixa(v)}</td></tr>`}).join("")}</tbody></table>`:""}
    ${qs.map((q,i)=>`<div class="avQ"><h3 style="margin:0 0 6px">${esc(avSlotNome(q.slot))} <span class="muted" style="font-size:14px;font-style:normal;font-weight:600">· nota ${String(avNota(q.pontuacao)??"—").replace(".",",")}</span></h3>
      ${urls[i]?`<img src="${esc(urls[i])}" alt="Quadro ${esc(avSlotNome(q.slot))} com os ângulos marcados" style="width:100%;border-radius:12px;display:block">`:""}${tab(q)}</div>`).join("")}
@@ -1589,6 +1733,7 @@ async function avAbrir(id,coach,after){
    ${(a.blocos_rec||[]).length?`<h3 style="margin:18px 0 4px">Exercícios recomendados</h3>${a.blocos_rec.map(b=>`<div class="avIt"><b>${esc(b.nome)}</b> <span class="tag">${esc(b.categoria||"")}</span>${(b.itens||[]).length?`<ul class="mot">${itensTxt(b.itens)}</ul>`:""}${b.texto?`<p style="margin:4px 0 0;white-space:pre-line">${esc(b.texto)}</p>`:""}</div>`).join("")}`:""}
    ${(()=>{const us=[...new Set([...badK,...okK].flatMap(k=>AV_REFK[k]||[]).concat(["dingenen"]))].filter(r=>AV_REF[r]).sort((x,y)=>AV_REF[x][1].localeCompare(AV_REF[y][1]));
      return `<h3 style="margin:18px 0 4px">Referências científicas</h3><ol class="avRefs">${us.map(r=>`<li>${esc(AV_REF[r][1])}</li>`).join("")}</ol>`})()}
+   ${a.modelo==="completa"&&a.origem==="compra"&&a.analisada_em?`<div class="avPix" style="margin-top:16px"><b style="font-size:18px">Reavaliação incluída</b><small>Libera a partir de ${fmtDt(new Date(new Date(a.analisada_em).getTime()+cfg.reav_semanas*7*864e5))}. Envie um vídeo novo pelo app para comparar a evolução.</small></div>`:""}
    <p class="muted" style="font-size:12px;margin-top:14px">As faixas ideais são referências de treino baseadas nesses estudos: não existe um valor único "correto" para todo corredor. Medidas feitas com vídeo de celular (2D), cuja confiabilidade é boa quando se observa a média de vários passos (Dingenen et al., 2018). Não é um diagnóstico.</p></div>
    <div class="btns noprint">${urls.some(Boolean)?`<button class="btn b1" id="avZap">Compartilhar imagens</button>`:""}<button class="btn b2" id="avPr">Salvar PDF / imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
   $("avCl").onclick=closeDlg;$("avPr").onclick=()=>window.print();
@@ -1598,6 +1743,15 @@ async function avAbrir(id,coach,after){
       avCompartilhar(fs,avTextoZap(al&&al.nome,a,badK))}catch(e){alert("Não foi possível baixar as imagens.")}};
   openDlg();
 }
+function avMedias(a){const Q=avQuadros(a),m={};
+  Object.values(Q).forEach(q=>Object.entries(q.valores||{}).forEach(([k,v])=>{if(v.valor==null)return;(m[k]=m[k]||{s:[],min:v.min,max:v.max}).s.push(v.valor)}));
+  Object.entries((a.temporais||{}).valores||{}).forEach(([k,v])=>{if(v.valor==null)return;m[k]={s:[v.valor],min:v.min,max:v.max}});
+  const o={};Object.entries(m).forEach(([k,x])=>o[k]={valor:rr(x.s.reduce((p,c)=>p+c,0)/x.s.length),min:x.min,max:x.max});return o}
+function avComparaHtml(p,a){const A=avMedias(p),B=avMedias(a),ks=Object.keys(AV_TX).filter(k=>A[k]&&B[k]);
+  const seta=(k)=>{const pa=avPts(A[k]),pb=avPts(B[k]);if(pa==null||pb==null)return"";return pb>pa?`<span class="avDot ok"></span>melhorou`:pb<pa?`<span class="avDot bad"></span>piorou`:"igual"};
+  return `<h3 style="margin:18px 0 4px">Comparação com a avaliação anterior</h3>
+   <p style="margin:0">Nota: <b>${p.nota==null?"—":String(p.nota).replace(".",",")}</b> → <b>${a.nota==null?"—":String(a.nota).replace(".",",")}</b> <span class="muted">(${fmtDA((p.analisada_em||p.criado_em||"").slice(0,10))} → hoje)</span></p>
+   ${ks.length?`<table class="relT" style="margin-top:6px"><thead><tr><th>Medida</th><th class="n">Antes</th><th class="n">Agora</th><th class="n"></th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(AV_TX[k].nome)}</td><td class="n">${avNum(A[k].valor,AV_TX[k].un)}</td><td class="n"><b>${avNum(B[k].valor,AV_TX[k].un)}</b></td><td class="n" style="white-space:nowrap">${seta(k)}</td></tr>`).join("")}</tbody></table><p class="muted" style="font-size:12px;margin:4px 0 0">Média dos quadros de cada avaliação. "Melhorou" = mais perto da faixa ideal.</p>`:""}`}
 async function avCompartilhar(lista,texto){
   const files=lista.map(([b,n])=>new File([b],n,{type:"image/jpeg"}));
   if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,text:texto});return}catch(e){if(e.name==="AbortError")return}}
@@ -1610,13 +1764,13 @@ function avTextoZap(nome,a,badK){
 async function loadAlunos(){
   const{data}=await sb.from("perfis").select("*").eq("papel","aluno").order("nome");
   cache.alunos=data||[];
-  if(!alunoSel||!cache.alunos.find(a=>a.id===alunoSel))alunoSel=(cache.alunos.find(a=>a.ativo)||{}).id||null;
+  if(!alunoSel||!cache.alunos.find(a=>a.id===alunoSel))alunoSel=(cache.alunos.find(a=>a.ativo&&a.tipo!=="avaliacao")||{}).id||null;
 }
 async function renderCoach(){
-  const nav=[["alunos","Alunos","alu"],["treinos","Treinos","sem"],["planos","Planos","pla"],["blocos","Blocos","blo"],["materiais","Materiais","mat"]];
-  if(view==="alunos"){shell("Painel do treinador",`${cache.alunos.filter(a=>a.ativo).length} alunos ativos`,`<div class="loading">Carregando…</div>`,nav);await vAlunos()}
+  const nav=[["alunos","Alunos","alu"],["treinos","Treinos","sem"],["avaliacoes","Avaliação","ava"],["planos","Planos","pla"],["blocos","Blocos","blo"],["materiais","Materiais","mat"]];
+  if(view==="alunos"){shell("Painel do treinador",`${cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao").length} alunos ativos`,`<div class="loading">Carregando…</div>`,nav);await vAlunos()}
   else if(view==="treinos"){
-    const at=cache.alunos.filter(a=>a.ativo);
+    const at=cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao");
     shell("Treinos","",`<section class="card"><label for="sA" style="margin-top:0">Aluno</label><select id="sA">${at.length?at.map(a=>`<option value="${a.id}" ${a.id===alunoSel?"selected":""}>${esc(a.nome)}</option>`).join(""):`<option>Nenhum aluno ativo</option>`}</select>
       <div class="seg" style="margin-top:10px" id="sub"><button data-s="treinos" aria-pressed="${coachSub==="treinos"}">Semana de treinos</button><button data-s="provas" aria-pressed="${coachSub==="provas"}">Provas</button><button data-s="evolucao" aria-pressed="${coachSub==="evolucao"}">Evolução</button><button data-s="avaliacao" aria-pressed="${coachSub==="avaliacao"}">Avaliação</button></div></section><div id="cBody"></div>`,nav);
     if(!at.length)return;
@@ -1624,13 +1778,14 @@ async function renderCoach(){
     $("sub").onclick=e=>{const b=e.target.closest("button");if(b){coachSub=b.dataset.s;renderCoach()}};
     $("cBody").innerHTML=`<div class="loading">Carregando…</div>`;
     if(coachSub==="treinos")await vSemana(alunoSel,$("cBody"),true);else if(coachSub==="provas")await vCalendario(alunoSel,$("cBody"),true);else if(coachSub==="avaliacao"){const aid=alunoSel;$("cBody").innerHTML=await avCard(aid,true);bindAvCard(aid,true,()=>{if(view==="treinos"&&coachSub==="avaliacao")renderCoach()})}else await vEvolucao(alunoSel,$("cBody"));
-  }else if(view==="blocos"){shell("Blocos","Biblioteca de aquecimentos, força e circuitos",`<div class="loading">Carregando…</div>`,nav);await vBiblioteca()}
+  }else if(view==="avaliacoes"){shell("Avaliações","Avaliação da corrida: pagamentos, fila e preços",`<div class="loading">Carregando…</div>`,nav);await vAvaliacoes()}
+  else if(view==="blocos"){shell("Blocos","Biblioteca de aquecimentos, força e circuitos",`<div class="loading">Carregando…</div>`,nav);await vBiblioteca()}
   else if(view==="planos"){shell("Planejamentos","Blocos de treino prontos",`<div class="loading">Carregando…</div>`,nav);await vPlanos()}
   else{shell("Materiais","O que os alunos veem",`<div class="loading">Carregando…</div>`,nav);await vMateriais(true)}
 }
 async function vAlunos(){
   const h=hoje(),de=segunda(h),ate=addD(de,6);
-  const ativos=cache.alunos.filter(a=>a.ativo),pend=cache.alunos.filter(a=>!a.ativo);
+  const ativos=cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao"),pend=cache.alunos.filter(a=>!a.ativo&&a.tipo!=="avaliacao");
   const[{data:trs},{data:regs}]=await Promise.all([
     sb.from("treinos").select("id,aluno_id,data,tipo").gte("data",de).lte("data",ate),
     sb.from("registros").select("*").gte("data",addD(h,-27)).lte("data",ate)]);
@@ -1643,7 +1798,7 @@ async function vAlunos(){
     const ult=(rels||[]).find(r=>r.aluno_id===a.id),antigo=ra.some(r=>r.data<=addD(h,-21));
     st[a.id].rel=ult?ult.fim<=addD(h,-28):antigo});
   const comSem=ativos.filter(a=>!st[a.id].tem);
-  const cpv=await comprovantesCard(),ppv=await proximasProvasCard(),avp=await avPendentesCard();
+  const cpv=await comprovantesCard(),ppv=await proximasProvasCard(),avp=await avResumoCard();
   $("main").innerHTML=`${avp}${cpv}${ppv}${pend.length?`<section class="card"><h2>Aguardando liberação</h2>${pend.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b1" data-lib="${a.id}">Liberar</button></div>`).join("")}</section>`:""}
   ${comSem.length?`<section class="card"><h2>Sem treino nesta semana</h2><p class="muted" style="margin:0">${comSem.map(a=>esc(a.nome)).join(", ")}</p></section>`:""}
   <section class="card"><h2>Alunos ativos</h2>
@@ -1655,7 +1810,7 @@ async function vAlunos(){
   </section>
   <section class="card"><h2>Como adicionar um aluno</h2><p style="margin:0">Envie o link do app para o aluno. Ele toca em <b>Criar conta</b> e o nome dele aparece aqui em "Aguardando liberação". É só tocar em <b>Liberar</b>.</p></section>`;
   bindComprovantes();
-  document.querySelectorAll("#main [data-avan]").forEach(b=>b.onclick=()=>avAnalisar(b.dataset.avan,()=>{if(view==="alunos")renderCoach()}));
+  if($("goAv"))$("goAv").onclick=()=>{view="avaliacoes";renderCoach();scrollTo(0,0)};
   document.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.vp;view="treinos";coachSub="provas";renderCoach()});
   document.querySelectorAll("[data-pg]").forEach(b=>b.onclick=async()=>{const a=cache.alunos.find(x=>x.id===b.dataset.pg),novo=addMes(a.proximo_venc||hoje(),1);
     if(!confirm(`Confirmar pagamento de ${a.nome}?\nO próximo vencimento passa de ${fmtDA(a.proximo_venc)} para ${fmtDA(novo)}.`))return;
@@ -1669,10 +1824,11 @@ async function vAlunos(){
      <label for="eP">Plano</label><select id="eP">${["","Silver","Gold","Outro"].map(p=>`<option ${a.plano===p?"selected":""} value="${p}">${p||"—"}</option>`).join("")}</select>
      <label for="eV">Próximo vencimento da mensalidade</label><input id="eV" type="date" value="${a.proximo_venc||""}">
      <label class="chk"><input type="checkbox" id="eL" ${a.liberado?"checked":""}> Liberar acesso mesmo com mensalidade atrasada</label>
+     <label for="eT">Tipo de cliente</label><select id="eT"><option value="consultoria" ${a.tipo!=="avaliacao"?"selected":""}>Consultoria (vê os treinos)</option><option value="avaliacao" ${a.tipo==="avaliacao"?"selected":""}>Só avaliação da corrida</option></select>
      <p class="muted" style="font-size:13px">${[idade(a.nascimento)!=null?idade(a.nascimento)+" anos (nasc. "+fmtDA(a.nascimento)+")":"Sem data de nascimento",a.peso_kg?n1(+a.peso_kg)+" kg":"",a.altura_cm?n1(+a.altura_cm)+" cm":""].filter(Boolean).join(" · ")}</p>
      <div class="btns"><button class="btn b1" id="eOk">Salvar</button><button class="btn bd" id="eOff">Desativar acesso</button><button class="btn b3" id="eNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
     $("eNo").onclick=closeDlg;
-    $("eOk").onclick=async()=>{const{error}=await sb.from("perfis").update({nome:$("eN").value.trim()||a.nome,plano:$("eP").value,proximo_venc:$("eV").value||null,liberado:$("eL").checked}).eq("id",a.id);if(error)return msg(error.message,1);closeDlg();await loadAlunos();renderCoach()};
+    $("eOk").onclick=async()=>{const{error}=await sb.from("perfis").update({nome:$("eN").value.trim()||a.nome,plano:$("eP").value,proximo_venc:$("eV").value||null,liberado:$("eL").checked,tipo:$("eT").value}).eq("id",a.id);if(error)return msg(error.message,1);closeDlg();await loadAlunos();renderCoach()};
     $("eOff").onclick=async()=>{await sb.from("perfis").update({ativo:false}).eq("id",a.id);closeDlg();await loadAlunos();renderCoach()};
     openDlg()});
 }
@@ -1850,7 +2006,7 @@ function blPrincipal(el,b,getMarcas){
     return ler()}}}
 
 function openCopy(aid,treinos,el){
-  const at=cache.alunos.filter(a=>a.ativo);
+  const at=cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao");
   if(!treinos.length){$("dlgBox").innerHTML=`<h2>Copiar semana</h2><p>Esta semana não tem treinos para copiar.</p><div class="btns"><button class="btn b3" id="x">Fechar</button></div>`;$("x").onclick=closeDlg;return openDlg()}
   $("dlgBox").innerHTML=`<h2>Copiar semana</h2><p class="muted">${treinos.length} treinos de ${fmtD(semana)} a ${fmtD(addD(semana,6))}</p>
    <label for="cpA">Para qual aluno?</label><select id="cpA">${at.map(a=>`<option value="${a.id}" ${a.id===aid?"selected":""}>${esc(a.nome)}</option>`).join("")}</select>
