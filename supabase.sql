@@ -253,3 +253,25 @@ create table if not exists public.pagamentos (
 );
 -- (políticas, função enviar_comprovante, em_dia, bucket "comprovantes" e regra de leitura de treinos:
 --  aplicadas pela migração pagamentos_comprovantes_bloqueio no Supabase)
+
+-- Planejamentos (blocos de treino reutilizáveis)
+create table if not exists public.planos (
+  id bigint generated always as identity primary key,
+  nome text not null, descricao text,
+  semanas smallint not null default 4 check (semanas between 1 and 52),
+  criado_em timestamptz not null default now()
+);
+create table if not exists public.plano_treinos (
+  id bigint generated always as identity primary key,
+  plano_id bigint not null references public.planos(id) on delete cascade,
+  semana smallint not null check (semana >= 1),
+  dia smallint not null check (dia between 0 and 6),
+  tipo text, titulo text, descricao text, distancia_km numeric, duracao_min integer,
+  blocos jsonb not null default '[]'::jsonb,
+  criado_em timestamptz not null default now()
+);
+alter table public.planos enable row level security;
+alter table public.plano_treinos enable row level security;
+create policy planos_treinador on public.planos for all to authenticated using (public.e_treinador()) with check (public.e_treinador());
+create policy plano_treinos_treinador on public.plano_treinos for all to authenticated using (public.e_treinador()) with check (public.e_treinador());
+grant select, insert, update, delete on public.planos, public.plano_treinos to authenticated;

@@ -159,6 +159,7 @@ const ICON={
  sem:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
  evo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
  mat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>',
+ pla:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg>',
  alu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5"/></svg>'
 };
 
@@ -549,6 +550,101 @@ function bindComprovantes(){
     if(p.referencia)await sb.from("perfis").update({proximo_venc:p.referencia}).eq("id",p.aluno_id);
     await loadAlunos();renderCoach()})}
 
+/* ================= planejamentos (blocos de treino) ================= */
+let planoSel=null,planoSem=1;
+async function vPlanos(){
+  if(planoSel)return vPlano(planoSel);
+  const[{data:ps},{data:pts}]=await Promise.all([sb.from("planos").select("*").order("nome"),sb.from("plano_treinos").select("id,plano_id")]);
+  const cnt={};(pts||[]).forEach(x=>cnt[x.plano_id]=(cnt[x.plano_id]||0)+1);
+  $("main").innerHTML=`<section class="card"><h2>Planejamentos</h2><p class="muted" style="margin:0">Monte um bloco de treino uma vez (ex.: Base 4 semanas) e depois aplique para qualquer atleta, a partir da data que quiser.</p>
+    <div class="btns"><button class="btn b1" id="plNovo">+ Novo planejamento</button></div></section>
+    ${(ps||[]).length?`<section class="card">${ps.map(p=>`<div class="pill"><div><b>${esc(p.nome)}</b><br><span class="muted">${p.semanas} semana${p.semanas>1?"s":""} · ${cnt[p.id]||0} treinos${p.descricao?" · "+esc(p.descricao):""}</span></div>
+      <div class="btns" style="margin:0;flex-wrap:wrap;justify-content:flex-end"><button class="btn b2" data-po="${p.id}">Abrir</button><button class="btn b1" data-pa="${p.id}">Aplicar</button></div></div>`).join("")}</section>`:`<section class="card"><div class="empty">Nenhum planejamento ainda.</div></section>`}`;
+  $("plNovo").onclick=()=>openPlanoInfo({semanas:4});
+  document.querySelectorAll("[data-po]").forEach(b=>b.onclick=()=>{planoSel=+b.dataset.po;planoSem=1;vPlanos()});
+  document.querySelectorAll("[data-pa]").forEach(b=>b.onclick=()=>openAplicar(ps.find(p=>p.id===+b.dataset.pa)));
+}
+function openPlanoInfo(p){
+  $("dlgBox").innerHTML=`<h2>${p.id?"Editar planejamento":"Novo planejamento"}</h2>
+   <label for="pN">Nome</label><input id="pN" value="${esc(p.nome||"")}" placeholder="Ex.: Base I – 200 e 400 m">
+   <div class="g2"><div><label for="pS">Semanas</label><input id="pS" inputmode="numeric" pattern="[0-9]*" value="${p.semanas||4}"></div><div></div></div>
+   <label for="pD">Descrição <span class="muted" style="font-weight:400">(opcional)</span></label><input id="pD" value="${esc(p.descricao||"")}" placeholder="Ex.: pré-temporada pista">
+   <div class="btns"><button class="btn b1" id="pOk">Salvar</button><button class="btn b3" id="pNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+  $("pNo").onclick=closeDlg;
+  $("pOk").onclick=async()=>{const nome=$("pN").value.trim(),sem=+$("pS").value.replace(/\D/g,"");
+    if(!nome)return msg("Dê um nome ao planejamento.",1);if(!(sem>=1&&sem<=52))return msg("Semanas: de 1 a 52.",1);
+    const row={nome,semanas:sem,descricao:$("pD").value.trim()||null};
+    const r=p.id?await sb.from("planos").update(row).eq("id",p.id):await sb.from("planos").insert(row).select().single();
+    if(r.error)return msg(r.error.message,1);closeDlg();if(!p.id){planoSel=r.data.id;planoSem=1}vPlanos()};
+  openDlg()}
+async function vPlano(id){
+  const[{data:p},{data:ts}]=await Promise.all([sb.from("planos").select("*").eq("id",id).maybeSingle(),sb.from("plano_treinos").select("*").eq("plano_id",id).order("dia")]);
+  if(!p){planoSel=null;return vPlanos()}
+  if(planoSem>p.semanas)planoSem=p.semanas;
+  const pl={...p,reload:()=>vPlano(id)},T=ts||[];
+  const card=t=>`<div class="treino"><div class="hd"><span class="tipo">${esc(t.tipo||"")}</span></div>${t.titulo?`<h3>${esc(t.titulo)}</h3>`:""}${t.descricao?`<p class="desc">${esc(t.descricao)}</p>`:""}${blocosHtml(t)}
+    <div class="btns"><button class="btn b3" data-pe="${t.id}">Editar</button><button class="btn b3" data-pc="${t.id}">Duplicar</button><button class="btn bd" data-pd="${t.id}">Apagar</button></div></div>`;
+  $("main").innerHTML=`<section class="card"><button class="lnk" id="plVolta" style="padding:0">‹ Todos os planejamentos</button>
+    <h2 style="margin-top:8px">${esc(p.nome)}</h2><p class="muted" style="margin:0">${p.semanas} semanas · ${T.length} treinos${p.descricao?" · "+esc(p.descricao):""}</p>
+    <div class="btns"><button class="btn b1" id="plAp">Aplicar a um atleta</button><button class="btn b3" id="plEd">Editar nome/semanas</button><button class="btn b3" id="plDup">Duplicar plano</button><button class="btn bd" id="plDel">Apagar</button></div></section>
+   <section class="card"><div class="seg" id="plSems">${Array.from({length:p.semanas},(_,i)=>`<button data-sm="${i+1}" aria-pressed="${planoSem===i+1}">Semana ${i+1}</button>`).join("")}</div>
+    ${DIAS.map((dn,i)=>{const ds=T.filter(t=>t.semana===planoSem&&t.dia===i);
+      return `<div class="day"><div class="dh"><b>${dn}</b><button class="btn b3" style="min-height:38px;padding:4px 12px" data-pn="${i}">+ Treino</button></div>${ds.length?ds.map(card).join(""):`<p class="muted" style="margin:6px 0 0">Sem treino</p>`}</div>`}).join("")}
+    <div class="btns"><button class="btn b2" id="plCpS">Copiar semana ${planoSem} para…</button></div></section>`;
+  $("plVolta").onclick=()=>{planoSel=null;vPlanos()};
+  $("plAp").onclick=()=>openAplicar(p);
+  $("plEd").onclick=()=>openPlanoInfo(p);
+  $("plSems").onclick=e=>{const b=e.target.closest("button");if(b){planoSem=+b.dataset.sm;vPlano(id)}};
+  document.querySelectorAll("[data-pn]").forEach(b=>b.onclick=()=>openTreino({semana:planoSem,dia:+b.dataset.pn},pl));
+  document.querySelectorAll("[data-pe]").forEach(b=>b.onclick=()=>openTreino(T.find(t=>t.id===+b.dataset.pe),pl));
+  document.querySelectorAll("[data-pc]").forEach(b=>b.onclick=()=>{const{id:_,criado_em,...r}=T.find(t=>t.id===+b.dataset.pc);openTreino(r,pl)});
+  document.querySelectorAll("[data-pd]").forEach(b=>b.onclick=()=>confirmar("Apagar este treino do planejamento?",async()=>{await sb.from("plano_treinos").delete().eq("id",+b.dataset.pd);vPlano(id)}));
+  $("plDel").onclick=()=>confirmar(`Apagar o planejamento "${p.nome}"? Os treinos já aplicados aos atletas continuam.`,async()=>{await sb.from("planos").delete().eq("id",id);planoSel=null;vPlanos()});
+  $("plDup").onclick=async()=>{const{data:np,error}=await sb.from("planos").insert({nome:p.nome+" (cópia)",semanas:p.semanas,descricao:p.descricao}).select().single();if(error)return alert(error.message);
+    if(T.length)await sb.from("plano_treinos").insert(T.map(({id:_,criado_em,plano_id,...r})=>({...r,plano_id:np.id})));planoSel=np.id;planoSem=1;vPlanos()};
+  $("plCpS").onclick=()=>{
+    $("dlgBox").innerHTML=`<h2>Copiar semana ${planoSem}</h2><label for="cS">Para a semana</label><select id="cS">${Array.from({length:p.semanas},(_,i)=>i+1).filter(n=>n!==planoSem).map(n=>`<option>${n}</option>`).join("")}</select>
+     <p class="muted">Os treinos são adicionados aos que já existem na semana escolhida.</p><div class="btns"><button class="btn b1" id="cOk">Copiar</button><button class="btn b3" id="cNo">Cancelar</button></div>`;
+    $("cNo").onclick=closeDlg;
+    $("cOk").onclick=async()=>{const dst=+$("cS").value,src=T.filter(t=>t.semana===planoSem);if(!dst||!src.length)return closeDlg();
+      await sb.from("plano_treinos").insert(src.map(({id:_,criado_em,...r})=>({...r,semana:dst})));closeDlg();planoSem=dst;vPlano(id)};
+    openDlg()};
+}
+function openAplicar(p){
+  const at=cache.alunos.filter(a=>a.ativo),prox=addD(segunda(hoje()),7);
+  $("dlgBox").innerHTML=`<h2>Aplicar planejamento</h2><p class="muted" style="margin:0">${esc(p.nome)} · ${p.semanas} semanas</p>
+   <label for="aA">Atleta</label><select id="aA">${at.map(a=>`<option value="${a.id}" ${a.id===alunoSel?"selected":""}>${esc(a.nome)}</option>`).join("")}</select>
+   <label for="aI">Começar na semana de</label><input id="aI" type="date" value="${prox}">
+   <p class="muted" id="aInfo" style="font-size:13px"></p>
+   <div class="btns"><button class="btn b1" id="aOk">Aplicar</button><button class="btn b3" id="aNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+  const info=()=>{const s=segunda($("aI").value||prox);$("aInfo").textContent=`Semana 1 começa na segunda ${fmtDA(s)} e o plano vai até ${fmtDA(addD(s,p.semanas*7-1))}. Os treinos entram junto com os que o atleta já tiver nessas datas.`};
+  $("aI").onchange=info;info();$("aNo").onclick=closeDlg;
+  $("aOk").onclick=async()=>{const aid=$("aA").value,ini=segunda($("aI").value||prox);if(!aid)return msg("Escolha o atleta.",1);
+    $("aOk").disabled=true;
+    const{data:ts,error:e1}=await sb.from("plano_treinos").select("*").eq("plano_id",p.id);if(e1){$("aOk").disabled=false;return msg(e1.message,1)}
+    if(!(ts||[]).length){$("aOk").disabled=false;return msg("Esse planejamento ainda não tem treinos.",1)}
+    const rows=ts.map(t=>({aluno_id:aid,data:addD(ini,(t.semana-1)*7+t.dia),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao||"",distancia_km:t.distancia_km,duracao_min:t.duracao_min,blocos:t.blocos}));
+    const{error}=await sb.from("treinos").insert(rows);if(error){$("aOk").disabled=false;return msg(error.message,1)}
+    closeDlg();alunoSel=aid;semana=ini;view="treinos";coachSub="treinos";renderCoach()};
+  openDlg()}
+function openSalvarComoPlano(aid){
+  const nome=(cache.alunos.find(a=>a.id===aid)||{}).nome||"";
+  $("dlgBox").innerHTML=`<h2>Salvar como planejamento</h2><p class="muted" style="margin:0">Copia os treinos de ${esc(nome)} a partir da semana de ${fmtDA(semana)} para um planejamento novo.</p>
+   <label for="sN">Nome do planejamento</label><input id="sN" placeholder="Ex.: Pré Base 200 e 400 m">
+   <div class="g2"><div><label for="sQ">Quantas semanas</label><input id="sQ" inputmode="numeric" pattern="[0-9]*" value="4"></div><div></div></div>
+   <div class="btns"><button class="btn b1" id="sOk">Salvar</button><button class="btn b3" id="sNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+  $("sNo").onclick=closeDlg;
+  $("sOk").onclick=async()=>{const n=$("sN").value.trim(),q=+$("sQ").value.replace(/\D/g,"");if(!n)return msg("Dê um nome.",1);if(!(q>=1&&q<=52))return msg("Semanas: de 1 a 52.",1);
+    const fim=addD(semana,q*7-1);
+    const{data:ts}=await sb.from("treinos").select("*").eq("aluno_id",aid).gte("data",semana).lte("data",fim);
+    if(!(ts||[]).length)return msg("Não há treinos nesse período.",1);
+    const{data:np,error}=await sb.from("planos").insert({nome:n,semanas:q}).select().single();if(error)return msg(error.message,1);
+    const rows=ts.map(t=>{const off=Math.round((parseD(t.data)-parseD(semana))/864e5);const bl=blocosDe(t);
+      return{plano_id:np.id,semana:Math.floor(off/7)+1,dia:off%7,tipo:t.tipo,titulo:t.titulo,descricao:t.descricao||"",distancia_km:t.distancia_km,duracao_min:t.duracao_min,blocos:bl}});
+    const r2=await sb.from("plano_treinos").insert(rows);if(r2.error)return msg(r2.error.message,1);
+    closeDlg();planoSel=np.id;planoSem=1;view="planos";renderCoach()};
+  openDlg()}
+
 /* ================= aluno: hoje ================= */
 async function vHoje(){
   const h=hoje();
@@ -629,7 +725,7 @@ async function vSemana(aid,el,coach){
   el.innerHTML=`<section class="card">
    <div class="wk"><button id="wP" aria-label="Semana anterior">‹</button><strong>${fmtD(de)} a ${fmtD(ate)}</strong><button id="wN" aria-label="Próxima semana">›</button></div>
    <p class="muted" style="text-align:center;margin:0 0 6px">${feitos} de ${plan.length} treinos feitos · ${kmf(kmF)} de ${kmf(kmP)} planejados</p>
-   ${coach?`<div class="btns" style="margin-top:4px"><button class="btn b2" id="cpW">Copiar esta semana</button></div>`:""}
+   ${coach?`<div class="btns" style="margin-top:4px"><button class="btn b2" id="cpW">Copiar esta semana</button><button class="btn b3" id="svPl">Salvar como planejamento</button></div>`:""}
    ${DIAS.map((dn,i)=>{const d=addD(de,i),ts=treinos.filter(t=>t.data===d);
      return `<div class="day ${d===hoje()?"hoje":""}"><div class="dh"><b>${dn} · ${fmtD(d)}</b>${coach?`<button class="btn b3" style="min-height:38px;padding:4px 12px" data-add="${d}">+ Treino</button>`:""}</div>
      ${ts.length?ts.map(t=>treinoHtml(t,byT[t.id],coach)).join(""):`<p class="muted" style="margin:6px 0 0">${coach?"Sem treino":"—"}</p>`}</div>`}).join("")}
@@ -642,6 +738,7 @@ async function vSemana(aid,el,coach){
   document.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>{const t=treinos.find(x=>x.id===+b.dataset.dt);
     confirmar(`Apagar o treino de ${fmtD(t.data)} (${t.tipo})?`,async()=>{await sb.from("treinos").delete().eq("id",t.id);reloadSem(aid,el,coach)})});
   $("cpW").onclick=()=>openCopy(aid,treinos,el);
+  $("svPl").onclick=()=>openSalvarComoPlano(aid);
 }
 function reloadSem(aid,el,coach){el.innerHTML=`<div class="loading">Carregando…</div>`;vSemana(aid,el,coach)}
 function confirmar(t,ok){
@@ -786,7 +883,7 @@ async function loadAlunos(){
   if(!alunoSel||!cache.alunos.find(a=>a.id===alunoSel))alunoSel=(cache.alunos.find(a=>a.ativo)||{}).id||null;
 }
 async function renderCoach(){
-  const nav=[["alunos","Alunos","alu"],["treinos","Treinos","sem"],["materiais","Materiais","mat"]];
+  const nav=[["alunos","Alunos","alu"],["treinos","Treinos","sem"],["planos","Planos","pla"],["materiais","Materiais","mat"]];
   if(view==="alunos"){shell("Painel do treinador",`${cache.alunos.filter(a=>a.ativo).length} alunos ativos`,`<div class="loading">Carregando…</div>`,nav);await vAlunos()}
   else if(view==="treinos"){
     const at=cache.alunos.filter(a=>a.ativo);
@@ -797,7 +894,8 @@ async function renderCoach(){
     $("sub").onclick=e=>{const b=e.target.closest("button");if(b){coachSub=b.dataset.s;renderCoach()}};
     $("cBody").innerHTML=`<div class="loading">Carregando…</div>`;
     if(coachSub==="treinos")await vSemana(alunoSel,$("cBody"),true);else await vEvolucao(alunoSel,$("cBody"));
-  }else{shell("Materiais","O que os alunos veem",`<div class="loading">Carregando…</div>`,nav);await vMateriais(true)}
+  }else if(view==="planos"){shell("Planejamentos","Blocos de treino prontos",`<div class="loading">Carregando…</div>`,nav);await vPlanos()}
+  else{shell("Materiais","O que os alunos veem",`<div class="loading">Carregando…</div>`,nav);await vMateriais(true)}
 }
 async function vAlunos(){
   const h=hoje(),de=segunda(h),ate=addD(de,6);
@@ -884,10 +982,11 @@ function blocosHtml(t){
     const p=prTxt(b),nm=b.nome&&b.nome!==t.titulo?esc(b.nome):"";
     return `<div class="${so1?"":"blk"}">${so1?(nm?`<b>${nm}</b>`:""):`<b>${BL_NOME.pr}${nm?" · "+nm:""}</b>`}${p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`}).join("")}
 
-function openTreino(t){
+function openTreino(t,pl){
   const novo=!t.id;let marcas=[];
   $("dlgBox").innerHTML=`<h2>${novo?"Novo treino":"Editar treino"}</h2>
-   <label for="tD">Data</label><input id="tD" type="date" value="${t.data}">
+   ${pl?`<div class="g2"><div><label for="tSm">Semana</label><select id="tSm">${Array.from({length:pl.semanas},(_,i)=>`<option value="${i+1}" ${+t.semana===i+1?"selected":""}>Semana ${i+1}</option>`).join("")}</select></div><div><label for="tDi2">Dia</label><select id="tDi2">${DIAS.map((d,i)=>`<option value="${i}" ${+t.dia===i?"selected":""}>${d}</option>`).join("")}</select></div></div>`
+     :`<label for="tD">Data</label><input id="tD" type="date" value="${t.data}">`}
    <div id="blList"></div>
    <p class="muted" style="margin:14px 0 4px">Adicionar ao treino:</p>
    <div class="seg" id="blAdd"><button type="button" data-k="aq">+ Aquecimento</button><button type="button" data-k="pr">+ Principal</button><button type="button" data-k="fo">+ Força</button><button type="button" data-k="dq">+ Desaquecimento</button></div>
@@ -907,24 +1006,26 @@ function openTreino(t){
     return c};
   const ini=blocosDe(t);(ini.length?ini:[{k:"pr",tipo:"Rodagem"}]).forEach(addBloco);
   document.querySelectorAll("#blAdd button").forEach(btn=>btn.onclick=()=>{const c=addBloco(btn.dataset.k==="pr"?{k:"pr",tipo:"Rodagem"}:{k:btn.dataset.k});c.scrollIntoView({behavior:"smooth",block:"start"})});
-  sb.from("recordes").select("*").eq("aluno_id",t.aluno_id).then(({data})=>{marcas=bestOf(data);blocos.forEach(b=>b.api.marcas&&b.api.marcas())});
+  if(t.aluno_id)sb.from("recordes").select("*").eq("aluno_id",t.aluno_id).then(({data})=>{marcas=bestOf(data);blocos.forEach(b=>b.api.marcas&&b.api.marcas())});
   $("tOk").onclick=async()=>{
     let bs;try{bs=blocos.map(b=>b.api.get())}catch(e){return msg(e.message,1)}
     bs=bs.filter(b=>b&&(b.k!=="fo"||b.itens.length));
-    if(!$("tD").value)return msg("Escolha a data.",1);
+    if(!pl&&!$("tD").value)return msg("Escolha a data.",1);
     if(!bs.length)return msg("Adicione pelo menos uma parte ao treino.",1);
     const prs=bs.filter(b=>b.k==="pr");
     const tipos=[...new Set(prs.map(b=>b.tipo))];
     const tipo=tipos.length?tipos.join(" + "):bs.some(b=>b.k==="fo")?"Fortalecimento":"Outro";
     let dT=0,sT=0,hasD=false,hasS=false;prs.forEach(b=>{const x=prTot(b);if(x.d){dT+=x.d;hasD=true}if(x.s){sT+=x.s;hasS=true}});
     const titulo=prs.map(b=>b.nome||b.tipo).join(" + ")||(bs.some(b=>b.k==="fo")?"Força":"");
-    const row={aluno_id:t.aluno_id,data:$("tD").value,tipo:tipo.slice(0,60),titulo,descricao:$("tDe").value.trim(),blocos:bs,
-      distancia_km:hasD?Math.round(dT)/1000:null,duracao_min:hasS?Math.round(sT/60):null,
+    const base={tipo:tipo.slice(0,60),titulo,descricao:$("tDe").value.trim(),blocos:bs,distancia_km:hasD?Math.round(dT)/1000:null,duracao_min:hasS?Math.round(sT/60):null};
+    $("tOk").disabled=true;let error;
+    if(pl){const row={...base,plano_id:pl.id,semana:+$("tSm").value,dia:+$("tDi2").value};
+      ({error}=novo?await sb.from("plano_treinos").insert(row):await sb.from("plano_treinos").update(row).eq("id",t.id))}
+    else{const row={...base,aluno_id:t.aluno_id,data:$("tD").value,
       series:null,repeticoes:null,dist_m:null,dur_seg:null,pausa_seg:null,ritmo_seg:null,intensidade_pct:null,marca_ref:null,fk_modo:null,fk_a:null,fk_b:null,aquecimento:null,aquec_min:null,forca:[]};
-    $("tOk").disabled=true;
-    const{error}=novo?await sb.from("treinos").insert(row):await sb.from("treinos").update(row).eq("id",t.id);
+      ({error}=novo?await sb.from("treinos").insert(row):await sb.from("treinos").update(row).eq("id",t.id))}
     if(error){$("tOk").disabled=false;return msg(error.message,1)}
-    closeDlg();reloadSem(alunoSel,$("cBody"),true);
+    closeDlg();if(pl)pl.reload();else reloadSem(alunoSel,$("cBody"),true);
   };
   openDlg();
 }
