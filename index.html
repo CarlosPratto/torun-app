@@ -1013,10 +1013,11 @@ function openTreino(t,pl){
     if(!pl&&!$("tD").value)return msg("Escolha a data.",1);
     if(!bs.length)return msg("Adicione pelo menos uma parte ao treino.",1);
     const prs=bs.filter(b=>b.k==="pr");
-    const tipos=[...new Set(prs.map(b=>b.tipo))];
-    const tipo=tipos.length?tipos.join(" + "):bs.some(b=>b.k==="fo")?"Fortalecimento":"Outro";
+    const temFo=bs.some(b=>b.k==="fo");
+    const tipos=[...new Set(prs.map(b=>b.tipo))];if(temFo&&!tipos.includes("Fortalecimento"))tipos.unshift("Fortalecimento");
+    const tipo=tipos.length?tipos.join(" + "):"Outro";
     let dT=0,sT=0,hasD=false,hasS=false;prs.forEach(b=>{const x=prTot(b);if(x.d){dT+=x.d;hasD=true}if(x.s){sT+=x.s;hasS=true}});
-    const titulo=prs.map(b=>b.nome||b.tipo).join(" + ")||(bs.some(b=>b.k==="fo")?"Força":"");
+    const titulo=[...(temFo?["Fortalecimento"]:[]),...prs.map(b=>b.nome||b.tipo)].join(" + ");
     const base={tipo:tipo.slice(0,60),titulo,descricao:$("tDe").value.trim(),blocos:bs,distancia_km:hasD?Math.round(dT)/1000:null,duracao_min:hasS?Math.round(sT/60):null};
     $("tOk").disabled=true;let error;
     if(pl){const row={...base,plano_id:pl.id,semana:+$("tSm").value,dia:+$("tDi2").value};
