@@ -308,3 +308,14 @@ create table if not exists public.biblioteca (
 alter table public.biblioteca enable row level security;
 create policy biblioteca_treinador on public.biblioteca for all to authenticated using (public.e_treinador()) with check (public.e_treinador());
 grant select, insert, update, delete on public.biblioteca to authenticated;
+
+-- Avaliação da corrida (vídeo do atleta + análise do treinador)
+create table if not exists public.avaliacoes (
+  id uuid primary key default gen_random_uuid(),
+  aluno_id uuid not null references public.perfis(id) on delete cascade,
+  criado_em timestamptz not null default now(),
+  video_path text, tipo text not null default 'lateral', obs_atleta text,
+  status text not null default 'enviado', frame_path text, pontos jsonb, itens jsonb,
+  pontuacao numeric, nota numeric, mensagem text, blocos_rec jsonb, analisada_em timestamptz
+);
+-- RLS: atleta envia/lê as suas; treinador tudo. Bucket privado "avaliacoes" (50 MB), pastas {uid}/...
