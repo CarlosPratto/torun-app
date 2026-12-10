@@ -296,3 +296,4 @@ create policy calendario_aluno_del on public.calendario for delete to authentica
 grant select, insert, update, delete on public.calendario to authenticated;
 alter table public.calendario add column if not exists colocacao text, add column if not exists resultado_obs text;
 alter table public.planos add column if not exists categoria text not null default 'Variados';
+alter table public.treinos add column if not exists ciclo_dist text, add column if not exists ciclo_fase text;

@@ -46,6 +46,9 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .catB{text-align:left;border:1.5px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:16px;padding:14px;cursor:pointer;min-height:96px;display:flex;flex-direction:column;gap:2px}
 .catB b{font:italic 800 24px Poppins,sans-serif}.catB span{font-size:12px;color:var(--mut)}.catB small{margin-top:auto;color:var(--verde);font-weight:700}.catB:hover{border-color:var(--verde)}
+.volI{margin:10px 0 4px;border-radius:14px;padding:12px 14px;border:1.5px solid var(--ln);background:var(--bg)}
+.volI.low{border-color:#d9a400}.volI.high{border-color:#c62828}.volI.ok{border-color:#3fa34d}
+.volI small{display:block;color:var(--mut);font-size:12px}.volI>b{display:block;font:italic 800 20px Poppins,sans-serif;margin-top:2px}.volI span{display:block;font-size:14px}.volI p{margin:8px 0;font-size:14px;line-height:1.45}
 .blCard{border:1.5px solid var(--ln);border-radius:14px;padding:10px 12px 12px;margin-top:12px;background:var(--bg)}
 .blHd{display:flex;justify-content:space-between;align-items:center;gap:8px}.blHd .lnk{padding:0 4px}
 .lnk{background:none;border:0;color:#cfc3ea;font:500 14px Poppins,sans-serif;cursor:pointer;padding:8px;min-height:44px}
@@ -284,6 +287,20 @@ async function render(){
 }
 
 /* ================= dados ================= */
+const VOL_IDEAL={"5 km":{prep:[35,50],dev:[30,45],comp:[20,30],trans:[10,20]},"10 km":{prep:[40,55],dev:[40,60],comp:[30,45],trans:[15,25]},
+  "21 km":{prep:[50,65],dev:[55,75],comp:[40,55],trans:[20,30]},"42 km":{prep:[60,90],dev:[70,100],comp:[50,70],trans:[30,40]}};
+const FASE_NOME={prep:"preparatória (base)",dev:"de desenvolvimento (específico)",comp:"competitiva",trans:"de transição"};
+const faseDe=n=>{n=(n||"").toLowerCase();return /pr[eé]-?compet|competitiv|polimento|taper/.test(n)?"comp":/espec/.test(n)?"dev":/transi/.test(n)?"trans":/base|prepar/.test(n)?"prep":null};
+const catDeKm=k=>!k?null:k<=5.5?"5 km":k<=12?"10 km":k<=25?"21 km":"42 km";
+function volIdealBox(semKm,ciclo){
+  if(!ciclo)return"";const f=VOL_IDEAL[ciclo.dist]?.[ciclo.fase];if(!f)return"";
+  const[a,b]=f,abaixo=semKm<a,acima=semKm>b;
+  return `<div class="volI ${abaixo?"low":acima?"high":"ok"}"><small>Volume de referência · ${esc(ciclo.dist)} · fase ${FASE_NOME[ciclo.fase]}${ciclo.ref?" (pela sua próxima prova)":""}</small>
+   <b>${a} a ${b} km por semana</b><span>Esta semana: ${kmv(semKm)}</span>
+   <p>${abaixo?`Seu volume está abaixo dessa referência <b>de propósito</b>. O aumento é feito aos poucos, cerca de 10% por semana, para ossos, tendões e músculos se adaptarem. Subir rápido demais aumenta muito o risco de lesão e de <b>fratura por estresse</b>. Você vai chegando lá conforme sua experiência e sua adaptação ao treino.${ciclo.dist==="42 km"?" Na maratona isso leva mais tempo: o volume necessário é construído ao longo de vários meses e ciclos, com paciência.":""}`
+     :acima?"Seu volume está acima da referência para esta fase. Capriche no sono, na alimentação e nos dias leves, e avise o treinador se sentir dores ou cansaço fora do normal."
+     :"Seu volume está dentro da faixa de referência para esta fase. Siga o plano e registre como se sentiu em cada treino."}</p>
+   <small>Referências para corredores experientes; cada atleta tem seu tempo de adaptação.</small></div>`}
 function volumes(treinos,regs,ini,nsem){
   const feito={};(regs||[]).filter(r=>r.feito).forEach(r=>{feito[r.data]=(feito[r.data]||0)+(+r.distancia_km||0)});
   const out=[];for(let i=0;i<nsem;i++){const s=addD(ini,i*7),e=addD(s,6);
@@ -657,7 +674,8 @@ function openAplicar(p){
     $("aOk").disabled=true;
     const{data:ts,error:e1}=await sb.from("plano_treinos").select("*").eq("plano_id",p.id);if(e1){$("aOk").disabled=false;return msg(e1.message,1)}
     if(!(ts||[]).length){$("aOk").disabled=false;return msg("Esse planejamento ainda não tem treinos.",1)}
-    const rows=ts.map(t=>({aluno_id:aid,data:addD(ini,(t.semana-1)*7+t.dia),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao||"",distancia_km:t.distancia_km,duracao_min:t.duracao_min,blocos:t.blocos}));
+    const fase=faseDe(p.nome),cd=VOL_IDEAL[p.categoria]?p.categoria:null;
+    const rows=ts.map(t=>({aluno_id:aid,data:addD(ini,(t.semana-1)*7+t.dia),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao||"",distancia_km:t.distancia_km,duracao_min:t.duracao_min,blocos:t.blocos,ciclo_dist:fase&&cd?cd:null,ciclo_fase:fase&&cd?fase:null}));
     const{error}=await sb.from("treinos").insert(rows);if(error){$("aOk").disabled=false;return msg(error.message,1)}
     closeDlg();alunoSel=aid;semana=ini;view="treinos";coachSub="treinos";renderCoach()};
   openDlg()}
@@ -866,10 +884,16 @@ async function vSemana(aid,el,coach){
   const kmF=plan.reduce((a,t)=>a+(byT[t.id]?.feito?(+byT[t.id].distancia_km||0):0),0);
   const b4=await getTreinos(aid,addD(de,-21),ate),vol4=volumes(b4.treinos,b4.regs,addD(de,-21),4);
   const{data:cps}=await sb.from("calendario").select("*").eq("aluno_id",aid).gte("data",de).lte("data",ate);
+  let ciclo=null;const tc=treinos.find(t=>t.ciclo_dist&&t.ciclo_fase);
+  if(tc)ciclo={dist:tc.ciclo_dist,fase:tc.ciclo_fase};
+  else{const{data:nx}=await sb.from("calendario").select("distancia_km,prioridade,data").eq("aluno_id",aid).gte("data",de).order("data").limit(5);
+    const alvo=(nx||[]).find(c=>c.prioridade==="A")||(nx||[])[0];const cat=alvo&&catDeKm(+alvo.distancia_km);
+    if(cat){const sem=Math.round((parseD(alvo.data)-parseD(de))/864e5/7);ciclo={dist:cat,fase:sem<=3?"comp":sem<=10?"dev":"prep",ref:true}}}
   el.innerHTML=`<section class="card">
    <div class="wk"><button id="wP" aria-label="Semana anterior">‹</button><strong>${fmtD(de)} a ${fmtD(ate)}</strong><button id="wN" aria-label="Próxima semana">›</button></div>
    <p class="muted" style="text-align:center;margin:0 0 6px">${feitos} de ${plan.length} treinos feitos</p>
    ${volBox(vol4[3],vol4)}
+   ${volIdealBox(vol4[3].plan,ciclo)}
    ${coach?`<div class="btns" style="margin-top:4px"><button class="btn b2" id="cpW">Copiar esta semana</button><button class="btn b3" id="svPl">Salvar como planejamento</button></div>`:""}
    ${DIAS.map((dn,i)=>{const d=addD(de,i),ts=treinos.filter(t=>t.data===d);
      return `<div class="day ${d===hoje()?"hoje":""}"><div class="dh"><b>${dn} · ${fmtD(d)}</b>${coach?`<button class="btn b3" style="min-height:38px;padding:4px 12px" data-add="${d}">+ Treino</button>`:""}</div>${(cps||[]).filter(c=>c.data===d).map(c=>`<div class="provaDia pri${c.prioridade}">Prova ${c.prioridade}: <b>${esc(c.nome)}</b>${c.distancia_km?" · "+kmf(+c.distancia_km):""}${c.meta_seg?" · meta "+fmtT(c.meta_seg):""}</div>`).join("")}
