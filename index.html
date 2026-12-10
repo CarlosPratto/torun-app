@@ -29,6 +29,10 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .kpis.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mot{margin:12px 0 0;padding-left:20px}.mot li{margin:4px 0}.mot li.bad{color:#e05252;font-weight:600}.mot li.warn{color:#d9a400}
 .dot{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:4px}.dot.ok{background:#1f7a3a;color:#fff}.dot.warn{background:#f2c230;color:#2a1a00}.dot.bad{background:#c62828;color:#fff}
+.rel{color:var(--tx)}.relHd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
+.relMarca{font:italic 800 20px Poppins,sans-serif}.relMarca span{color:var(--verde)}
+.relT{width:100%;border-collapse:collapse;font-size:14px}.relT th,.relT td{padding:6px 4px;border-bottom:1px solid var(--ln);text-align:left}.relT .n{text-align:right}
+@media print{body *{visibility:hidden}#dlg,#dlg *{visibility:visible}#dlg{position:absolute;inset:0;background:#fff;display:block}#dlg .box{max-height:none;overflow:visible;box-shadow:none;border-radius:0;background:#fff;color:#000;max-width:none}.noprint{display:none!important}.rel :not(.semaf):not(.dot){color:#000}.kpi{border:1px solid #ccc;background:#fff!important}.semaf,.dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}.relMarca span{color:#4b2a85!important}}
 .blCard{border:1.5px solid var(--ln);border-radius:14px;padding:10px 12px 12px;margin-top:12px;background:var(--bg)}
 .blHd{display:flex;justify-content:space-between;align-items:center;gap:8px}.blHd .lnk{padding:0 4px}
 .lnk{background:none;border:0;color:#cfc3ea;font:500 14px Poppins,sans-serif;cursor:pointer;padding:8px;min-height:44px}
@@ -339,7 +343,8 @@ function analiseOT(regs,h){
   const dorForte=r7.filter(r=>r.dor>=4).length;
   const naoFez=r7.filter(r=>!r.feito).length;
   const mot=[];let nivel=0;const up=(n,t)=>{nivel=Math.max(nivel,n);mot.push([n,t])};
-  if(acwr!=null&&cronica>0){if(acwr>1.5)up(2,`Carga da semana ${n1(acwr)}× maior que a média do mês (acima de 1,5 é zona de risco).`);else if(acwr>1.3)up(1,`Carga da semana ${n1(acwr)}× a média do mês (ideal entre 0,8 e 1,3).`)}
+  const historico=regs.some(r=>r.data<=d28[20]);
+  if(acwr!=null&&cronica>0&&historico){if(acwr>1.5)up(2,`Carga da semana ${n1(acwr)}× maior que a média do mês (acima de 1,5 é zona de risco).`);else if(acwr>1.3)up(1,`Carga da semana ${n1(acwr)}× a média do mês (ideal entre 0,8 e 1,3).`)}
   if(mono!=null&&mono>2)up(1,`Monotonia alta (${n1(mono)}): os dias estão com carga muito parecida, sem dias leves.`);
   if(be7!=null){if(be7<50)up(2,`Bem-estar baixo na semana (${Math.round(be7)}/100).`);else if(be7<65)up(1,`Bem-estar abaixo do ideal (${Math.round(be7)}/100).`);
     if(be28!=null&&be7<be28-15)up(1,`Bem-estar caiu ${Math.round(be28-be7)} pontos em relação ao mês.`)}
@@ -348,7 +353,7 @@ function analiseOT(regs,h){
   if(dorForte>=2)up(2,`Dor muscular forte em ${dorForte} registros da semana.`);else if(dorForte===1)up(1,"Relatou dor muscular forte nesta semana.");
   if(pseAlto>=3)up(1,`${pseAlto} treinos com esforço 8 ou mais na semana.`);
   if(naoFez>=2)up(1,`Não conseguiu fazer ${naoFez} treinos na semana.`);
-  return{nivel,mot,aguda,acwr,mono,strain,be7,sono7,fcDif,fc3,n:r7.length}}
+  return{nivel,mot,aguda,acwr:historico?acwr:null,mono,strain,be7,sono7,fcDif,fc3,n:r7.length}}
 const NIVEL=[["ok","Verde — pode seguir o plano"],["warn","Amarelo — atenção, avalie reduzir a carga"],["bad","Vermelho — risco de overtraining, reduza a carga"]];
 function otCard(a){
   return `<section class="card"><h2>Risco de overtraining</h2>
@@ -364,6 +369,96 @@ function otCard(a){
    ${a.mot.length?`<ul class="mot">${a.mot.sort((x,y)=>y[0]-x[0]).map(([n,t])=>`<li class="${NIVEL[n][0]}">${t}</li>`).join("")}</ul>`:a.n?`<p class="muted" style="margin:10px 0 0">Nenhum sinal de alerta nos últimos 7 dias.</p>`:""}
    <p class="muted" style="margin:10px 0 0;font-size:13px">Semana ÷ mês: ideal entre 0,8 e 1,3. Monotonia acima de 2 indica pouca variação entre dias fortes e leves.</p>
   </section>`}
+
+/* ================= relatório de 4 semanas ================= */
+async function dadosRelatorio(aid,fim){
+  const ini=addD(fim,-27),base=addD(ini,-28);
+  const[{data:regs},{data:trs},{data:recs},{data:al}]=await Promise.all([
+    sb.from("registros").select("*").eq("aluno_id",aid).gte("data",base).lte("data",fim),
+    sb.from("treinos").select("id,data,tipo").eq("aluno_id",aid).gte("data",ini).lte("data",fim),
+    sb.from("recordes").select("*").eq("aluno_id",aid).gte("data",ini).lte("data",fim),
+    sb.from("perfis").select("nome").eq("id",aid).maybeSingle()]);
+  const R=regs||[],feitos=new Set(R.filter(r=>r.feito).map(r=>r.treino_id));
+  const sem=[];for(let i=0;i<4;i++){const s=addD(ini,i*7),e=addD(s,6);
+    const tw=(trs||[]).filter(t=>t.data>=s&&t.data<=e&&t.tipo!=="Descanso"),rw=R.filter(r=>r.data>=s&&r.data<=e);
+    const ot=analiseOT(R.filter(r=>r.data<=e),e);
+    sem.push({s,e,plan:tw.length,feitos:tw.filter(t=>feitos.has(t.id)).length,km:rw.filter(r=>r.feito).reduce((a,r)=>a+(+r.distancia_km||0),0),
+      carga:Math.round(rw.filter(r=>r.feito).reduce((a,r)=>a+(r.pse||0)*(r.duracao_min||0),0)),
+      pse:media(rw.filter(r=>r.feito&&r.pse!=null).map(r=>r.pse)),be:media(rw.map(bemEstar).filter(x=>x!=null)),
+      sono:media(rw.map(r=>r.sono_h).filter(x=>x!=null).map(Number)),nivel:rw.length?ot.nivel:null,mot:ot.mot.map(m=>m[1])})}
+  const rp=R.filter(r=>r.data>=ini),plan=sem.reduce((a,w)=>a+w.plan,0),fez=sem.reduce((a,w)=>a+w.feitos,0);
+  const dores={};rp.filter(r=>r.dor>=3&&r.dor_local).forEach(r=>{const k=r.dor_local.toLowerCase();dores[k]=(dores[k]||0)+1});
+  return{nome:al?.nome||"",ini,fim,sem,plan,fez,ades:plan?Math.round(fez/plan*100):null,
+    km:sem.reduce((a,w)=>a+w.km,0),pse:media(rp.filter(r=>r.feito&&r.pse!=null).map(r=>r.pse)),be:media(rp.map(bemEstar).filter(x=>x!=null)),
+    sono:media(rp.map(r=>r.sono_h).filter(x=>x!=null).map(Number)),parcial:rp.filter(r=>r.cumpriu&&r.cumpriu!=="100").length,
+    dores:Object.entries(dores),recs:(recs||[]).map(r=>({prova:r.prova,tempo:r.tempo_seg,data:r.data,km:+r.distancia_km})),final:analiseOT(R,fim).nivel}}
+const COR=["#1f7a3a","#d9a400","#c62828"],ROT=["Verde","Amarelo","Vermelho"];
+function textoAuto(d){const t=[];
+  if(d.ades!=null)t.push(d.ades>=90?`Você cumpriu ${d.ades}% dos treinos do período. Excelente constância!`:d.ades>=70?`Você cumpriu ${d.ades}% dos treinos. Boa constância, dá para encaixar ainda melhor.`:`Você cumpriu ${d.ades}% dos treinos. Vamos buscar mais regularidade no próximo bloco.`);
+  const v=d.sem.filter(w=>w.nivel!=null).map(w=>w.nivel);
+  if(v.length)t.push(v.every(n=>n===0)?"A carga ficou bem equilibrada em todas as semanas, sem sinais de excesso de treino.":v.some(n=>n===2)?"Em algum momento a carga ficou acima do que o seu corpo estava preparado. Atenção redobrada ao descanso, sono e alimentação.":"Teve semana com sinais de atenção. Nada grave, mas vale caprichar na recuperação.");
+  if(d.sono!=null&&d.sono<7)t.push(`Sua média de sono foi ${n1(d.sono)} h. Tente chegar perto de 7 a 9 horas por noite.`);
+  if(d.dores.length)t.push(`Você relatou dor em: ${d.dores.map(([k])=>k).join(", ")}. Me avise se continuar.`);
+  return t.join(" ")}
+function relatorioHtml(d,msgT){
+  return `<div class="rel">
+   <div class="relHd"><div><b class="relMarca">To Run <span>RP10s</span></b><br><span class="muted">Relatório do período</span></div><div style="text-align:right"><b>${esc(d.nome)}</b><br><span class="muted">${fmtD(d.ini)} a ${fmtD(d.fim)}/${d.fim.slice(2,4)}</span></div></div>
+   <div class="semaf" style="background:${COR[d.final]};color:${d.final===1?"#2a1a00":"#fff"}">Situação no fim do período: ${ROT[d.final]}</div>
+   <div class="kpis k2" style="margin-top:12px">
+    <div class="kpi"><small>Treinos cumpridos</small><b>${d.fez}/${d.plan}${d.ades!=null?" · "+d.ades+"%":""}</b></div>
+    <div class="kpi"><small>Quilômetros</small><b>${n1(d.km)}</b></div>
+    <div class="kpi"><small>Esforço médio (PSE)</small><b>${n1(d.pse)}</b></div>
+    <div class="kpi"><small>Bem-estar (0–100)</small><b>${d.be==null?"—":Math.round(d.be)}</b></div>
+    <div class="kpi"><small>Sono médio</small><b>${d.sono==null?"—":n1(d.sono)+" h"}</b></div>
+    <div class="kpi"><small>Treinos adaptados</small><b>${d.parcial}</b></div>
+   </div>
+   <h3 style="margin:18px 0 6px">Semana a semana</h3>
+   <table class="relT"><thead><tr><th>Semana</th><th class="n">Treinos</th><th class="n">Km</th><th class="n">Carga</th><th class="n">Bem-estar</th><th class="n">Risco</th></tr></thead><tbody>
+   ${d.sem.map(w=>`<tr><td>${fmtD(w.s)} a ${fmtD(w.e)}</td><td class="n">${w.feitos}/${w.plan}</td><td class="n">${n1(w.km)}</td><td class="n">${w.carga}</td><td class="n">${w.be==null?"—":Math.round(w.be)}</td><td class="n">${w.nivel==null?"—":`<span class="dot" style="background:${COR[w.nivel]};color:${w.nivel===1?"#2a1a00":"#fff"}">${ROT[w.nivel]}</span>`}</td></tr>`).join("")}
+   </tbody></table>
+   ${d.recs.length?`<h3 style="margin:18px 0 6px">Provas no período</h3><ul>${d.recs.map(r=>`<li><b>${esc(r.prova)}</b> em ${fmtT(r.tempo)} (${pace(r.tempo,r.km)}) · ${fmtD(r.data)}</li>`).join("")}</ul>`:""}
+   <h3 style="margin:18px 0 6px">Mensagem do treinador</h3><p class="desc">${esc(msgT||"")}</p>
+   <p class="muted" style="font-size:12px;margin-top:14px">Carga = esforço (PSE) × minutos. Risco: Verde = pode seguir o plano · Amarelo = atenção à recuperação · Vermelho = reduzir a carga.</p>
+  </div>`}
+async function openRelatorio(aid){
+  const fim=addD(segunda(hoje()),-1);
+  $("dlgBox").innerHTML=`<h2>Relatório do período</h2><div class="loading">Montando relatório…</div>`;openDlg();
+  const draw=async f=>{const d=await dadosRelatorio(aid,f);
+    $("dlgBox").innerHTML=`<div class="noprint"><h2>Relatório de 4 semanas</h2>
+     <label for="rlF">Período terminando em</label><input id="rlF" type="date" value="${f}">
+     <label for="rlM">Mensagem para o atleta</label><textarea id="rlM" rows="5">${esc(textoAuto(d))}</textarea>
+     <p class="muted" style="font-size:13px">Já veio um texto pronto com base nos dados. Ajuste do seu jeito.</p></div>
+     <div id="rlV">${relatorioHtml(d,textoAuto(d))}</div>
+     <div class="btns noprint"><button class="btn b1" id="rlPub">Publicar para o atleta</button><button class="btn b2" id="rlPdf">Salvar PDF / imprimir</button><button class="btn b2" id="rlWa">Enviar no WhatsApp</button><button class="btn b3" id="rlNo">Fechar</button></div><div class="msg noprint" id="msg"></div>`;
+    $("rlNo").onclick=closeDlg;
+    $("rlF").onchange=()=>draw($("rlF").value);
+    $("rlM").oninput=()=>{$("rlV").innerHTML=relatorioHtml(d,$("rlM").value)};
+    $("rlPdf").onclick=()=>window.print();
+    $("rlWa").onclick=()=>{const t=`*Relatório To Run RP10s* – ${d.nome}\n${fmtD(d.ini)} a ${fmtD(d.fim)}\n\nTreinos cumpridos: ${d.fez}/${d.plan}${d.ades!=null?` (${d.ades}%)`:""}\nKm: ${n1(d.km)}\nEsforço médio: ${n1(d.pse)}\nBem-estar: ${d.be==null?"—":Math.round(d.be)}/100\nSituação: ${ROT[d.final]}\n\n${$("rlM").value}\n\nRelatório completo no app: ${location.origin}`;
+      window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
+    $("rlPub").onclick=async()=>{$("rlPub").disabled=true;
+      const{error}=await sb.from("relatorios").insert({aluno_id:aid,inicio:d.ini,fim:d.fim,dados:d,mensagem:$("rlM").value.trim()});
+      if(error){$("rlPub").disabled=false;return msg(error.message,1)}msg("Publicado! O atleta já vê o relatório na aba Evolução.")};
+  };
+  draw(fim);
+}
+let relCache=[];
+async function relatoriosCard(aid,coach){
+  const{data}=await sb.from("relatorios").select("*").eq("aluno_id",aid).order("fim",{ascending:false}).limit(12);
+  const L=data||[];relCache=L;
+  if(!coach&&!L.length)return"";
+  return `<section class="card"><h2>Relatórios do período</h2>
+   ${L.length?L.map(r=>`<div class="pill"><div><b>${fmtD(r.inicio)} a ${fmtD(r.fim)}/${r.fim.slice(2,4)}</b><br><span class="muted">Situação: ${ROT[r.dados?.final??0]}</span></div><div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-rv="${r.id}">Ver</button>${coach?`<button class="btn bd" data-rx="${r.id}">Apagar</button>`:""}</div></div>`).join(""):`<p class="muted" style="margin:0">Nenhum relatório publicado ainda.</p>`}
+   ${coach?`<div class="btns"><button class="btn b1" id="rlNovo">Gerar relatório de 4 semanas</button></div>`:""}
+  </section>`}
+function bindRelatorios(aid,el,reload){
+  const L=relCache;
+  if($("rlNovo"))$("rlNovo").onclick=()=>openRelatorio(aid);
+  el.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{const r=L.find(x=>x.id==b.dataset.rv);
+    $("dlgBox").innerHTML=`<div id="rlV">${relatorioHtml(r.dados,r.mensagem)}</div><div class="btns noprint"><button class="btn b2" id="rlPdf">Salvar PDF / imprimir</button><button class="btn b3" id="rlNo">Fechar</button></div>`;
+    $("rlNo").onclick=closeDlg;$("rlPdf").onclick=()=>window.print();openDlg()});
+  el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=async()=>{if(!confirm("Apagar este relatório? O atleta deixa de ver."))return;await sb.from("relatorios").delete().eq("id",+b.dataset.rx);reload()});
+}
 
 /* ================= aluno: hoje ================= */
 async function vHoje(){
@@ -493,8 +588,8 @@ async function vEvolucao(aid,el){
    ${Object.keys(best).length?`<table><thead><tr><th>Prova</th><th class="n">Tempo</th><th class="n">Ritmo</th><th class="n">Data</th></tr></thead><tbody>
    ${Object.values(best).sort((a,b)=>a.distancia_km-b.distancia_km).map(r=>`<tr><td><b>${esc(r.prova)}</b>${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n"><b>${fmtT(r.tempo_seg)}</b></td><td class="n">${pace(r.tempo_seg,+r.distancia_km)}</td><td class="n">${fmtD(r.data)}/${r.data.slice(2,4)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Nenhuma prova registrada ainda.</div>`}
    <div class="btns"><button class="btn b1" id="addRec">+ Registrar prova</button>${(recs||[]).length?`<button class="btn b3" id="allRec">Ver todas (${recs.length})</button>`:""}</div>
-  </section>${ritmosCard(recs)}`;
-  bindRitmos(recs);
+  </section>${ritmosCard(recs)}${await relatoriosCard(aid,me.papel==="treinador")}`;
+  bindRitmos(recs);bindRelatorios(aid,el,()=>vEvolucao(aid,el));
   $("addRec").onclick=()=>openRec(aid,el);
   if($("allRec"))$("allRec").onclick=()=>{
     $("dlgBox").innerHTML=`<h2>Todas as provas</h2><table><tbody>${recs.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(r=>`<tr><td><b>${esc(r.prova)}</b> · ${fmtD(r.data)}/${r.data.slice(2,4)}${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n">${fmtT(r.tempo_seg)}</td><td class="n"><button class="btn bd" style="min-height:36px;padding:2px 10px" data-dr="${r.id}">Apagar</button></td></tr>`).join("")}</tbody></table><div class="btns"><button class="btn b3" id="cl">Fechar</button></div>`;
@@ -618,20 +713,24 @@ async function vAlunos(){
   const[{data:trs},{data:regs}]=await Promise.all([
     sb.from("treinos").select("id,aluno_id,data,tipo").gte("data",de).lte("data",ate),
     sb.from("registros").select("*").gte("data",addD(h,-27)).lte("data",ate)]);
+  const{data:rels}=await sb.from("relatorios").select("aluno_id,fim").order("fim",{ascending:false});
   const st={};ativos.forEach(a=>st[a.id]={p:0,f:0,tem:false,last:null});
   const feitos=new Set((regs||[]).filter(r=>r.feito).map(r=>r.treino_id));
   (trs||[]).forEach(t=>{const s=st[t.aluno_id];if(!s)return;s.tem=true;if(t.tipo!=="Descanso"){s.p++;if(feitos.has(t.id))s.f++}});
   (regs||[]).filter(r=>r.data>=addD(h,-6)).forEach(r=>{const s=st[r.aluno_id];if(s&&r.comentario&&(!s.last||r.data>s.last.data))s.last=r});
-  ativos.forEach(a=>{st[a.id].ot=analiseOT((regs||[]).filter(r=>r.aluno_id===a.id&&r.data<=h),h)});
+  ativos.forEach(a=>{const ra=(regs||[]).filter(r=>r.aluno_id===a.id&&r.data<=h);st[a.id].ot=analiseOT(ra,h);
+    const ult=(rels||[]).find(r=>r.aluno_id===a.id),antigo=ra.some(r=>r.data<=addD(h,-21));
+    st[a.id].rel=ult?ult.fim<=addD(h,-28):antigo});
   const comSem=ativos.filter(a=>!st[a.id].tem);
   $("main").innerHTML=`${pend.length?`<section class="card"><h2>Aguardando liberação</h2>${pend.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b1" data-lib="${a.id}">Liberar</button></div>`).join("")}</section>`:""}
   ${comSem.length?`<section class="card"><h2>Sem treino nesta semana</h2><p class="muted" style="margin:0">${comSem.map(a=>esc(a.nome)).join(", ")}</p></section>`:""}
   <section class="card"><h2>Alunos ativos</h2>
   ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}${s.ot.n?` <span class="dot ${NIVEL[s.ot.nivel][0]}" title="${NIVEL[s.ot.nivel][1]}">${["Verde","Amarelo","Vermelho"][s.ot.nivel]}</span>`:""}<br>
-    <span class="muted">Semana: ${s.f}/${s.p} treinos feitos</span>${s.last?`<br><span class="muted">"${esc(s.last.comentario)}"</span>`:""}</div>
+    <span class="muted">Semana: ${s.f}/${s.p} treinos feitos</span>${s.rel?` <button class="lnk" style="padding:0;color:var(--verde);font-weight:700" data-rel="${a.id}">Relatório disponível</button>`:""}${s.last?`<br><span class="muted">"${esc(s.last.comentario)}"</span>`:""}</div>
     <div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-ver="${a.id}">Treinos</button><button class="btn b3" data-ea="${a.id}">Editar</button></div></div>`}).join(""):`<div class="empty">Nenhum aluno ativo. Peça para o aluno criar a conta no app e libere aqui.</div>`}
   </section>
   <section class="card"><h2>Como adicionar um aluno</h2><p style="margin:0">Envie o link do app para o aluno. Ele toca em <b>Criar conta</b> e o nome dele aparece aqui em "Aguardando liberação". É só tocar em <b>Liberar</b>.</p></section>`;
+  document.querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>openRelatorio(b.dataset.rel));
   document.querySelectorAll("[data-lib]").forEach(b=>b.onclick=async()=>{await sb.from("perfis").update({ativo:true}).eq("id",b.dataset.lib);await loadAlunos();renderCoach()});
   document.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.ver;view="treinos";coachSub="treinos";semana=segunda(hoje());renderCoach()});
   document.querySelectorAll("[data-ea]").forEach(b=>b.onclick=()=>{const a=cache.alunos.find(x=>x.id===b.dataset.ea);

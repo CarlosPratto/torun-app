@@ -191,3 +191,23 @@ alter table public.registros
   add column if not exists alimentacao smallint check (alimentacao between 1 and 5),
   add column if not exists fc_rep smallint check (fc_rep between 25 and 140),
   add column if not exists agua_l numeric;
+
+-- Relatórios de 4 semanas
+create table if not exists public.relatorios (
+  id bigint generated always as identity primary key,
+  aluno_id uuid not null references public.perfis(id) on delete cascade,
+  inicio date not null,
+  fim date not null,
+  dados jsonb not null default '{}'::jsonb,
+  mensagem text,
+  criado_em timestamptz not null default now()
+);
+create index if not exists relatorios_aluno on public.relatorios(aluno_id, fim desc);
+alter table public.relatorios enable row level security;
+drop policy if exists relatorios_ler on public.relatorios;
+create policy relatorios_ler on public.relatorios for select to authenticated
+  using (aluno_id = auth.uid() or public.e_treinador());
+drop policy if exists relatorios_treinador on public.relatorios;
+create policy relatorios_treinador on public.relatorios for all to authenticated
+  using (public.e_treinador()) with check (public.e_treinador());
+grant select, insert, update, delete on public.relatorios to authenticated;
