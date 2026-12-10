@@ -38,6 +38,10 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .chk{display:flex;gap:10px;align-items:center;font-weight:500;margin-top:14px}.chk input{width:22px;height:22px;min-height:0}
 .vol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 4px}.vol>div{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;background:var(--bg)}
 .vol small{display:block;color:var(--mut);font-size:12px}.vol b{display:block;font:italic 800 22px Poppins,sans-serif}.vol span{display:block;color:var(--mut);font-size:12px}
+.prova{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--ln)}.prova .pd{min-width:52px;text-align:center}.prova .pd b{display:block;font:italic 800 18px Poppins,sans-serif}.prova .pd small{color:var(--mut)}
+.prova .pc{flex:1}.prova .ok{color:#3fa34d}.mes{margin:16px 0 0;font-size:15px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.tag.priA{background:#c62828;color:#fff}.tag.priB{background:#f2c230;color:#2a1a00}.tag.priC{background:#5b6b7a;color:#fff}
+.provaDia{margin:6px 0 0;padding:8px 10px;border-radius:10px;font-size:14px;border-left:4px solid}.provaDia.priA{border-color:#c62828;background:rgba(198,40,40,.12)}.provaDia.priB{border-color:#f2c230;background:rgba(242,194,48,.14)}.provaDia.priC{border-color:#5b6b7a;background:rgba(91,107,122,.14)}
 .blCard{border:1.5px solid var(--ln);border-radius:14px;padding:10px 12px 12px;margin-top:12px;background:var(--bg)}
 .blHd{display:flex;justify-content:space-between;align-items:center;gap:8px}.blHd .lnk{padding:0 4px}
 .lnk{background:none;border:0;color:#cfc3ea;font:500 14px Poppins,sans-serif;cursor:pointer;padding:8px;min-height:44px}
@@ -161,6 +165,7 @@ const ICON={
  sem:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
  evo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
  mat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>',
  pla:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg>',
  alu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5"/></svg>'
 };
@@ -265,10 +270,11 @@ function shell(title,sub,body,navItems){
 async function render(){
   if(!me)return;
   if(me.papel==="treinador")return renderCoach();
-  const nav=[["hoje","Hoje","hoje"],["semana","Semana","sem"],["evolucao","Evolução","evo"],["materiais","Materiais","mat"]];
+  const nav=[["hoje","Hoje","hoje"],["semana","Semana","sem"],["provas","Provas","cal"],["evolucao","Evolução","evo"],["materiais","Materiais","mat"]];
   const nome=esc(me.nome.split(" ")[0]);
   if(view==="hoje"){shell(`Bora, ${nome}!`,fmtLong(hoje()),`<div class="loading">Carregando treino…</div>`,nav);await vHoje()}
   else if(view==="semana"){shell("Sua semana","",`<div class="loading">Carregando…</div>`,nav);await vSemana(me.id,$("main"),false)}
+  else if(view==="provas"){shell("Suas provas","Calendário anual e metas",`<div class="loading">Carregando…</div>`,nav);await vCalendario(me.id,$("main"),false)}
   else if(view==="evolucao"){shell("Sua evolução","",`<div class="loading">Carregando…</div>`,nav);await vEvolucao(me.id,$("main"))}
   else{shell("Materiais","E-books, guias e calculadoras",`<div class="loading">Carregando…</div>`,nav);await vMateriais(false)}
 }
@@ -660,6 +666,85 @@ function openSalvarComoPlano(aid){
     closeDlg();planoSel=np.id;planoSem=1;view="planos";renderCoach()};
   openDlg()}
 
+/* ================= calendário de provas ================= */
+let calAno=new Date().getFullYear();
+const PRI={A:["A","Objetivo principal"],B:["B","Prova importante"],C:["C","Preparatória / treino"]};
+const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const faltam=d=>{const n=Math.round((parseD(d)-parseD(hoje()))/864e5);if(n<0)return null;if(n===0)return"é hoje!";if(n===1)return"é amanhã";const w=Math.floor(n/7),r=n%7;return "faltam "+(w?`${w} semana${w>1?"s":""}`:"")+(w&&r?" e ":"")+(r?`${r} dia${r>1?"s":""}`:"")};
+function provaLinha(p,coach){
+  const pas=parseD(p.data)<parseD(hoje()),pace_=p.meta_seg&&p.distancia_km?pace(p.meta_seg,+p.distancia_km):"";
+  return `<div class="prova pri${p.prioridade}"><div class="pd"><b>${fmtD(p.data)}</b><small>${DIAS[(parseD(p.data).getDay()+6)%7].slice(0,3)}</small></div>
+   <div class="pc"><b>${esc(p.nome)}</b> <span class="tag pri${p.prioridade}">${p.prioridade}</span><br>
+    <span class="muted">${[p.distancia_km?kmf(+p.distancia_km):"",p.local?esc(p.local):""].filter(Boolean).join(" · ")}</span>
+    ${p.meta_seg||p.meta_txt?`<br><span>Meta: <b>${p.meta_seg?fmtT(p.meta_seg):""}</b>${pace_?` (${pace_})`:""}${p.meta_txt?(p.meta_seg?" · ":"")+esc(p.meta_txt):""}</span>`:""}
+    ${p.resultado_seg?`<br><span class="ok">Resultado: <b>${fmtT(p.resultado_seg)}</b>${p.distancia_km?` (${pace(p.resultado_seg,+p.distancia_km)})`:""}${p.meta_seg?(p.resultado_seg<=p.meta_seg?" · meta batida!":` · ${fmtT(p.resultado_seg-p.meta_seg)} acima da meta`):""}</span>`:""}
+    <div class="btns" style="margin-top:6px"><button class="btn b3" data-pe="${p.id}">Editar</button>${pas&&!p.resultado_seg?`<button class="btn b1" data-pr="${p.id}">Lançar resultado</button>`:""}</div></div></div>`}
+async function vCalendario(aid,el,coach){
+  const{data}=await sb.from("calendario").select("*").eq("aluno_id",aid).order("data");
+  const L=data||[],prox=L.filter(p=>p.data>=hoje()),ano=L.filter(p=>p.data.slice(0,4)==String(calAno));
+  const alvo=prox.find(p=>p.prioridade==="A")||prox[0];
+  el.innerHTML=`${alvo?`<section class="card" style="border-color:var(--verde)"><small class="muted">${alvo.prioridade==="A"?"Próximo objetivo principal":"Próxima prova"}</small>
+     <h2 style="margin:2px 0">${esc(alvo.nome)}</h2><p style="margin:0"><b>${fmtLong(alvo.data)}</b> · ${faltam(alvo.data)}</p>
+     ${alvo.meta_seg||alvo.meta_txt?`<p style="margin:6px 0 0">Meta: <b>${alvo.meta_seg?fmtT(alvo.meta_seg):""}</b>${alvo.meta_seg&&alvo.distancia_km?` (${pace(alvo.meta_seg,+alvo.distancia_km)})`:""}${alvo.meta_txt?" · "+esc(alvo.meta_txt):""}</p>`:""}
+     ${prox.length>1?`<p class="muted" style="margin:6px 0 0">Depois: ${prox.filter(p=>p!==alvo).slice(0,3).map(p=>`${esc(p.nome)} (${fmtD(p.data)})`).join(" · ")}</p>`:""}</section>`:""}
+   <section class="card"><div class="wk"><button id="aP" aria-label="Ano anterior">‹</button><strong>Calendário ${calAno}</strong><button id="aN" aria-label="Próximo ano">›</button></div>
+    <p class="muted" style="margin:0;font-size:13px">A = objetivo principal · B = prova importante · C = preparatória / treino</p>
+    <div class="btns"><button class="btn b1" id="pvAdd">+ Adicionar prova</button></div>
+    ${ano.length?MESES.map((m,i)=>{const ps=ano.filter(p=>+p.data.slice(5,7)===i+1);return ps.length?`<h3 class="mes">${m}</h3>${ps.map(p=>provaLinha(p,coach)).join("")}`:""}).join(""):`<div class="empty">Nenhuma prova marcada em ${calAno}.</div>`}
+   </section>`;
+  const reload=()=>vCalendario(aid,el,coach);
+  $("aP").onclick=()=>{calAno--;reload()};$("aN").onclick=()=>{calAno++;reload()};
+  $("pvAdd").onclick=()=>openProva(aid,{data:calAno===new Date().getFullYear()?hoje():calAno+"-01-01",prioridade:"B"},reload);
+  el.querySelectorAll("[data-pe]").forEach(b=>b.onclick=()=>openProva(aid,L.find(p=>p.id===+b.dataset.pe),reload));
+  el.querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>openResultado(L.find(p=>p.id===+b.dataset.pr),reload));
+}
+function openProva(aid,p,reload){
+  const novo=!p.id,ds=PROVAS.filter(x=>x[1]),sel=p.distancia_km?(ds.find(x=>Math.abs(x[1]-p.distancia_km)<0.01)||["Outra"])[0]:"5 km";
+  $("dlgBox").innerHTML=`<h2>${novo?"Adicionar prova":"Editar prova"}</h2>
+   <label for="cvN">Nome da prova</label><input id="cvN" value="${esc(p.nome||"")}" placeholder="Ex.: Corrida de São Silvestre">
+   <div class="g2"><div><label for="cvD">Data</label><input id="cvD" type="date" value="${p.data||hoje()}"></div><div><label for="cvL">Cidade / local</label><input id="cvL" value="${esc(p.local||"")}" placeholder="Ex.: Brusque"></div></div>
+   <div class="g2"><div><label for="cvP">Distância</label><select id="cvP">${PROVAS.map(x=>`<option ${x[0]===sel?"selected":""}>${x[0]}</option>`).join("")}</select></div><div id="cvOut" style="${sel==="Outra"?"":"display:none"}"><label for="cvK">Km</label><input id="cvK" inputmode="decimal" value="${sel==="Outra"&&p.distancia_km?String(p.distancia_km).replace(".",","):""}"></div></div>
+   <label>Prioridade</label><div class="seg" id="cvPr">${Object.entries(PRI).map(([k,[l,d]])=>`<button type="button" data-p="${k}" aria-pressed="${(p.prioridade||"B")===k}">${l} · ${d}</button>`).join("")}</div>
+   <label>Meta de tempo <span class="muted" style="font-weight:400">(opcional)</span></label>${tempoInput("cvT",true,p.meta_seg?{h:Math.floor(p.meta_seg/3600)||"",m:Math.floor(p.meta_seg%3600/60),s:p.meta_seg%60}:null)}
+   <p class="muted" id="cvPace" style="margin:4px 0 0"></p>
+   <label for="cvM">Meta / objetivo <span class="muted" style="font-weight:400">(opcional)</span></label><input id="cvM" value="${esc(p.meta_txt||"")}" placeholder="Ex.: baixar de 20 min · pódio na categoria · completar bem">
+   <label for="cvO">Observações</label><input id="cvO" value="${esc(p.obs||"")}" placeholder="Ex.: percurso com subida, largada às 7h">
+   <div class="btns"><button class="btn b1" id="cvOk">Salvar</button><button class="btn b3" id="cvNo">Cancelar</button>${novo?"":`<button class="btn bd" id="cvDel">Apagar</button>`}</div><div class="msg" id="msg"></div>`;
+  let pri=p.prioridade||"B";
+  const km=()=>{const x=PROVAS.find(y=>y[0]===$("cvP").value);return x&&x[1]?x[1]:num($("cvK").value)};
+  const pc=()=>{let t=null;try{t=lerTempo("cvT")}catch(e){}const k=km();$("cvPace").textContent=t&&k?`Ritmo da meta: ${pace(t,k)} · ${(k/(t/3600)).toFixed(1).replace(".",",")} km/h`:""};
+  $("cvP").onchange=()=>{$("cvOut").style.display=$("cvP").value==="Outra"?"":"none";pc()};
+  ["cvT_h","cvT_m","cvT_s","cvK"].forEach(i=>$(i).addEventListener("input",pc));pc();
+  $("cvPr").onclick=e=>{const b=e.target.closest("button");if(!b)return;pri=b.dataset.p;$("cvPr").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))};
+  $("cvNo").onclick=closeDlg;
+  if($("cvDel"))$("cvDel").onclick=()=>confirmar(`Apagar "${p.nome}" do calendário?`,async()=>{await sb.from("calendario").delete().eq("id",p.id);reload()});
+  $("cvOk").onclick=async()=>{const nome=$("cvN").value.trim();if(!nome)return msg("Coloque o nome da prova.",1);if(!$("cvD").value)return msg("Escolha a data.",1);
+    let t;try{t=lerTempo("cvT")}catch(e){return msg(e.message,1)}const k=km();if($("cvP").value==="Outra"&&!(k>0))return msg("Coloque a distância em km.",1);
+    const row={aluno_id:aid,nome,data:$("cvD").value,local:$("cvL").value.trim()||null,distancia_km:k||null,prioridade:pri,meta_seg:t||null,meta_txt:$("cvM").value.trim()||null,obs:$("cvO").value.trim()||null};
+    const{error}=novo?await sb.from("calendario").insert(row):await sb.from("calendario").update(row).eq("id",p.id);
+    if(error)return msg(error.message,1);closeDlg();calAno=+row.data.slice(0,4);reload()};
+  openDlg()}
+function openResultado(p,reload){
+  $("dlgBox").innerHTML=`<h2>Resultado · ${esc(p.nome)}</h2><p class="muted" style="margin:0">${fmtLong(p.data)}${p.meta_seg?` · meta ${fmtT(p.meta_seg)}`:""}</p>
+   <label>Tempo oficial</label>${tempoInput("rsT",true)}
+   <label class="chk"><input type="checkbox" id="rsRec" checked> Salvar também nas provas e melhores marcas</label>
+   <div class="btns"><button class="btn b1" id="rsOk">Salvar</button><button class="btn b3" id="rsNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+  $("rsNo").onclick=closeDlg;
+  $("rsOk").onclick=async()=>{let t;try{t=lerTempo("rsT")}catch(e){return msg(e.message,1)}if(!t)return msg("Coloque o tempo.",1);
+    let rid=p.recorde_id;
+    if($("rsRec").checked&&p.distancia_km&&!rid){const x=PROVAS.find(y=>y[1]&&Math.abs(y[1]-p.distancia_km)<0.01);
+      const{data,error}=await sb.from("recordes").insert({aluno_id:p.aluno_id,prova:x?x[0].replace(/ \(.*\)/,""):kmf(+p.distancia_km),distancia_km:p.distancia_km,tempo_seg:t,data:p.data,local:p.nome}).select().maybeSingle();
+      if(error)return msg(error.message,1);rid=data?data.id:null}
+    const{error}=await sb.from("calendario").update({resultado_seg:t,recorde_id:rid}).eq("id",p.id);if(error)return msg(error.message,1);closeDlg();reload()};
+  openDlg()}
+async function proximasProvasCard(){
+  const{data}=await sb.from("calendario").select("*").gte("data",hoje()).lte("data",addD(hoje(),90)).order("data");
+  const L=data||[];if(!L.length)return"";
+  const nome=id=>(cache.alunos.find(a=>a.id===id)||{}).nome||"Atleta";
+  return `<section class="card"><h2>Próximas provas dos atletas</h2><p class="muted" style="margin:0">Próximos 90 dias</p>
+   ${L.map(p=>`<div class="pill"><div><b>${fmtD(p.data)}</b> · ${esc(p.nome)} <span class="tag pri${p.prioridade}">${p.prioridade}</span><br><span class="muted">${esc(nome(p.aluno_id))}${p.distancia_km?" · "+kmf(+p.distancia_km):""}${p.meta_seg?" · meta "+fmtT(p.meta_seg):""} · ${faltam(p.data)}</span></div>
+     <button class="btn b3" data-vp="${p.aluno_id}">Ver</button></div>`).join("")}</section>`}
+
 /* ================= aluno: hoje ================= */
 async function vHoje(){
   const h=hoje();
@@ -672,6 +757,9 @@ async function vHoje(){
   ["goCad","goCad2"].forEach(i=>{if($(i))$(i).onclick=()=>openCadastro(()=>render())});
   ["pgEnv","pgEnv2"].forEach(i=>{if($(i))$(i).onclick=()=>enviarComprovante(()=>render())});
   meusPagamentos().then(h=>{if($("pgList"))$("pgList").innerHTML=h});
+  sb.from("calendario").select("*").eq("aluno_id",me.id).gte("data",hoje()).order("data").limit(1).then(({data})=>{const c=(data||[])[0];if(!c||!$("main"))return;
+    const box=document.createElement("section");box.className="card";box.innerHTML=`<small class="muted">Próxima prova</small><h2 style="margin:2px 0">${esc(c.nome)}</h2><p style="margin:0">${fmtD(c.data)} · ${faltam(c.data)}${c.meta_seg?` · meta ${fmtT(c.meta_seg)}`:""}</p>`;
+    box.style.cursor="pointer";box.onclick=()=>{view="provas";render()};const ref=$("main").querySelector(".card:not(.aviso)");ref?ref.after(box):$("main").prepend(box)});
   if($("goMk"))$("goMk").onclick=()=>openMarcas(me.id,()=>render());
   bindReg(treinos,byT);
 }
@@ -747,13 +835,14 @@ async function vSemana(aid,el,coach){
   const kmP=plan.reduce((a,t)=>a+(+t.distancia_km||0),0);
   const kmF=plan.reduce((a,t)=>a+(byT[t.id]?.feito?(+byT[t.id].distancia_km||0):0),0);
   const b4=await getTreinos(aid,addD(de,-21),ate),vol4=volumes(b4.treinos,b4.regs,addD(de,-21),4);
+  const{data:cps}=await sb.from("calendario").select("*").eq("aluno_id",aid).gte("data",de).lte("data",ate);
   el.innerHTML=`<section class="card">
    <div class="wk"><button id="wP" aria-label="Semana anterior">‹</button><strong>${fmtD(de)} a ${fmtD(ate)}</strong><button id="wN" aria-label="Próxima semana">›</button></div>
    <p class="muted" style="text-align:center;margin:0 0 6px">${feitos} de ${plan.length} treinos feitos</p>
    ${volBox(vol4[3],vol4)}
    ${coach?`<div class="btns" style="margin-top:4px"><button class="btn b2" id="cpW">Copiar esta semana</button><button class="btn b3" id="svPl">Salvar como planejamento</button></div>`:""}
    ${DIAS.map((dn,i)=>{const d=addD(de,i),ts=treinos.filter(t=>t.data===d);
-     return `<div class="day ${d===hoje()?"hoje":""}"><div class="dh"><b>${dn} · ${fmtD(d)}</b>${coach?`<button class="btn b3" style="min-height:38px;padding:4px 12px" data-add="${d}">+ Treino</button>`:""}</div>
+     return `<div class="day ${d===hoje()?"hoje":""}"><div class="dh"><b>${dn} · ${fmtD(d)}</b>${coach?`<button class="btn b3" style="min-height:38px;padding:4px 12px" data-add="${d}">+ Treino</button>`:""}</div>${(cps||[]).filter(c=>c.data===d).map(c=>`<div class="provaDia pri${c.prioridade}">Prova ${c.prioridade}: <b>${esc(c.nome)}</b>${c.distancia_km?" · "+kmf(+c.distancia_km):""}${c.meta_seg?" · meta "+fmtT(c.meta_seg):""}</div>`).join("")}
      ${ts.length?ts.map(t=>treinoHtml(t,byT[t.id],coach)).join(""):`<p class="muted" style="margin:6px 0 0">${coach?"Sem treino":"—"}</p>`}</div>`}).join("")}
   </section>`;
   $("wP").onclick=()=>{semana=addD(semana,-7);reloadSem(aid,el,coach)};
@@ -929,12 +1018,12 @@ async function renderCoach(){
   else if(view==="treinos"){
     const at=cache.alunos.filter(a=>a.ativo);
     shell("Treinos","",`<section class="card"><label for="sA" style="margin-top:0">Aluno</label><select id="sA">${at.length?at.map(a=>`<option value="${a.id}" ${a.id===alunoSel?"selected":""}>${esc(a.nome)}</option>`).join(""):`<option>Nenhum aluno ativo</option>`}</select>
-      <div class="seg" style="margin-top:10px" id="sub"><button data-s="treinos" aria-pressed="${coachSub==="treinos"}">Semana de treinos</button><button data-s="evolucao" aria-pressed="${coachSub==="evolucao"}">Evolução</button></div></section><div id="cBody"></div>`,nav);
+      <div class="seg" style="margin-top:10px" id="sub"><button data-s="treinos" aria-pressed="${coachSub==="treinos"}">Semana de treinos</button><button data-s="provas" aria-pressed="${coachSub==="provas"}">Provas</button><button data-s="evolucao" aria-pressed="${coachSub==="evolucao"}">Evolução</button></div></section><div id="cBody"></div>`,nav);
     if(!at.length)return;
     $("sA").onchange=e=>{alunoSel=e.target.value;renderCoach()};
     $("sub").onclick=e=>{const b=e.target.closest("button");if(b){coachSub=b.dataset.s;renderCoach()}};
     $("cBody").innerHTML=`<div class="loading">Carregando…</div>`;
-    if(coachSub==="treinos")await vSemana(alunoSel,$("cBody"),true);else await vEvolucao(alunoSel,$("cBody"));
+    if(coachSub==="treinos")await vSemana(alunoSel,$("cBody"),true);else if(coachSub==="provas")await vCalendario(alunoSel,$("cBody"),true);else await vEvolucao(alunoSel,$("cBody"));
   }else if(view==="planos"){shell("Planejamentos","Blocos de treino prontos",`<div class="loading">Carregando…</div>`,nav);await vPlanos()}
   else{shell("Materiais","O que os alunos veem",`<div class="loading">Carregando…</div>`,nav);await vMateriais(true)}
 }
@@ -953,8 +1042,8 @@ async function vAlunos(){
     const ult=(rels||[]).find(r=>r.aluno_id===a.id),antigo=ra.some(r=>r.data<=addD(h,-21));
     st[a.id].rel=ult?ult.fim<=addD(h,-28):antigo});
   const comSem=ativos.filter(a=>!st[a.id].tem);
-  const cpv=await comprovantesCard();
-  $("main").innerHTML=`${cpv}${pend.length?`<section class="card"><h2>Aguardando liberação</h2>${pend.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b1" data-lib="${a.id}">Liberar</button></div>`).join("")}</section>`:""}
+  const cpv=await comprovantesCard(),ppv=await proximasProvasCard();
+  $("main").innerHTML=`${cpv}${ppv}${pend.length?`<section class="card"><h2>Aguardando liberação</h2>${pend.map(a=>`<div class="pill"><div><b>${esc(a.nome)}</b><br><span class="muted">${esc(a.email||"")}</span></div><button class="btn b1" data-lib="${a.id}">Liberar</button></div>`).join("")}</section>`:""}
   ${comSem.length?`<section class="card"><h2>Sem treino nesta semana</h2><p class="muted" style="margin:0">${comSem.map(a=>esc(a.nome)).join(", ")}</p></section>`:""}
   <section class="card"><h2>Alunos ativos</h2>
   ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}${s.ot.n?` <span class="dot ${NIVEL[s.ot.nivel][0]}" title="${NIVEL[s.ot.nivel][1]}">${["Verde","Amarelo","Vermelho"][s.ot.nivel]}</span>`:""}<br>
@@ -965,6 +1054,7 @@ async function vAlunos(){
   </section>
   <section class="card"><h2>Como adicionar um aluno</h2><p style="margin:0">Envie o link do app para o aluno. Ele toca em <b>Criar conta</b> e o nome dele aparece aqui em "Aguardando liberação". É só tocar em <b>Liberar</b>.</p></section>`;
   bindComprovantes();
+  document.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.vp;view="treinos";coachSub="provas";renderCoach()});
   document.querySelectorAll("[data-pg]").forEach(b=>b.onclick=async()=>{const a=cache.alunos.find(x=>x.id===b.dataset.pg),novo=addMes(a.proximo_venc||hoje(),1);
     if(!confirm(`Confirmar pagamento de ${a.nome}?\nO próximo vencimento passa de ${fmtDA(a.proximo_venc)} para ${fmtDA(novo)}.`))return;
     const{error}=await sb.from("perfis").update({proximo_venc:novo}).eq("id",a.id);if(error)return alert(error.message);

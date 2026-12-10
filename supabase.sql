@@ -277,3 +277,20 @@ create policy plano_treinos_treinador on public.plano_treinos for all to authent
 grant select, insert, update, delete on public.planos, public.plano_treinos to authenticated;
 alter table public.recordes add column if not exists teste boolean not null default false;
 alter table public.registros add column if not exists recorde_id bigint references public.recordes(id) on delete set null;
+
+-- Calendário anual de provas
+create table if not exists public.calendario (
+  id bigint generated always as identity primary key,
+  aluno_id uuid not null references public.perfis(id) on delete cascade,
+  nome text not null, data date not null, distancia_km numeric, local text,
+  prioridade text not null default 'B' check (prioridade in ('A','B','C')),
+  meta_seg integer, meta_txt text, obs text, resultado_seg integer,
+  recorde_id bigint references public.recordes(id) on delete set null,
+  criado_em timestamptz not null default now()
+);
+alter table public.calendario enable row level security;
+create policy calendario_ler on public.calendario for select to authenticated using (aluno_id = auth.uid() or public.e_treinador());
+create policy calendario_aluno_ins on public.calendario for insert to authenticated with check (aluno_id = auth.uid() or public.e_treinador());
+create policy calendario_aluno_upd on public.calendario for update to authenticated using (aluno_id = auth.uid() or public.e_treinador()) with check (aluno_id = auth.uid() or public.e_treinador());
+create policy calendario_aluno_del on public.calendario for delete to authenticated using (aluno_id = auth.uid() or public.e_treinador());
+grant select, insert, update, delete on public.calendario to authenticated;
