@@ -264,7 +264,7 @@ async function getTreinos(aid,de,ate){
 }
 function status(t,reg){
   if(t.tipo==="Descanso")return`<span class="tag">Descanso</span>`;
-  if(reg)return reg.feito?`<span class="tag ok">✓ Feito</span>`:`<span class="tag miss">Não feito</span>`;
+  if(reg)return reg.feito?`<span class="tag ok">Feito</span>`:`<span class="tag miss">Não feito</span>`;
   return t.data<hoje()?`<span class="tag miss">Sem registro</span>`:`<span class="tag pend">Pendente</span>`;
 }
 function fkTxt(m,r,a,b){
@@ -273,20 +273,20 @@ function fkTxt(m,r,a,b){
   return `${r?r+" × ":""}(${a!=null?f(a):"—"} forte + ${b!=null?f(b):"—"} leve)`+(m==="dist"&&r&&(a||b)?` · total ${kmf(r*((a||0)+(b||0))/1000)}`:"")+(m==="tempo"&&r&&(a||b)?` · total ${fmtT(r*((a||0)+(b||0)))}`:"");
 }
 function metaTreino(t){
-  if(t.fk_modo){const x=fkTxt(t.fk_modo,t.repeticoes,t.fk_a,t.fk_b);return x?`<div class="meta"><span>🔁 ${x}</span></div>`:""}
+  if(t.fk_modo){const x=fkTxt(t.fk_modo,t.repeticoes,t.fk_a,t.fk_b);return x?`<div class="meta"><span>${x}</span></div>`:""}
   const fD=m=>m>=1000?kmf(m/1000):m+" m",p=[],rep=t.series||t.repeticoes;
   if(t.ritmo_seg||t.intensidade_pct){
-    if(t.distancia_km)p.push(`📏 ${kmf(+t.distancia_km)}`);
-    if(t.dur_seg)p.push(`⏱ ${fmtT(+t.dur_seg)}`);
-    if(t.intensidade_pct)p.push(`🎯 ${t.intensidade_pct}%${t.marca_ref?" do "+esc(t.marca_ref):""}`);
-    if(t.ritmo_seg)p.push(`🏃 ${fmtT(+t.ritmo_seg)}/km · ${(3600/t.ritmo_seg).toFixed(1).replace(".",",")} km/h`);
+    if(t.distancia_km)p.push(`${kmf(+t.distancia_km)}`);
+    if(t.dur_seg)p.push(`${fmtT(+t.dur_seg)}`);
+    if(t.intensidade_pct)p.push(`Intensidade ${t.intensidade_pct}%${t.marca_ref?" do "+esc(t.marca_ref):""}`);
+    if(t.ritmo_seg)p.push(`Ritmo ${fmtT(+t.ritmo_seg)}/km · ${(3600/t.ritmo_seg).toFixed(1).replace(".",",")} km/h`);
     return `<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`;
   }
-  if(rep)p.push(`🔁 ${t.series?t.series+" × ":""}${t.repeticoes||1}${t.dist_m?" × "+fD(+t.dist_m):""}`);
-  else if(t.distancia_km)p.push(`📏 ${kmf(+t.distancia_km)}`);
-  if(t.dur_seg)p.push(`⏱ ${fmtT(+t.dur_seg)}`);else if(t.duracao_min&&!rep)p.push(`⏱ ${t.duracao_min} min`);
-  if(t.pausa_seg)p.push(`⏸ pausa ${fmtT(+t.pausa_seg)}`);
-  if(rep&&t.distancia_km)p.push(`📏 ${kmf(+t.distancia_km)} total`);
+  if(rep)p.push(`${t.series?t.series+" × ":""}${t.repeticoes||1}${t.dist_m?" × "+fD(+t.dist_m):""}`);
+  else if(t.distancia_km)p.push(`${kmf(+t.distancia_km)}`);
+  if(t.dur_seg)p.push(`${fmtT(+t.dur_seg)}`);else if(t.duracao_min&&!rep)p.push(`${t.duracao_min} min`);
+  if(t.pausa_seg)p.push(`pausa ${fmtT(+t.pausa_seg)}`);
+  if(rep&&t.distancia_km)p.push(`${kmf(+t.distancia_km)} total`);
   return p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:"";
 }
 function treinoHtml(t,reg,coach){
@@ -405,7 +405,7 @@ async function vEvolucao(aid,el){
    <div class="kpis"><div class="kpi"><small>Quilômetros</small><b>${String(Math.round(km30*10)/10).replace(".",",")}</b></div>
    <div class="kpi"><small>Treinos cumpridos</small><b>${ades==null?"—":ades+"%"}</b></div>
    <div class="kpi"><small>Esforço médio</small><b>${pm==null?"—":String(Math.round(pm*10)/10).replace(".",",")}</b></div></div>
-   ${alerta?`<p class="msg err">⚠️ A carga desta semana está bem acima da média das últimas 3 semanas. Atenção ao descanso, sono e alimentação.</p>`:""}
+   ${alerta?`<p class="msg err">A carga desta semana está bem acima da média das últimas 3 semanas. Atenção ao descanso, sono e alimentação.</p>`:""}
   </section>
   <section class="card"><h2>Km por semana</h2><div class="bars">${sem.map(w=>`<div class="bar"><span>${fmtD(w.s)}</span><div class="tr"><div class="fl" style="width:${w.km/mk*100}%"></div></div><span>${kmf(Math.round(w.km*10)/10)}</span></div>`).join("")}</div></section>
   <section class="card"><h2>Carga por semana</h2><p class="muted" style="margin:0">Carga = esforço (PSE) × minutos de treino</p><div class="bars">${sem.map(w=>`<div class="bar c"><span>${fmtD(w.s)}</span><div class="tr"><div class="fl" style="width:${w.carga/mc*100}%"></div></div><span>${Math.round(w.carga)}</span></div>`).join("")}</div></section>
@@ -547,7 +547,7 @@ async function vAlunos(){
   ${comSem.length?`<section class="card"><h2>Sem treino nesta semana</h2><p class="muted" style="margin:0">${comSem.map(a=>esc(a.nome)).join(", ")}</p></section>`:""}
   <section class="card"><h2>Alunos ativos</h2>
   ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}<br>
-    <span class="muted">Semana: ${s.f}/${s.p} treinos feitos</span>${s.last?`<br><span class="muted">💬 "${esc(s.last.comentario)}"</span>`:""}</div>
+    <span class="muted">Semana: ${s.f}/${s.p} treinos feitos</span>${s.last?`<br><span class="muted">"${esc(s.last.comentario)}"</span>`:""}</div>
     <div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-ver="${a.id}">Treinos</button><button class="btn b3" data-ea="${a.id}">Editar</button></div></div>`}).join(""):`<div class="empty">Nenhum aluno ativo. Peça para o aluno criar a conta no app e libere aqui.</div>`}
   </section>
   <section class="card"><h2>Como adicionar um aluno</h2><p style="margin:0">Envie o link do app para o aluno. Ele toca em <b>Criar conta</b> e o nome dele aparece aqui em "Aguardando liberação". É só tocar em <b>Liberar</b>.</p></section>`;
@@ -573,12 +573,12 @@ function prTot(b){const m=prModo(b.tipo);let d=null,s=null;
   else if(m==="fk"){const n=b.re||1;if(b.fk==="dist"&&(b.a||b.b))d=n*((b.a||0)+(b.b||0));if(b.fk==="tempo"&&(b.a||b.b))s=n*((b.a||0)+(b.b||0))}
   return{d,s}}
 function prTxt(b){const m=prModo(b.tipo),p=[];
-  if(m==="fk"){const x=fkTxt(b.fk||"dist",b.re,b.a,b.b);if(x)p.push("🔁 "+x)}
-  else if(m==="int"){if(b.se||b.re)p.push(`🔁 ${b.se?b.se+" × ":""}${b.re||1}${b.dist_m?" × "+fDm(b.dist_m):""}`);else if(b.dist_m)p.push("📏 "+fDm(b.dist_m));
-    if(b.iv)p.push("⏱ "+fmtT(b.iv));if(b.pa)p.push("⏸ pausa "+fmtT(b.pa))}
-  else if(m==="rod"){if(b.dist_m)p.push("📏 "+fDm(b.dist_m));if(b.tempo)p.push("⏱ "+fmtT(b.tempo))}
-  if(m!=="fk"&&m!=="nada"){if(b.pct)p.push(`🎯 ${b.pct}%${b.marca?" do "+esc(b.marca):""}`);if(b.ritmo)p.push(`🏃 ${fmtT(b.ritmo)}/km · ${kmhT(b.ritmo)} km/h`);
-    const t=prTot(b);if(m==="int"&&(b.se||b.re)&&t.d)p.push("📏 "+fDm(t.d)+" total")}
+  if(m==="fk"){const x=fkTxt(b.fk||"dist",b.re,b.a,b.b);if(x)p.push(""+x)}
+  else if(m==="int"){if(b.se||b.re)p.push(`${b.se?b.se+" × ":""}${b.re||1}${b.dist_m?" × "+fDm(b.dist_m):""}`);else if(b.dist_m)p.push(""+fDm(b.dist_m));
+    if(b.iv)p.push("em "+fmtT(b.iv));if(b.pa)p.push("pausa "+fmtT(b.pa))}
+  else if(m==="rod"){if(b.dist_m)p.push(""+fDm(b.dist_m));if(b.tempo)p.push("tempo "+fmtT(b.tempo))}
+  if(m!=="fk"&&m!=="nada"){if(b.pct)p.push(`Intensidade ${b.pct}%${b.marca?" do "+esc(b.marca):""}`);if(b.ritmo)p.push(`Ritmo ${fmtT(b.ritmo)}/km · ${kmhT(b.ritmo)} km/h`);
+    const t=prTot(b);if(m==="int"&&(b.se||b.re)&&t.d)p.push(""+fDm(t.d)+" total")}
   return p}
 function blocosDe(t){
   if(Array.isArray(t.blocos)&&t.blocos.length)return t.blocos;
@@ -591,7 +591,7 @@ function blocosDe(t){
     out.push(b)}
   if((t.forca||[]).length)out.push({k:"fo",itens:t.forca});
   return out}
-const BL_NOME={aq:"🔥 Aquecimento",pr:"🏃 Principal",fo:"💪 Força",dq:"🧊 Desaquecimento"};
+const BL_NOME={aq:"Aquecimento",pr:"Principal",fo:"Força",dq:"Desaquecimento"};
 function blocosHtml(t){
   const bs=blocosDe(t);if(!bs.length)return"";
   const so1=bs.length===1&&bs[0].k==="pr";
