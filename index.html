@@ -1847,9 +1847,8 @@ async function avAbrir(id,coach,after){
      ${urls[i]?`<img src="${esc(urls[i])}" alt="Quadro ${esc(avSlotNome(q.slot))} com os ângulos marcados" style="width:100%;border-radius:12px;display:block">`:""}${tab(q)}</div>`).join("")}
    ${vis.length?`<h3 style="margin:18px 0 4px">Avaliação visual</h3><table class="relT"><tbody>${vis.map(k=>`<tr><td><span class="avDot ${VI[k].st==="bom"?"ok":VI[k].st==="atencao"?"warn":"bad"}"></span>${esc(AV_TX[k].nome)}${VI[k].obs?`<br><span class="muted">${esc(VI[k].obs)}</span>`:""}</td><td class="n"><b>${AV_VST[VI[k].st][0]}</b></td></tr>`).join("")}</tbody></table>`:""}
    ${badK.length?`<h3 style="margin:18px 0 4px">Pontos a melhorar</h3>${badK.map(k=>`<div class="avIt bad"><b>${esc(AV_TX[k].nome)}</b><p class="muted" style="margin:2px 0 0;font-size:13px">${onde(ruins[k],k)}</p>
-     ${TX[k].cons?`<p style="margin:4px 0 0"><b>Por que importa:</b> ${esc(TX[k].cons)}</p>`:""}${TX[k].dica?`<p style="margin:4px 0 0"><b>Dica:</b> ${esc(TX[k].dica)}</p>`:""}${TX[k].corr?`<p style="margin:4px 0 0"><b>Como corrigir:</b> ${esc(TX[k].corr)}</p>`:""}<p class="muted" style="margin:4px 0 0;font-size:12px">Referências: ${esc(avRefCurta(k))}</p></div>`).join("")}`:""}
+     ${TX[k].cons?`<p style="margin:4px 0 0"><b>Por que importa:</b> ${esc(TX[k].cons)}</p>`:""}<p class="muted" style="margin:4px 0 0;font-size:12px">Referências: ${esc(avRefCurta(k))}</p></div>`).join("")}`:""}
    ${okK.length?`<h3 style="margin:18px 0 4px">Pontos dentro do ideal</h3><p style="margin:0">${okK.map(k=>esc(AV_TX[k].nome)).join(" · ")}</p>`:""}
-   ${(a.blocos_rec||[]).length?`<h3 style="margin:18px 0 4px">Exercícios recomendados</h3>${a.blocos_rec.map(b=>`<div class="avIt"><b>${esc(b.nome)}</b> <span class="tag">${esc(b.categoria||"")}</span>${(b.itens||[]).length?`<ul class="mot">${itensTxt(b.itens)}</ul>`:""}${b.texto?`<p style="margin:4px 0 0;white-space:pre-line">${esc(b.texto)}</p>`:""}</div>`).join("")}`:""}
    ${(()=>{const us=[...new Set([...badK,...okK].flatMap(k=>AV_REFK[k]||[]).concat(["dingenen"]))].filter(r=>AV_REF[r]).sort((x,y)=>AV_REF[x][1].localeCompare(AV_REF[y][1]));
      return `<h3 style="margin:18px 0 4px">Referências científicas</h3><ol class="avRefs">${us.map(r=>`<li>${esc(AV_REF[r][1])}</li>`).join("")}</ol>`})()}
    ${a.modelo==="completa"&&a.origem==="compra"&&a.analisada_em?`<div class="avPix" style="margin-top:16px"><b style="font-size:18px">Reavaliação${+cfg.desconto_pct?` com ${cfg.desconto_pct}% de desconto`:""}</b><small>Libera a partir de ${fmtDt(new Date(new Date(a.analisada_em).getTime()+cfg.reav_semanas*7*864e5))}. Envie um vídeo novo pelo app para comparar a evolução.</small></div>`:""}
@@ -1896,10 +1895,8 @@ function avPdfBlocos(a,al,sc,simp,TV,tv,qs,VI,vis,badK,okK,ruins,TX,onde){
     if(rows.length)B.push({t:"rows",rows})});
   if(vis.length){B.push({t:"h3",s:"Avaliação visual"});B.push({t:"rows",rows:vis.map(k=>({dot:VI[k].st==="bom"?"ok":VI[k].st==="atencao"?"warn":"bad",l:nm(k),sub:VI[k].obs||"",v:AV_VST[VI[k].st][0],r:""}))})}
   if(badK.length){B.push({t:"h3",s:"Pontos a melhorar"});badK.forEach(k=>B.push({t:"box",title:nm(k),sub:onde(ruins[k],k).replace(/&[a-z#0-9]+;/g,m=>({"&amp;":"&","&lt;":"<","&gt;":">","&quot;":'"',"&#39;":"'"}[m]||m)),
-    lines:[["Por que importa: ",TX[k].cons],["Dica: ",TX[k].dica],["Como corrigir: ",TX[k].corr]].filter(x=>x[1]),ref:"Referências: "+avRefCurta(k)}))}
+    lines:[["Por que importa: ",TX[k].cons]].filter(x=>x[1]),ref:"Referências: "+avRefCurta(k)}))}
   if(okK.length){B.push({t:"h3",s:"Pontos dentro do ideal"});B.push({t:"p",s:okK.map(nm).join(" · ")})}
-  if((a.blocos_rec||[]).length){B.push({t:"h3",s:"Exercícios recomendados"});a.blocos_rec.forEach(b=>B.push({t:"box",title:b.nome+(b.categoria?"  ("+b.categoria+")":""),sub:"",
-    lines:(b.itens||[]).map(e=>["• ",e.ex+(e.se||e.re?" · "+(e.se?e.se+" × ":"")+(e.re||""):"")+(e.ca?" · "+e.ca:"")]).concat(b.texto?[["",b.texto]]:[]),ref:""}))}
   const us=[...new Set([...badK,...okK].flatMap(k=>AV_REFK[k]||[]).concat(["dingenen"]))].filter(r=>AV_REF[r]).sort((x,y)=>AV_REF[x][1].localeCompare(AV_REF[y][1]));
   B.push({t:"h3",s:"Referências científicas"});us.forEach((r,i)=>B.push({t:"small",s:(i+1)+". "+AV_REF[r][1]}));
   B.push({t:"gap"});B.push({t:"small",s:"As faixas ideais são referências de treino baseadas nesses estudos: não existe um valor único \"correto\" para todo corredor. Medidas feitas com vídeo de celular (2D), cuja confiabilidade é boa quando se observa a média de vários passos (Dingenen et al., 2018). Não é um diagnóstico."});
@@ -1965,11 +1962,10 @@ async function avPdfEnviar(blob,nome,texto){
   const u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);
   alert("PDF baixado. Agora é só anexar no WhatsApp do atleta.")}
 function avTextoZap(nome,a,badK){
-  const pn=nome?" "+nome.split(" ")[0]:"",nota=a.nota==null?"":String(a.nota).replace(".",","),top=(badK||[]).slice(0,3).map(k=>AV_TX[k].nome.replace(/\s*\(.*\)$/,"").toLowerCase());
+  const pn=nome?" "+nome.split(" ")[0]:"",nota=a.nota==null?"":String(a.nota).replace(".",",");
   return `Olá${pn}! Segue a sua avaliação da corrida.`+(nota?`\nNota geral: ${nota}`:"")+
-   `\n\nÉ uma avaliação detalhada: tem pontos que já estão bons, alguns para prestar atenção e outros que vamos melhorar juntos nos treinos.`+
-   (top.length?`\nPara começar, vamos focar em: ${top.join(", ")}.`:"")+
-   `\n\nNo relatório cada ponto está explicado, com dicas e exercícios. Qualquer dúvida, me chama!`}
+   `\n\nÉ uma avaliação detalhada: tem pontos que já estão bons, alguns para prestar atenção e outros a melhorar.`+
+   `\n\nNo relatório cada ponto está explicado. Qualquer dúvida, me chama!`}
 
 /* ================= período de experiência ================= */
 let alunosSub="alunos";
