@@ -604,7 +604,7 @@ function blocosHtml(t){
 function openTreino(t){
   const novo=!t.id;let marcas=[];
   $("dlgBox").innerHTML=`<h2>${novo?"Novo treino":"Editar treino"}</h2>
-   <div class="g2"><div><label for="tD">Data</label><input id="tD" type="date" value="${t.data}"></div><div><label for="tTi">Título <span class="muted" style="font-weight:400">(opcional)</span></label><input id="tTi" value="${esc(t.titulo||"")}" placeholder="Automático"></div></div>
+   <label for="tD">Data</label><input id="tD" type="date" value="${t.data}">
    <div id="blList"></div>
    <p class="muted" style="margin:14px 0 4px">Adicionar ao treino:</p>
    <div class="seg" id="blAdd"><button type="button" data-k="aq">+ Aquecimento</button><button type="button" data-k="pr">+ Principal</button><button type="button" data-k="fo">+ Força</button><button type="button" data-k="dq">+ Desaquecimento</button></div>
@@ -634,7 +634,7 @@ function openTreino(t){
     const tipos=[...new Set(prs.map(b=>b.tipo))];
     const tipo=tipos.length?tipos.join(" + "):bs.some(b=>b.k==="fo")?"Fortalecimento":"Outro";
     let dT=0,sT=0,hasD=false,hasS=false;prs.forEach(b=>{const x=prTot(b);if(x.d){dT+=x.d;hasD=true}if(x.s){sT+=x.s;hasS=true}});
-    const titulo=$("tTi").value.trim()||prs.map(b=>b.nome||b.tipo).join(" + ")||(bs.some(b=>b.k==="fo")?"Força":"");
+    const titulo=prs.map(b=>b.nome||b.tipo).join(" + ")||(bs.some(b=>b.k==="fo")?"Força":"");
     const row={aluno_id:t.aluno_id,data:$("tD").value,tipo:tipo.slice(0,60),titulo,descricao:$("tDe").value.trim(),blocos:bs,
       distancia_km:hasD?Math.round(dT)/1000:null,duracao_min:hasS?Math.round(sT/60):null,
       series:null,repeticoes:null,dist_m:null,dur_seg:null,pausa_seg:null,ritmo_seg:null,intensidade_pct:null,marca_ref:null,fk_modo:null,fk_a:null,fk_b:null,aquecimento:null,aquec_min:null,forca:[]};
