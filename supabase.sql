@@ -275,3 +275,5 @@ alter table public.plano_treinos enable row level security;
 create policy planos_treinador on public.planos for all to authenticated using (public.e_treinador()) with check (public.e_treinador());
 create policy plano_treinos_treinador on public.plano_treinos for all to authenticated using (public.e_treinador()) with check (public.e_treinador());
 grant select, insert, update, delete on public.planos, public.plano_treinos to authenticated;
+alter table public.recordes add column if not exists teste boolean not null default false;
+alter table public.registros add column if not exists recorde_id bigint references public.recordes(id) on delete set null;

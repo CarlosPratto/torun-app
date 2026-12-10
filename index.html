@@ -150,7 +150,7 @@ const segs=t=>{if(!t)return null;const p=String(t).trim().split(":").map(x=>+x);
 const fmtT=s=>{if(s==null)return"—";s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`};
 const pace=(sec,km)=>km>0?fmtT(sec/km)+"/km":"—";
 const kmf=v=>v==null?"—":String(Math.round(v*100)/100).replace(".",",")+" km";
-const TIPOS=["Rodagem","Longão","Tiros","Progressivos","Aceleração","Intervalado","Fartlek","Morro","Circuito","Tempo run","Regenerativo","Fortalecimento","Educativos","Prova","Descanso","Outro"];
+const TIPOS=["Rodagem","Longão","Tiros","Progressivos","Aceleração","Intervalado","Fartlek","Morro","Circuito","Tempo run","Regenerativo","Fortalecimento","Educativos","Prova","Teste","Descanso","Outro"];
 const METODOS=[["Circuitos", [["Circuitos", "Circuito", "Aquecimento: 10 min de trote leve + mobilidade\nCircuito: ___ estações × ___ voltas (___ s de trabalho / ___ s de pausa)\nEstações: ___\nDesaquecimento: 10 min de trote leve + alongamento"]]], ["Tiros", [["Tiro curto (100 m a 400 m)", "Tiros", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ × ___ m a ___/km · pausa de ___\nDesaquecimento: 10 min de trote leve + alongamento"], ["Tiro médio (500 m a 800 m)", "Tiros", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ × ___ m a ___/km · pausa de ___\nDesaquecimento: 10 min de trote leve + alongamento"], ["Tiro longo (1 km a 3 km)", "Tiros", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ × ___ km a ___/km · pausa de ___\nDesaquecimento: 10 min de trote leve + alongamento"], ["Tiro em escadinha (400 m a 2,4 km)", "Tiros", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: 400 – 800 – 1200 – 1600 – 2000 – 2400 m (ajuste) a ___/km · pausa de ___ entre os tiros\nDesaquecimento: 10 min de trote leve + alongamento"], ["Tiro longo em escadinha (2,5 km a 5 km)", "Tiros", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ km – ___ km – ___ km a ___/km · pausa de ___ entre os tiros\nDesaquecimento: 10 min de trote leve + alongamento"]]], ["Intervalado", [["Intervalado (100 m a 400 m)", "Intervalado", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ × (___ m forte a ___/km + ___ m de trote de recuperação), sem parar\nDesaquecimento: 10 min de trote leve + alongamento"]]], ["Fartlek", [["Fartlek por distância", "Fartlek", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ × (___ m forte a ___/km + ___ m leve)\nDesaquecimento: 10 min de trote leve + alongamento"], ["Fartlek por tempo", "Fartlek", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ × (___ min forte a ___/km + ___ min leve)\nDesaquecimento: 10 min de trote leve + alongamento"], ["Fartlek por FC", "Fartlek", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ × (___ min com FC entre ___ e ___ bpm + ___ min com FC abaixo de ___ bpm)\nDesaquecimento: 10 min de trote leve + alongamento"]]], ["Morro", [["Morro curto", "Morro", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ × subida de ___ m (até 100 m) forte · volta descendo em trote\nDesaquecimento: 10 min de trote leve + alongamento"], ["Morro médio", "Morro", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ × subida de ___ m (100 m a 300 m) forte · volta descendo em trote\nDesaquecimento: 10 min de trote leve + alongamento"], ["Morro longo", "Morro", "Aquecimento: 15 min de trote leve + educativos + 3 acelerações de 80 m\nPrincipal: ___ × subida de ___ m (acima de 300 m) em ritmo forte e constante · volta descendo em trote\nDesaquecimento: 10 min de trote leve + alongamento"]]], ["Rodagem", [["Rodagem contínua por distância (6 km a 15 km)", "Rodagem", "Rodagem: ___ km contínuos a ___/km\nFinal: alongamento leve"], ["Rodagem crescente por distância (6 km a 15 km)", "Rodagem", "Rodagem: ___ km começando a ___/km e terminando a ___/km (acelerar a cada ___ km)\nFinal: alongamento leve"], ["Rodagem virada por distância (6 km a 15 km)", "Rodagem", "Rodagem: ___ km · 1ª metade a ___/km e 2ª metade mais rápida, a ___/km\nFinal: alongamento leve"], ["Longão (16 km a 35 km)", "Longão", "Longão: ___ km a ___/km\nHidratação a cada 20 a 30 min · gel a cada ___ min\nFinal: alongamento leve"], ["Rodagem por tempo (20 a 60 min)", "Rodagem", "Rodagem: ___ min contínuos a ___/km\nFinal: alongamento leve"], ["Rodagem contínua por FC", "Rodagem", "Rodagem: ___ min contínuos com FC entre ___ e ___ bpm\nFinal: alongamento leve"], ["Rodagem crescente por FC", "Rodagem", "Rodagem: ___ min com FC de ___ a ___ bpm → ___ min de ___ a ___ bpm → ___ min de ___ a ___ bpm\nFinal: alongamento leve"]]]];
 
 const SENS=["Muito bem","Bem","Normal","Cansado","Com dor"];
@@ -667,6 +667,8 @@ function openReg(t,reg){
   const R={feito:reg?reg.feito:true,pse:reg?.pse??null,sens:reg?.sensacao||"",km:reg?.distancia_km??t.distancia_km??"",min:reg?.duracao_min??t.duracao_min??"",com:reg?.comentario||"",
     cumpriu:reg?.cumpriu||"100",sono_h:reg?.sono_h??"",fc_rep:reg?.fc_rep??"",agua_l:reg?.agua_l??"",dor_local:reg?.dor_local||""};
   BE.forEach(([k])=>R[k]=reg?.[k]??null);
+  const ehTeste=/Teste/.test(t.tipo||"");let recT=null;
+  const tb=blocosDe(t).find(b=>b.k==="pr"&&b.tipo==="Teste");R.tsKm=tb&&tb.dist_m?String(tb.dist_m/1000).replace(".",","):"";
   const box=$("dlgBox");
   const draw=()=>{box.innerHTML=`<h2>Registrar treino</h2><p class="muted">${esc(t.tipo)}${t.titulo?" · "+esc(t.titulo):""} · ${fmtD(t.data)}</p>
    <label>Fez o treino?</label><div class="seg" id="rF"><button data-v="1" aria-pressed="${R.feito}">Sim, fiz</button><button data-v="0" aria-pressed="${!R.feito}">Não consegui</button></div>
@@ -674,6 +676,8 @@ function openReg(t,reg){
    <div><label for="rMin">Tempo (min)</label><input id="rMin" inputmode="numeric" value="${esc(R.min)}"></div></div>
    <label>Esforço (PSE de 0 a 10)</label><div class="pse" id="rP">${Array.from({length:11},(_,i)=>`<button data-p="${i}" aria-pressed="${R.pse===i}">${i}</button>`).join("")}</div>
    <p class="muted" style="margin:4px 0 0">0 = repouso · 5 = forte · 10 = máximo</p>
+   ${ehTeste?`<div class="log" style="margin-top:14px"><b>Resultado do teste</b><p class="muted" style="margin:2px 0 0;font-size:13px">Os ritmos dos próximos treinos passam a ser calculados por este teste.</p>
+     <div class="g2"><div><label for="tsKm">Distância (km)</label><input id="tsKm" inputmode="decimal" value="${esc(R.tsKm)}"></div><div><label for="tsT_h">Tempo</label>${tempoInput("tsT",true,R.tsT)}</div></div></div>`:""}
    <label>Cumpriu o treino como foi passado?</label><div class="seg" id="rCu">${[["100","Sim, 100%"],["parcial","Parte do treino"],["adaptado","Adaptei / mudei"]].map(([v,l])=>`<button data-v="${v}" aria-pressed="${R.cumpriu===v}">${l}</button>`).join("")}</div>
    <label>Como você se sentiu?</label><div class="seg" id="rS">${SENS.map(s=>`<button data-s="${s}" aria-pressed="${R.sens===s}">${s}</button>`).join("")}</div>`:""}
    <h3 style="margin:20px 0 0">Como está seu corpo</h3><p class="muted" style="margin:2px 0 0">Ajuda o treinador a ajustar a carga e evitar excesso de treino.</p>
@@ -700,6 +704,11 @@ function openReg(t,reg){
      if(row.sono_h!=null&&(row.sono_h<0||row.sono_h>16))return msg("Horas de sono: use um número entre 0 e 16.",1);
      if(row.fc_rep!=null&&(row.fc_rep<25||row.fc_rep>140))return msg("FC ao acordar: use um valor entre 25 e 140 bpm.",1);
      if(R.feito&&R.pse==null)return msg("Escolha o esforço (PSE).",1);
+     if(ehTeste&&R.feito&&$("tsKm")){let ts;try{ts=lerTempo("tsT")}catch(e){return msg(e.message,1)}const km=num($("tsKm").value);
+       if(ts&&!(km>0))return msg("Coloque a distância do teste.",1);
+       if(ts){const nome=String(Math.round(km*1000)/1000).replace(".",",")+" km",rr={aluno_id:me.id,prova:nome,distancia_km:km,tempo_seg:ts,data:t.data,local:"Teste",teste:true};
+         const q2=reg&&reg.recorde_id?await sb.from("recordes").update(rr).eq("id",reg.recorde_id).select().maybeSingle():await sb.from("recordes").insert(rr).select().maybeSingle();
+         if(q2.error)return msg(q2.error.message,1);row.recorde_id=q2.data?q2.data.id:(reg?.recorde_id??null)}}
      $("rOk").disabled=true;
      const q=reg?sb.from("registros").update(row).eq("id",reg.id):sb.from("registros").insert(row);
      const{error}=await q;
@@ -707,7 +716,7 @@ function openReg(t,reg){
      closeDlg();render();
    };
   };
-  const keep=()=>{if($("rKm")){R.km=$("rKm").value;R.min=$("rMin").value}if($("rC"))R.com=$("rC").value;if($("rSh")){R.sono_h=$("rSh").value;R.fc_rep=$("rFc").value;R.agua_l=$("rAg").value;R.dor_local=$("rDl").value}};
+  const keep=()=>{if($("tsKm")){R.tsKm=$("tsKm").value;R.tsT={h:$("tsT_h").value,m:$("tsT_m").value,s:$("tsT_s").value}}if($("rKm")){R.km=$("rKm").value;R.min=$("rMin").value}if($("rC"))R.com=$("rC").value;if($("rSh")){R.sono_h=$("rSh").value;R.fc_rep=$("rFc").value;R.agua_l=$("rAg").value;R.dor_local=$("rDl").value}};
   draw();openDlg();
 }
 function openDlg(){$("dlg").classList.add("on");document.body.style.overflow="hidden"}
@@ -775,13 +784,13 @@ async function vEvolucao(aid,el){
   <section class="card"><h2>Carga por semana</h2><p class="muted" style="margin:0">Carga = esforço (PSE) × minutos de treino</p><div class="bars">${sem.map(w=>`<div class="bar c"><span>${fmtD(w.s)}</span><div class="tr"><div class="fl" style="width:${w.carga/mc*100}%"></div></div><span>${Math.round(w.carga)}</span></div>`).join("")}</div></section>
   <section class="card"><h2>Recordes e provas</h2>
    ${Object.keys(best).length?`<table><thead><tr><th>Prova</th><th class="n">Tempo</th><th class="n">Ritmo</th><th class="n">Data</th></tr></thead><tbody>
-   ${Object.values(best).sort((a,b)=>a.distancia_km-b.distancia_km).map(r=>`<tr><td><b>${esc(r.prova)}</b>${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n"><b>${fmtT(r.tempo_seg)}</b></td><td class="n">${pace(r.tempo_seg,+r.distancia_km)}</td><td class="n">${fmtD(r.data)}/${r.data.slice(2,4)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Nenhuma prova registrada ainda.</div>`}
-   <div class="btns"><button class="btn b1" id="addRec">+ Registrar prova</button>${(recs||[]).length?`<button class="btn b3" id="allRec">Ver todas (${recs.length})</button>`:""}</div>
+   ${Object.values(best).sort((a,b)=>a.distancia_km-b.distancia_km).map(r=>`<tr><td><b>${esc(r.prova)}</b>${r.teste?` <span class="tag">teste</span>`:""}${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n"><b>${fmtT(r.tempo_seg)}</b></td><td class="n">${pace(r.tempo_seg,+r.distancia_km)}</td><td class="n">${fmtD(r.data)}/${r.data.slice(2,4)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Nenhuma prova registrada ainda.</div>`}
+   <div class="btns"><button class="btn b1" id="addRec">+ Registrar prova ou teste</button>${(recs||[]).length?`<button class="btn b3" id="allRec">Ver todas (${recs.length})</button>`:""}</div>
   </section>${ritmosCard(recs)}${await relatoriosCard(aid,me.papel==="treinador")}`;
   bindRitmos(recs);bindRelatorios(aid,el,()=>vEvolucao(aid,el));
   $("addRec").onclick=()=>openRec(aid,el);
   if($("allRec"))$("allRec").onclick=()=>{
-    $("dlgBox").innerHTML=`<h2>Todas as provas</h2><table><tbody>${recs.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(r=>`<tr><td><b>${esc(r.prova)}</b> · ${fmtD(r.data)}/${r.data.slice(2,4)}${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n">${fmtT(r.tempo_seg)}</td><td class="n"><button class="btn bd" style="min-height:36px;padding:2px 10px" data-dr="${r.id}">Apagar</button></td></tr>`).join("")}</tbody></table><div class="btns"><button class="btn b3" id="cl">Fechar</button></div>`;
+    $("dlgBox").innerHTML=`<h2>Todas as provas</h2><table><tbody>${recs.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(r=>`<tr><td><b>${esc(r.prova)}</b>${r.teste?" (teste)":""} · ${fmtD(r.data)}/${r.data.slice(2,4)}${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n">${fmtT(r.tempo_seg)}</td><td class="n"><button class="btn bd" style="min-height:36px;padding:2px 10px" data-dr="${r.id}">Apagar</button></td></tr>`).join("")}</tbody></table><div class="btns"><button class="btn b3" id="cl">Fechar</button></div>`;
     $("cl").onclick=closeDlg;
     document.querySelectorAll("[data-dr]").forEach(b=>b.onclick=async()=>{await sb.from("recordes").delete().eq("id",+b.dataset.dr);closeDlg();vEvolucao(aid,el)});
     openDlg();
@@ -797,16 +806,21 @@ function lerTempo(id){const g=k=>{const e=$(id+"_"+k);return e&&e.value.trim()!=
 const MARCAS=[["5 km",5],["10 km",10],["Meia maratona",21.0975],["Maratona",42.195]];
 const PCTS=[60,65,70,75,80,85,90,95,100,105,110];
 function bestOf(recs){const b={};(recs||[]).forEach(r=>{if(!b[r.prova]||r.tempo_seg<b[r.prova].tempo_seg)b[r.prova]=r});return Object.values(b).sort((a,c)=>a.distancia_km-c.distancia_km)}
+function refsOf(recs){
+  const R=recs||[],tst={};R.filter(r=>r.teste).forEach(r=>{if(!tst[r.prova]||r.data>tst[r.prova].data||(r.data===tst[r.prova].data&&r.id>tst[r.prova].id))tst[r.prova]=r});
+  const T=Object.values(tst).sort((a,b)=>b.data.localeCompare(a.data)).map(r=>({...r,prova:"Teste "+r.prova,rot:`Teste ${r.prova} · ${fmtT(r.tempo_seg)} (${fmtD(r.data)})`}));
+  const M=bestOf(R.filter(r=>!r.teste)).filter(r=>!tst[r.prova]).map(r=>({...r,rot:`Melhor marca ${r.prova} · ${fmtT(r.tempo_seg)}`}));
+  return[...T,...M]}
 const ritmoPct=(r,pct)=>r.tempo_seg/(+r.distancia_km)/(pct/100);
 function ritmosCard(recs){
-  const b=bestOf(recs);
+  const b=refsOf(recs);
   if(!b.length)return `<section class="card"><h2>Ritmos de treino</h2><div class="empty">Cadastre pelo menos uma melhor marca para calcular os ritmos.</div></section>`;
-  return `<section class="card"><h2>Ritmos de treino</h2><p class="muted" style="margin:0">Calculados a partir da melhor marca. 100% = ritmo da prova; abaixo de 100% = mais lento; acima = mais rápido.</p>
-   <label for="rRef">Marca de referência</label><select id="rRef">${b.map((r,i)=>`<option value="${i}">${esc(r.prova)} · ${fmtT(r.tempo_seg)}</option>`).join("")}</select>
+  return `<section class="card"><h2>Ritmos de treino</h2><p class="muted" style="margin:0">${b[0].teste?"Calculados a partir do último teste.":"Calculados a partir da melhor marca."} 100% = ritmo da prova; abaixo de 100% = mais lento; acima = mais rápido.</p>
+   <label for="rRef">Referência</label><select id="rRef">${b.map((r,i)=>`<option value="${i}">${esc(r.rot)}</option>`).join("")}</select>
    <div id="rTab" style="margin-top:10px"></div></section>`;
 }
 function bindRitmos(recs){
-  const b=bestOf(recs);if(!b.length||!$("rRef"))return;
+  const b=refsOf(recs);if(!b.length||!$("rRef"))return;
   const draw=()=>{const r=b[+$("rRef").value];
     $("rTab").innerHTML=`<table><thead><tr><th>%</th><th class="n">Ritmo/km</th><th class="n">400 m</th><th class="n">1000 m</th><th class="n">km/h</th></tr></thead><tbody>${PCTS.map(pc=>{const sk=ritmoPct(r,pc);return `<tr${pc===100?' style="font-weight:700"':""}><td>${pc}%</td><td class="n">${fmtT(sk)}/km</td><td class="n">${fmtT(sk*0.4)}</td><td class="n">${fmtT(sk)}</td><td class="n">${String(Math.round(3600/sk*10)/10).replace(".",",")}</td></tr>`}).join("")}</tbody></table>`};
   $("rRef").onchange=draw;draw();
@@ -823,14 +837,18 @@ function openMarcas(aid,done){
     if(error)return msg(error.message,1);closeDlg();done&&done()};
   openDlg();
 }
-const PROVAS=[["5 km",5],["10 km",10],["Meia maratona (21 km)",21.0975],["Maratona (42 km)",42.195],["Outra",null]];
-function openRec(aid,el){
-  $("dlgBox").innerHTML=`<h2>Registrar prova</h2>
+const PROVAS=[["1 km",1],["2 km",2],["3 km",3],["5 km",5],["10 km",10],["Meia maratona (21 km)",21.0975],["Maratona (42 km)",42.195],["Outra",null]];
+function openRec(aid,el){let teste=false;
+  $("dlgBox").innerHTML=`<h2>Registrar prova ou teste</h2>
+   <div class="seg" id="pTp"><button type="button" data-t="0" aria-pressed="true">Prova</button><button type="button" data-t="1" aria-pressed="false">Teste</button></div>
+   <p class="muted" style="font-size:13px;margin:6px 0 0" id="pTi">Provas entram nas melhores marcas.</p>
    <label for="pP">Prova</label><select id="pP">${PROVAS.map(p=>`<option>${p[0]}</option>`).join("")}</select>
    <div id="pOut" style="display:none"><div class="g2"><div><label for="pNm">Nome da prova</label><input id="pNm" placeholder="Ex.: 15 km"></div><div><label for="pKm">Distância (km)</label><input id="pKm" inputmode="decimal"></div></div></div>
    <div class="g2"><div><label for="pT_h">Tempo</label>${tempoInput("pT",true)}</div><div><label for="pD">Data</label><input id="pD" type="date" value="${hoje()}"></div></div>
    <label for="pL">Local / nome do evento (opcional)</label><input id="pL">
    <div class="btns"><button class="btn b1" id="pOk">Salvar</button><button class="btn b3" id="pNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+  $("pTp").onclick=e=>{const b=e.target.closest("button");if(!b)return;teste=b.dataset.t==="1";$("pTp").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    $("pTi").textContent=teste?"Depois de um teste, os ritmos dos treinos passam a ser calculados pelo teste mais recente.":"Provas entram nas melhores marcas."};
   $("pP").onchange=()=>$("pOut").style.display=$("pP").value==="Outra"?"block":"none";
   $("pNo").onclick=closeDlg;
   $("pOk").onclick=async()=>{
@@ -838,7 +856,7 @@ function openRec(aid,el){
     if(km==null){nome=$("pNm").value.trim()||"Prova";km=num($("pKm").value)}
     let s;try{s=lerTempo("pT")}catch(e){return msg(e.message,1)}
     if(!km||km<=0)return msg("Coloque a distância.",1);if(!s)return msg("Coloque o tempo da prova.",1);
-    const{error}=await sb.from("recordes").insert({aluno_id:aid,prova:nome.replace(/ \(.*\)/,""),distancia_km:km,tempo_seg:s,data:$("pD").value||hoje(),local:$("pL").value.trim()});
+    const{error}=await sb.from("recordes").insert({aluno_id:aid,prova:nome.replace(/ \(.*\)/,""),distancia_km:km,tempo_seg:s,data:$("pD").value||hoje(),local:$("pL").value.trim(),teste});
     if(error)return msg(error.message,1);closeDlg();vEvolucao(aid,el);
   };
   openDlg();
@@ -1006,7 +1024,7 @@ function openTreino(t,pl){
     return c};
   const ini=blocosDe(t);(ini.length?ini:[{k:"pr",tipo:"Rodagem"}]).forEach(addBloco);
   document.querySelectorAll("#blAdd button").forEach(btn=>btn.onclick=()=>{const c=addBloco(btn.dataset.k==="pr"?{k:"pr",tipo:"Rodagem"}:{k:btn.dataset.k});c.scrollIntoView({behavior:"smooth",block:"start"})});
-  if(t.aluno_id)sb.from("recordes").select("*").eq("aluno_id",t.aluno_id).then(({data})=>{marcas=bestOf(data);blocos.forEach(b=>b.api.marcas&&b.api.marcas())});
+  if(t.aluno_id)sb.from("recordes").select("*").eq("aluno_id",t.aluno_id).then(({data})=>{marcas=refsOf(data);blocos.forEach(b=>b.api.marcas&&b.api.marcas())});
   $("tOk").onclick=async()=>{
     let bs;try{bs=blocos.map(b=>b.api.get())}catch(e){return msg(e.message,1)}
     bs=bs.filter(b=>b&&(b.k!=="fo"||b.itens.length));
@@ -1059,7 +1077,7 @@ function blPrincipal(el,b,getMarcas){
    <div data-s="int"><div class="g2"><div><label>Séries</label><input data-f="se" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 2" value="${b.se??""}"></div><div><label>Repetições</label><input data-f="re" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 10" value="${b.re??""}"></div></div>
      <div class="g2"><div><label>Intervalo</label>${msIn("iv",b.iv)}</div><div><label>Pausa</label>${msIn("pa",b.pa)}</div></div></div>
    <div data-s="rod"><label>Tempo</label>${hmsIn("tm",b.tempo)}</div>
-   <div data-s="rit"><div class="g2"><div><label>Intensidade</label><select data-f="pct"><option value="">—</option>${PCTS.map(p=>`<option value="${p}" ${+b.pct===p?"selected":""}>${p}%</option>`).join("")}</select></div><div><label>da marca</label><select data-f="mr"><option value="">Sem marcas</option></select></div></div>
+   <div data-s="rit"><div class="g2"><div><label>Intensidade</label><select data-f="pct"><option value="">—</option>${PCTS.map(p=>`<option value="${p}" ${+b.pct===p?"selected":""}>${p}%</option>`).join("")}</select></div><div><label>Referência</label><select data-f="mr"><option value="">Sem marcas</option></select></div></div>
      <label>Ritmo (pace)</label><div class="tempo"><input data-f="rp_m" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${b.ritmo?Math.floor(b.ritmo/60):""}"><span>min</span><input data-f="rp_s" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${b.ritmo?b.ritmo%60||"":""}"><span>s /km</span></div></div>
    <div data-s="fk"><div class="g2"><div><label>Fartlek por</label><select data-f="fk"><option value="dist">Distância</option><option value="tempo" ${fk==="tempo"?"selected":""}>Tempo</option><option value="fc" ${fk==="fc"?"selected":""}>Freq. cardíaca</option></select></div><div><label>Repetições</label><input data-f="fkr" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 8" value="${b.fk?b.re??"":""}"></div></div>
      <div data-s="fkd">${distIn("fa",fk==="dist"?b.a:null,"Distância forte","Ex.: 400")}${distIn("fb",fk==="dist"?b.b:null,"Distância leve","Ex.: 200")}</div>
@@ -1098,7 +1116,7 @@ function blPrincipal(el,b,getMarcas){
   f("tipo").onchange=show;f("fk").onchange=show;
   f("met").onchange=()=>{const x=f("met").value;if(!x)return;const[gi,mi]=x.split("-").map(Number),m=METODOS[gi][1][mi];
     f("tipo").value=m[1];f("nome").value=m[0];if(m[1]==="Fartlek")f("fk").value=/FC/.test(m[0])?"fc":/tempo/.test(m[0])?"tempo":"dist";show()};
-  const marcasUpd=()=>{const mk=getMarcas();if(!mk.length)return;f("mr").innerHTML=mk.map((r,i)=>`<option value="${i}">${esc(r.prova)} · ${fmtT(r.tempo_seg)}</option>`).join("");
+  const marcasUpd=()=>{const mk=getMarcas();if(!mk.length)return;f("mr").innerHTML=mk.map((r,i)=>`<option value="${i}">${esc(r.rot)}</option>`).join("");
     if(b.marca){const i=mk.findIndex(r=>r.prova===b.marca);if(i>=0)f("mr").value=i}
     if(v("pct")&&!ms("rp")){fromPct();res()}};
   show();
