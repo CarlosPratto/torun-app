@@ -1965,7 +1965,11 @@ async function avPdfEnviar(blob,nome,texto){
   const u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);
   alert("PDF baixado. Agora é só anexar no WhatsApp do atleta.")}
 function avTextoZap(nome,a,badK){
-  return `Avaliação da corrida${nome?" - "+nome.split(" ")[0]:""}\nNota: ${a.nota==null?"—":String(a.nota).replace(".",",")} (${a.pontuacao==null?"—":Math.round(a.pontuacao)}/100)`+((badK||[]).length?`\nPontos a melhorar: ${badK.map(k=>AV_TX[k].nome).join(", ")}`:"")+(a.mensagem?`\n\n${a.mensagem}`:"")+`\n\nRelatório completo no app To Run RP10s, aba Evolução.`}
+  const pn=nome?" "+nome.split(" ")[0]:"",nota=a.nota==null?"":String(a.nota).replace(".",","),top=(badK||[]).slice(0,3).map(k=>AV_TX[k].nome.replace(/\s*\(.*\)$/,"").toLowerCase());
+  return `Olá${pn}! Segue a sua avaliação da corrida.`+(nota?`\nNota geral: ${nota}`:"")+
+   `\n\nÉ uma avaliação detalhada: tem pontos que já estão bons, alguns para prestar atenção e outros que vamos melhorar juntos nos treinos.`+
+   (top.length?`\nPara começar, vamos focar em: ${top.join(", ")}.`:"")+
+   `\n\nNo relatório cada ponto está explicado, com dicas e exercícios. Qualquer dúvida, me chama!`}
 
 /* ================= período de experiência ================= */
 let alunosSub="alunos";
