@@ -154,6 +154,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .empty{color:var(--mut);text-align:center;padding:18px 8px}
 .pill{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--ln)}
 .pill:first-child{border-top:0}
+.estG{border-top:1px solid var(--ln);padding:12px 0}.estG summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between}.estG summary::after{content:"+";font-weight:700;color:var(--mut)}.estG[open] summary::after{content:"–"}
 .loading{text-align:center;color:var(--mut);padding:40px}
 </style>
 </head>
@@ -1125,12 +1126,12 @@ async function vMateriais(coach){
    <div class="res" id="cR"></div></section>
   <section class="card"><h2>Previsão de provas</h2><p class="muted" style="margin:0">A partir de uma prova recente (fórmula de Riegel)</p>
    <div class="g2"><div><label for="vK">Distância feita (km)</label><input id="vK" inputmode="decimal" value="5"></div><div><label for="vT_h">Tempo</label>${tempoInput("vT",true,{h:"",m:25,s:"00"})}</div></div>
-   <div id="vR"></div></section>`;
+   <div id="vR"></div></section>${estHtml(coach)}`;
   const calc=()=>{let s=null;try{s=lerTempo("cT")}catch(e){}const k=num($("cK").value);
     $("cR").innerHTML=k&&s?`<div><small>Ritmo</small><b>${pace(s,k)}</b></div><div><small>Velocidade</small><b>${String(Math.round(k/(s/3600)*10)/10).replace(".",",")} km/h</b></div><div><small>Ritmo por 400 m</small><b>${fmtT(s/k*0.4)}</b></div><div><small>Tempo nos 21 km</small><b>${fmtT(s/k*21.0975)}</b></div>`:`<div><small>Preencha distância e tempo</small><b>—</b></div>`};
   const prev=()=>{let s=null;try{s=lerTempo("vT")}catch(e){}const k=num($("vK").value);
     $("vR").innerHTML=k&&s?`<table style="margin-top:10px"><thead><tr><th>Prova</th><th class="n">Tempo previsto</th><th class="n">Ritmo</th></tr></thead><tbody>${[[5,"5 km"],[10,"10 km"],[21.0975,"21 km"],[42.195,"42 km"]].map(([d,n])=>{const t=s*Math.pow(d/k,1.06);return `<tr><td>${n}</td><td class="n"><b>${fmtT(t)}</b></td><td class="n">${pace(t,d)}</td></tr>`}).join("")}</tbody></table><p class="muted">É uma estimativa. Depende do treino específico para cada distância.</p>`:""};
-  ["cK","cT_h","cT_m","cT_s"].forEach(i=>$(i).oninput=calc);["vK","vT_h","vT_m","vT_s"].forEach(i=>$(i).oninput=prev);calc();prev();
+  ["cK","cT_h","cT_m","cT_s"].forEach(i=>$(i).oninput=calc);["vK","vT_h","vT_m","vT_s"].forEach(i=>$(i).oninput=prev);calc();prev();estBind(coach);
   if(coach){
     $("mOk").onclick=async()=>{const t=$("mT").value.trim(),u=$("mU").value.trim();
       if(!t)return msg("Coloque o título.",1);if(!/^https:\/\//.test(u))return msg("O link precisa começar com https://",1);
@@ -1139,6 +1140,109 @@ async function vMateriais(coach){
     document.querySelectorAll("[data-dm]").forEach(b=>b.onclick=()=>confirmar("Apagar este material?",async()=>{await sb.from("materiais").delete().eq("id",+b.dataset.dm);vMateriais(true)}));
   }
 }
+
+/* ================= estratégia de prova ================= */
+const EST_AJ={neg:{5:.01,10:.01,21:.015,42:.02},prog:.02,cons:.03,agr:.02};
+const EST_NUTRI={21:{carbH:40,ini:40,gel:25,posto:5,agua:"150 a 200 ml"},42:{carbH:60,ini:40,gel:25,posto:5,agua:"150 a 200 ml"}};
+const EST_SEG21=[[1/3,1.01,"Controlar"],[2/3,1,"Manter"],[1,.99,"Soltar"]];
+const EST_SEG42=[[10,1.015,"Controle"],[30,1,"Ritmo da meta"],[37,1,"Manter"],[99,.985,"Soltar"]];
+const EST_BASE=["constante","negativo","progressivo","conservador"];
+const EST_OPC={5:EST_BASE.concat("agressivo"),10:EST_BASE.concat("agressivo"),21:EST_BASE.concat("segmentos"),42:EST_BASE.concat("segmentos")};
+const EST_NOME={constante:"Ritmo constante",negativo:"Ritmo negativo (negative split)",progressivo:"Ritmo progressivo",conservador:"Estratégia conservadora",agressivo:"Estratégia agressiva",segmentos:"Ritmo por segmentos"};
+const EST_TXT={
+ constante:["Mantenha o mesmo ritmo do primeiro ao último quilômetro, o ritmo médio da meta.","Quem está começando ou quer previsibilidade.","Exige disciplina na largada: não deixe a empolgação puxar os primeiros quilômetros."],
+ negativo:["Faça a primeira metade um pouco mais lenta e a segunda um pouco mais rápida, de forma que o tempo final feche a meta.","Corredores que sabem controlar a largada.","Se a primeira metade for lenta demais, não sobra prova para recuperar."],
+ progressivo:["Divida a prova em três blocos: comece um pouco abaixo da meta, mantenha no bloco do meio e acelere no último.","Quem treina por blocos e gosta de ir crescendo durante a prova.","A aceleração final só vale se o começo tiver sido controlado."],
+ conservador:["Nos primeiros 20% da prova, corra mais lento que a meta e vá acelerando até chegar ao ritmo-alvo, mantendo até o fim.","Iniciantes e provas longas.","Exige confiança para não correr com o freio de mão puxado demais."],
+ agressivo:["Abra os primeiros 20% da prova um pouco acima do ritmo da meta e depois ajuste para um ritmo levemente mais lento.","Atletas experientes, em 5 e 10 km.","Maior risco de queda no final. Se o corpo reclamar cedo, volte ao ritmo da meta."],
+ segmentos:["Divida a prova em blocos, cada um com uma missão: controlar o começo, manter o ritmo da meta e soltar no final.","Quem corre provas longas e precisa de um plano mental por etapas.","Cumpra cada bloco sem antecipar o próximo."]};
+const EST_GUIA=[
+ ["Ritmo constante","Todos os quilômetros no mesmo ritmo, o ritmo médio da meta.","É a forma mais econômica de correr: o corpo gasta energia de maneira uniforme, sem picos. Boa para quem está começando ou quer chegar com previsibilidade.","5, 10, 21 e 42 km."],
+ ["Ritmo negativo (negative split)","A primeira metade um pouco mais lenta e a segunda um pouco mais rápida.","Poupa energia no começo, quando a empolgação e a multidão puxam o ritmo, e deixa força para o final. É a estratégia da maioria dos recordes em provas longas. Diferença entre as metades: cerca de 1% nos 5 e 10 km, 1,5% na meia e 2% na maratona.","5, 10, 21 e 42 km, para quem já sabe controlar a largada."],
+ ["Ritmo progressivo","A prova em três blocos: começa um pouco abaixo da meta, mantém no meio e acelera no último terço.","É uma variação do negativo, mais fácil de executar porque cada bloco tem um ritmo claro. Cerca de 2% de diferença entre os blocos.","5, 10, 21 e 42 km."],
+ ["Estratégia conservadora","Os primeiros 20% mais lentos (cerca de 3%), acelerando aos poucos até o ritmo da meta e mantendo até o fim.","Reduz o risco de quebrar no final. Indicada para a primeira prova na distância, dias de calor ou quando o atleta não tem certeza do seu ritmo.","Iniciantes e provas longas."],
+ ["Estratégia agressiva","Os primeiros 20% um pouco mais rápidos (cerca de 2%) e depois um ritmo levemente mais lento.","Usada para ganhar posição ou aproveitar o começo descansado. Tem maior risco de queda no final, por isso fica restrita a provas curtas e atletas experientes.","5 e 10 km, atletas experientes."],
+ ["Ritmo por segmentos","A prova dividida em blocos com uma missão cada: controlar, manter e soltar.","Ajuda a cabeça em provas longas: em vez de pensar nos 21 ou 42 km, o atleta pensa só no bloco atual. Na maratona: até o km 10 controle, do 10 ao 30 ritmo da meta, do 30 ao 37 manter e no final soltar.","21 e 42 km."],
+ ["Por esforço (RPE)","Complemento de todas as estratégias: o atleta controla a prova também pela sensação de esforço, de 0 a 10.","Calor, vento e subidas mudam o ritmo possível no dia. Quando o relógio e o esforço discordam, vale o esforço. Até 1/3 da prova: esforço 5 a 6; no meio: 6 a 7; no último terço: 8 a 9.","Todas as provas."]];
+function estCalc(D,tot,est,nutOn){
+  const K=Math.round(D),P=tot/D,fK=x=>Math.abs(x-Math.round(x))<.005?""+Math.round(x):x.toFixed(1).replace(".",",");
+  const perfil=(x,km)=>{if(est==="negativo"){const a=EST_AJ.neg[K];return x<.5?[1+a,"1ª metade"]:[1-a,"2ª metade"]}
+    if(est==="progressivo")return x<1/3?[1+EST_AJ.prog,"Bloco 1"]:x<2/3?[1,"Bloco 2"]:[1-EST_AJ.prog,"Bloco 3"];
+    if(est==="conservador")return x<.2?[1+EST_AJ.cons,"Largada controlada"]:x<.4?[1+EST_AJ.cons*(1-(x-.2)/.2),"Acelerando"]:[1,"Ritmo da meta"];
+    if(est==="agressivo")return x<.2?[1-EST_AJ.agr,"Largada firme"]:x<.4?[1-EST_AJ.agr*(1-(x-.2)/.2),"Ajustando"]:[1,"Ritmo ajustado"];
+    if(est==="segmentos"){const S=K===42?EST_SEG42:EST_SEG21,v=K===42?km:x;for(const s of S)if(v<=s[0])return[s[1],s[2]];return[1,""]}
+    return[1,""]};
+  const segs=[],n=Math.floor(D+1e-9),fr=D-n;for(let i=0;i<n;i++)segs.push(1);if(fr>.005)segs.push(fr);
+  const rows=[];let sum=0,st=0;segs.forEach(L=>{const mid=st+L/2,pf=perfil(mid/D,mid);rows.push({a:st,L,m:pf[0],f:pf[1],tt:[]});sum+=L*pf[0];st+=L});
+  const k=D/sum;let cum=0;rows.forEach((r,j)=>{r.km=r.L<1?fK(D):""+(j+1);r.p=P*r.m*k;r.t=r.p*r.L;r.c0=cum;cum+=r.t;r.c=cum});
+  const tAt=km=>{for(const r of rows)if(km<=r.a+r.L+1e-9)return r.c0+(km-r.a)*r.p;return tot};
+  const th=tAt(D/2),p1=th/(D/2),p2=(tot-th)/(D/2),nut=[];
+  if(nutOn&&(K===21||K===42)){const c=EST_NUTRI[K],iv=c.gel/c.carbH*3600,gels=[];for(let t=c.ini*60;t<=tot-12*60;t+=iv)gels.push(t);
+    const li=gels.map((tt,gi)=>{let km=0;for(const r of rows)if(r.c>=tt){r.tt.push("Gel "+(gi+1));km=r.a+(tt-r.c0)/r.p;break}return`Gel ${gi+1}: km ${fK(km)} (${fmtT(tt)})`});
+    rows.forEach(r=>{if(r.L===1&&(Math.floor(r.a)+1)%c.posto===0)r.tt.push("Água")});
+    nut.push(gels.length?`Ao todo, ${gels.length} gel(s) de cerca de ${c.gel} g de carboidrato: ${li.join("; ")}.`:"Prova curta demais para o plano de gel.",
+      `Meta de carboidrato: cerca de ${c.carbH} g por hora, começando por volta dos ${c.ini} minutos.`,
+      `Água: ${c.agua} em goles, a cada posto (cerca de ${c.posto} em ${c.posto} km). Ajuste ao calor e à sede, sem exagerar. Em dia quente ou prova longa, inclua eletrólitos.`,
+      `Cafeína (opcional): só se você já testou e tolera. Um gel com cafeína por volta do km ${fK(D*.7)}.`,
+      "Mostarda (opcional): um sachê ao primeiro sinal de câimbra. A evidência é limitada: é um recurso extra, não substitui hidratação, carboidrato e ritmo bem planejado. Pode irritar o estômago.",
+      "Nada novo no dia da prova: teste gel, bebida e mostarda nos seus treinos longos.")}
+  const a1=fK(D/3),a2=fK(D*2/3);
+  const rpe=[`Até o km ${a1}: esforço 5 a 6 de 10. Você consegue falar frases curtas.`,`Do km ${a1} ao ${a2}: esforço 6 a 7 de 10. Respiração controlada, esforço firme.`,`Do km ${a2} até o fim: esforço 8 a 9 de 10. Nos últimos quilômetros, entregue o que sobrou.`];
+  return{D,tot,P,p1,p2,rows,nut,rpe,est,dk:fK(D)}}
+function estTexto(R,quem,prova,obs){
+  const L=["*Estratégia de prova*"];if(quem)L.push("Atleta: "+quem);if(prova)L.push("Prova: "+prova);
+  L.push(`Meta: ${fmtT(R.tot)} em ${R.dk} km`,"Estratégia: "+EST_NOME[R.est],`Ritmo médio: ${fmtT(R.P)}/km (1ª metade ${fmtT(R.p1)}, 2ª metade ${fmtT(R.p2)})`,"",
+    "*Como executar*",EST_TXT[R.est][0],"","*Para quem*",EST_TXT[R.est][1],"","*Atenção*",EST_TXT[R.est][2],"","*Ritmo por km*");
+  R.rows.forEach(r=>L.push(`${r.km} | ${fmtT(r.p)} | acum. ${fmtT(r.c)}${r.f?" | "+r.f:""}${r.tt.length?" | "+r.tt.join(" + "):""}`));
+  L.push("Chegada: "+fmtT(R.tot),"");if(R.nut.length){L.push("*Hidratação e carboidrato*");R.nut.forEach(x=>L.push("- "+x));L.push("")}
+  L.push("*Percepção de esforço*");R.rpe.forEach(x=>L.push("- "+x));if(obs)L.push("","*Observações do treinador*",obs);
+  L.push("","To Run RP10s | Carlos H. Pratto");return L.join("\n")}
+function estBlocos(R,quem,prova,obs){
+  const B=[{t:"h1",s:"Estratégia de prova"},{t:"b",s:EST_NOME[R.est]},{t:"m",s:[quem,prova].filter(Boolean).join(" · ")||"To Run RP10s"},
+    {t:"p",s:`Meta de ${fmtT(R.tot)} em ${R.dk} km. Ritmo médio ${fmtT(R.P)}/km: 1ª metade a ${fmtT(R.p1)} e 2ª metade a ${fmtT(R.p2)}/km.`},
+    {t:"h3",s:"Como executar"},{t:"box",title:EST_NOME[R.est],sub:"",lines:[["Como executar: ",EST_TXT[R.est][0]],["Indicada para: ",EST_TXT[R.est][1]],["Atenção: ",EST_TXT[R.est][2]]],ref:""},
+    {t:"h3",s:"Ritmo quilômetro a quilômetro"},{t:"rows",rows:R.rows.map(r=>({dot:null,l:`Km ${r.km} · ${r.f}`,sub:r.tt.join(" + "),v:fmtT(r.p)+"/km",r:"acum. "+fmtT(r.c)})).concat([{dot:null,l:"Chegada",v:fmtT(R.tot),r:""}])}];
+  if(R.nut.length){B.push({t:"h3",s:"Hidratação e carboidrato"});R.nut.forEach(x=>B.push({t:"p",s:"• "+x}));B.push({t:"small",s:"Valores de referência. Ajuste com o seu treinador ou nutricionista."})}
+  B.push({t:"h3",s:"Percepção de esforço"});R.rpe.forEach(x=>B.push({t:"p",s:"• "+x}));B.push({t:"p",s:"Se o relógio e o esforço discordarem (calor, vento, subidas), siga o esforço."});
+  if(obs){B.push({t:"h3",s:"Observações do treinador"});B.push({t:"p",s:obs})}
+  B.push({t:"gap"});B.push({t:"small",s:"Referências gerais, não garantem resultado. Calor, vento, relevo e a sua condição no dia mudam tudo: ajuste pelo esforço. Se você tem alguma condição de saúde, procure um médico antes da prova."});
+  return B}
+function estHtml(coach){
+  return `<section class="card"><h2>Estratégia de prova</h2><p class="muted" style="margin:0">Monte o ritmo de cada quilômetro para bater a sua meta</p>
+   <div class="g2"><div><label for="eD">Distância</label><select id="eD"><option value="5">5 km</option><option value="10">10 km</option><option value="21.0975">21 km (meia)</option><option value="42.195">42 km (maratona)</option></select></div>
+   <div><label for="eT_h">Meta de tempo</label>${tempoInput("eT",true,{h:"",m:25,s:"00"})}</div></div>
+   <label for="eE">Estratégia</label><select id="eE"></select>
+   <label class="chk" id="eNw" hidden><input type="checkbox" id="eN" checked> Incluir hidratação e carboidrato</label>
+   ${coach?`<label for="eA">Nome do atleta</label><input id="eA" autocomplete="off">`:""}
+   <label for="eP">Prova e data (opcional)</label><input id="eP" autocomplete="off" placeholder="Ex.: Corrida de Brusque, 17/01">
+   ${coach?`<label for="eO">Observações do treinador (opcional)</label><textarea id="eO" rows="2"></textarea>`:""}
+   <div class="btns"><button class="btn b1" id="eGo">Montar estratégia</button></div><div class="msg" id="eMsg"></div><div id="eR"></div></section>
+  <section class="card"><h2>Guia das estratégias</h2><p class="muted" style="margin:0 0 8px">Como funciona cada estratégia e quando usar. Toque para abrir.</p>
+   ${EST_GUIA.map(([n,o,p,d])=>`<details class="estG"><summary><b>${n}</b></summary><p style="margin:6px 0 0"><b>O que é:</b> ${o}</p><p style="margin:6px 0 0"><b>Por que funciona:</b> ${p}</p><p style="margin:6px 0 0"><b>Quando usar:</b> ${d}</p></details>`).join("")}
+  </section>`}
+function estBind(coach){
+  const opc=()=>{const K=Math.round(+$("eD").value),at=$("eE").value;$("eE").innerHTML=EST_OPC[K].map(e=>`<option value="${e}">${EST_NOME[e]}</option>`).join("");if(EST_OPC[K].includes(at))$("eE").value=at;$("eNw").hidden=!(K===21||K===42)};
+  $("eD").onchange=opc;opc();
+  $("eGo").onclick=()=>{const em=t=>{$("eMsg").textContent=t;$("eMsg").className="msg err"};$("eMsg").textContent="";
+    let tot=null;try{tot=lerTempo("eT")}catch(e){}const D=+$("eD").value;if(!tot)return em("Informe a sua meta de tempo.");
+    const P=tot/D;if(P<120||P>720)return em("Essa meta não parece certa para a distância escolhida. Confira os números.");
+    const R=estCalc(D,tot,$("eE").value,$("eN").checked),quem=coach?$("eA").value.trim():(me&&me.nome||""),prova=$("eP").value.trim(),obs=coach?$("eO").value.trim():"";
+    $("eR").innerHTML=`<div class="res" style="margin-top:12px"><div><small>${esc(EST_NOME[R.est])}</small><b>${fmtT(R.P)}/km</b></div><div><small>1ª metade · 2ª metade</small><b>${fmtT(R.p1)} · ${fmtT(R.p2)}</b></div></div>
+     <ul class="mot"><li><b>Como executar:</b> ${esc(EST_TXT[R.est][0])}</li><li><b>Indicada para:</b> ${esc(EST_TXT[R.est][1])}</li><li><b>Atenção:</b> ${esc(EST_TXT[R.est][2])}</li></ul>
+     <h3 style="margin:14px 0 4px">Ritmo quilômetro a quilômetro</h3><div style="overflow-x:auto"><table><thead><tr><th>Km</th><th class="n">Ritmo</th><th class="n">Acumulado</th><th>Fase</th></tr></thead><tbody>
+     ${R.rows.map(r=>`<tr><td>${r.km}</td><td class="n"><b>${fmtT(r.p)}</b></td><td class="n">${fmtT(r.c)}</td><td>${esc(r.f)}${r.tt.map(x=>` <span class="tag">${x}</span>`).join("")}</td></tr>`).join("")}
+     <tr><td colspan="2"><b>Chegada</b></td><td class="n"><b>${fmtT(R.tot)}</b></td><td></td></tr></tbody></table></div>
+     ${R.nut.length?`<h3 style="margin:14px 0 4px">Hidratação e carboidrato</h3><ul class="mot">${R.nut.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+     <h3 style="margin:14px 0 4px">Percepção de esforço</h3><ul class="mot">${R.rpe.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+     <p class="muted" style="font-size:13px">Se o relógio e o esforço discordarem (calor, vento, subidas), siga o esforço.</p>
+     <div class="btns"><button class="btn b1" id="ePdf">Enviar estratégia (PDF)</button><button class="btn b2" id="eTxt">Enviar como texto</button></div>`;
+    const nomeArq="Estrategia_"+((quem||"prova").split(" ")[0].normalize("NFD").replace(/[^A-Za-z0-9]/g,"")||"prova")+".pdf",txt=estTexto(R,quem,prova,obs);
+    $("ePdf").onclick=async()=>{const bt=$("ePdf");bt.disabled=true;bt.textContent="Gerando PDF…";
+      try{await avPdfEnviar(await avPdfGerar(estBlocos(R,quem,prova,obs),[],"Estratégia de prova"),nomeArq,`Estratégia de prova: ${EST_NOME[R.est]}, meta ${fmtT(R.tot)} em ${R.dk} km.`)}catch(e){alert("Não foi possível gerar o PDF: "+(e&&e.message||e))}
+      bt.disabled=false;bt.textContent="Enviar estratégia (PDF)"};
+    $("eTxt").onclick=async()=>{if(navigator.share){try{await navigator.share({text:txt});return}catch(e){if(e.name==="AbortError")return}}
+      try{await navigator.clipboard.writeText(txt);alert("Texto copiado. Cole no WhatsApp.")}catch(e){window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")}};
+    $("eR").scrollIntoView({behavior:"smooth",block:"start"})}}
 
 /* ================= avaliação da corrida (vídeo) ================= */
 const T_=(nome,def,cons,dica,corr,un)=>({nome,def,cons,dica,corr,un:un||"°"});
@@ -1788,7 +1892,7 @@ function avPdfBlocos(a,al,sc,simp,TV,tv,qs,VI,vis,badK,okK,ruins,TX,onde){
   B.push({t:"h3",s:"Referências científicas"});us.forEach((r,i)=>B.push({t:"small",s:(i+1)+". "+AV_REF[r][1]}));
   B.push({t:"gap"});B.push({t:"small",s:"As faixas ideais são referências de treino baseadas nesses estudos: não existe um valor único \"correto\" para todo corredor. Medidas feitas com vídeo de celular (2D), cuja confiabilidade é boa quando se observa a média de vários passos (Dingenen et al., 2018). Não é um diagnóstico."});
   return B}
-async function avPdfGerar(B,urls){
+async function avPdfGerar(B,urls,rod){
   const W=1240,H=1754,M=90,CW=W-2*M,F="Poppins, Helvetica, Arial, sans-serif",ROXO="#4b2a85",VERDE="#6fd10f",TX="#1d1233",MUT="#5b4d78";
   const imgs=await Promise.all(urls.map(async u=>{if(!u)return null;try{return await createImageBitmap(await (await fetch(u)).blob())}catch(e){return null}}));
   try{await document.fonts.ready}catch(e){}
@@ -1827,7 +1931,7 @@ async function avPdfGerar(B,urls){
       const put=(ls,font,cor,lh)=>ls.forEach(l=>{if(y+lh>H-90){novaPag()}c.font=font;c.fillStyle=cor;c.fillText(l,x,y+lh*.75);y+=lh});
       put(tl,`700 28px ${F}`,TX,38);put(sl,`400 22px ${F}`,MUT,30);ll.forEach(ls=>{put(ls,`400 25px ${F}`,TX,35);y+=6});put(rl,`400 20px ${F}`,MUT,28);y+=34}
   }
-  pages.forEach((p,i)=>{const g=p.getContext("2d");g.font=`400 20px ${F}`;g.fillStyle=MUT;g.textAlign="right";g.fillText(`${i+1}/${pages.length}`,W-M,H-45);g.textAlign="left";g.fillText("To Run RP10s · Avaliação da corrida",M,H-45)});
+  pages.forEach((p,i)=>{const g=p.getContext("2d");g.font=`400 20px ${F}`;g.fillStyle=MUT;g.textAlign="right";g.fillText(`${i+1}/${pages.length}`,W-M,H-45);g.textAlign="left";g.fillText("To Run RP10s · "+(rod||"Avaliação da corrida"),M,H-45)});
   const jpgs=await Promise.all(pages.map(p=>new Promise(r=>p.toBlob(b=>r(b),"image/jpeg",0.88)).then(b=>b.arrayBuffer()).then(x=>new Uint8Array(x))));
   return avPdfMontar(jpgs,W,H)}
 function avPdfMontar(jpgs,W,H){
