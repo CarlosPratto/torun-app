@@ -172,6 +172,7 @@ const ICON={
  sem:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
  evo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
  mat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>',
+ blo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>',
  pla:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg>',
  alu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5"/></svg>'
@@ -784,6 +785,47 @@ async function proximasProvasCard(){
      <button class="btn b3" data-vp="${p.aluno_id}">Ver</button></div>`).join("")||`<p class="muted">Nenhuma prova marcada.</p>`}
    ${R.length?`<h3 style="margin:14px 0 4px">Resultados recentes</h3>${R.map(p=>`<div class="pill"><div><b>${fmtD(p.data)}</b> · ${esc(p.nome)} <span class="tag pri${p.prioridade}">${p.prioridade}</span><br><span class="muted">${esc(nome(p.aluno_id))} · ${p.resultado_seg?`<b>${fmtT(p.resultado_seg)}</b>${p.meta_seg?(p.resultado_seg<=p.meta_seg?" · meta batida!":" · "+fmtT(p.resultado_seg-p.meta_seg)+" acima da meta"):""}${p.colocacao?" · "+esc(p.colocacao):""}`:"ainda sem resultado"}</span></div><button class="btn b3" data-vp="${p.aluno_id}">Ver</button></div>`).join("")}`:""}</section>`}
 
+/* ================= biblioteca de blocos ================= */
+let BIB=null;
+const BIB_CATS=["Aquecimento","Educativos","Alongamento","Força","HIIT / Circuito","Desaquecimento"];
+const bibForca=c=>c==="Força"||c==="HIIT / Circuito";
+async function carregaBib(f){if(BIB&&!f)return BIB;const{data}=await sb.from("biblioteca").select("*").order("categoria").order("ordem").order("nome");BIB=data||[];return BIB}
+function itensTxt(it){return (it||[]).map(e=>`<li><b>${esc(e.ex)}</b>${e.se||e.re?` · ${e.se?e.se+" × ":""}${esc(e.re||"")}`:""}${e.ca?` · ${esc(e.ca)}`:""}</li>`).join("")}
+async function vBiblioteca(){
+  const L=await carregaBib(true);
+  $("main").innerHTML=`<section class="card"><h2>Biblioteca de blocos</h2><p class="muted" style="margin:0">Blocos prontos para puxar na hora de montar o treino: aquecimentos, alongamentos, força, circuitos…</p>
+    <div class="btns"><button class="btn b1" id="bbNovo">+ Novo bloco</button></div></section>
+    ${BIB_CATS.map(c=>{const ls=L.filter(b=>b.categoria===c);return ls.length?`<h3 class="mes" style="margin:18px 4px 6px">${esc(c)}</h3>${ls.map(b=>`<section class="card"><h2 style="font-size:18px;margin:0">${esc(b.nome)}</h2>
+      ${(b.itens||[]).length?`<ul class="fo">${itensTxt(b.itens)}</ul>`:""}${b.texto?`<p class="desc">${esc(b.texto)}</p>`:""}
+      <div class="btns"><button class="btn b3" data-bbe="${b.id}">Editar</button><button class="btn b3" data-bbd="${b.id}">Duplicar</button></div></section>`).join("")}`:""}).join("")}`;
+  $("bbNovo").onclick=()=>openBib({categoria:"Força",itens:[]});
+  document.querySelectorAll("[data-bbe]").forEach(b=>b.onclick=()=>openBib(L.find(x=>x.id===+b.dataset.bbe)));
+  document.querySelectorAll("[data-bbd]").forEach(b=>b.onclick=()=>{const{id,criado_em,...r}=L.find(x=>x.id===+b.dataset.bbd);openBib({...r,nome:r.nome+" (cópia)"})});
+}
+function openBib(b){
+  const novo=!b.id;
+  $("dlgBox").innerHTML=`<h2>${novo?"Novo bloco":"Editar bloco"}</h2>
+   <div class="g2"><div><label for="bbC">Categoria</label><select id="bbC">${BIB_CATS.map(c=>`<option ${b.categoria===c?"selected":""}>${c}</option>`).join("")}</select></div><div><label for="bbN">Nome</label><input id="bbN" value="${esc(b.nome||"")}" placeholder="Ex.: Halteres geral I"></div></div>
+   <div id="bbIt"><label>Exercícios</label><div data-l></div><div class="btns" style="margin-top:8px"><button class="btn b2" type="button" id="bbAdd">+ Exercício</button></div></div>
+   <label for="bbT" id="bbTL">Texto / observações</label><textarea id="bbT" rows="5">${esc(b.texto||"")}</textarea>
+   <div class="btns"><button class="btn b1" id="bbOk">Salvar</button><button class="btn b3" id="bbNo">Cancelar</button>${novo?"":`<button class="btn bd" id="bbDel">Apagar</button>`}</div><div class="msg" id="msg"></div>`;
+  const lst=$("bbIt").querySelector("[data-l]");
+  const row=(e={})=>{const d=document.createElement("div");d.className="foRow";
+    d.innerHTML=`<label>Exercício</label><input class="foEx" value="${esc(e.ex||"")}"><div class="g3"><div><label>Séries</label><input class="foSe" inputmode="numeric" pattern="[0-9]*" value="${e.se??""}"></div><div><label>Repetições</label><input class="foRe" value="${esc(e.re??"")}"></div><div><label>Carga</label><input class="foCa" value="${esc(e.ca||"")}"></div></div><button type="button" class="lnk foDel">Remover exercício</button>`;
+    d.querySelector(".foDel").onclick=()=>d.remove();lst.appendChild(d)};
+  ((b.itens||[]).length?b.itens:[{}]).forEach(row);$("bbAdd").onclick=()=>row();
+  const tg=()=>{const f=bibForca($("bbC").value);$("bbIt").style.display=f?"":"none";$("bbTL").textContent=f?"Observações (progressão, séries, intervalos…)":"Texto do bloco"};$("bbC").onchange=tg;tg();
+  $("bbNo").onclick=closeDlg;
+  if($("bbDel"))$("bbDel").onclick=()=>confirmar(`Apagar o bloco "${b.nome}" da biblioteca? Os treinos que já usam ele não mudam.`,async()=>{await sb.from("biblioteca").delete().eq("id",b.id);BIB=null;vBiblioteca()});
+  $("bbOk").onclick=async()=>{const nome=$("bbN").value.trim();if(!nome)return msg("Dê um nome ao bloco.",1);
+    const cat=$("bbC").value,itens=bibForca(cat)?[...lst.querySelectorAll(".foRow")].map(d=>({ex:d.querySelector(".foEx").value.trim(),se:iN(d.querySelector(".foSe").value),re:d.querySelector(".foRe").value.trim()||null,ca:d.querySelector(".foCa").value.trim()||null})).filter(e=>e.ex):[];
+    const row={categoria:cat,nome,texto:$("bbT").value.trim()||null,itens};
+    const{error}=novo?await sb.from("biblioteca").insert(row):await sb.from("biblioteca").update(row).eq("id",b.id);
+    if(error)return msg(error.message,1);closeDlg();BIB=null;vBiblioteca()};
+  openDlg()}
+function bibSelect(tipo){const L=(BIB||[]).filter(b=>tipo==="fo"?bibForca(b.categoria):!bibForca(b.categoria));if(!L.length)return"";
+  return `<label>Puxar da biblioteca</label><select data-bib><option value="">Escolha um bloco pronto…</option>${BIB_CATS.map(c=>{const ls=L.filter(b=>b.categoria===c);return ls.length?`<optgroup label="${esc(c)}">${ls.map(b=>`<option value="${b.id}">${esc(b.nome)}</option>`).join("")}</optgroup>`:""}).join("")}</select>`}
+
 /* ================= aluno: hoje ================= */
 async function vHoje(){
   const h=hoje();
@@ -1067,7 +1109,7 @@ async function loadAlunos(){
   if(!alunoSel||!cache.alunos.find(a=>a.id===alunoSel))alunoSel=(cache.alunos.find(a=>a.ativo)||{}).id||null;
 }
 async function renderCoach(){
-  const nav=[["alunos","Alunos","alu"],["treinos","Treinos","sem"],["planos","Planos","pla"],["materiais","Materiais","mat"]];
+  const nav=[["alunos","Alunos","alu"],["treinos","Treinos","sem"],["planos","Planos","pla"],["blocos","Blocos","blo"],["materiais","Materiais","mat"]];
   if(view==="alunos"){shell("Painel do treinador",`${cache.alunos.filter(a=>a.ativo).length} alunos ativos`,`<div class="loading">Carregando…</div>`,nav);await vAlunos()}
   else if(view==="treinos"){
     const at=cache.alunos.filter(a=>a.ativo);
@@ -1078,7 +1120,8 @@ async function renderCoach(){
     $("sub").onclick=e=>{const b=e.target.closest("button");if(b){coachSub=b.dataset.s;renderCoach()}};
     $("cBody").innerHTML=`<div class="loading">Carregando…</div>`;
     if(coachSub==="treinos")await vSemana(alunoSel,$("cBody"),true);else if(coachSub==="provas")await vCalendario(alunoSel,$("cBody"),true);else await vEvolucao(alunoSel,$("cBody"));
-  }else if(view==="planos"){shell("Planejamentos","Blocos de treino prontos",`<div class="loading">Carregando…</div>`,nav);await vPlanos()}
+  }else if(view==="blocos"){shell("Blocos","Biblioteca de aquecimentos, força e circuitos",`<div class="loading">Carregando…</div>`,nav);await vBiblioteca()}
+  else if(view==="planos"){shell("Planejamentos","Blocos de treino prontos",`<div class="loading">Carregando…</div>`,nav);await vPlanos()}
   else{shell("Materiais","O que os alunos veem",`<div class="loading">Carregando…</div>`,nav);await vMateriais(true)}
 }
 async function vAlunos(){
@@ -1163,11 +1206,12 @@ function blocosHtml(t){
   const so1=bs.length===1&&bs[0].k==="pr";
   return bs.map(b=>{
     if(b.k==="aq"||b.k==="dq")return `<div class="blk"><b>${BL_NOME[b.k]}${b.min?" · "+b.min+" min":""}</b>${b.tx?`<p class="desc">${esc(b.tx)}</p>`:""}</div>`;
-    if(b.k==="fo")return (b.itens||[]).length?`<div class="blk"><b>${BL_NOME.fo}</b><ul class="fo">${b.itens.map(e=>`<li><b>${esc(e.ex)}</b>${e.se||e.re?` · ${e.se?e.se+" × ":""}${esc(e.re||"")}`:""}${e.ca?` · ${esc(e.ca)}`:""}</li>`).join("")}</ul></div>`:"";
+    if(b.k==="fo")return (b.itens||[]).length||b.nome||b.obs?`<div class="blk"><b>${BL_NOME.fo}${b.nome?" · "+esc(b.nome):""}</b>${(b.itens||[]).length?`<ul class="fo">${itensTxt(b.itens)}</ul>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`:"";
     const p=prTxt(b),nm=b.nome&&b.nome!==t.titulo?esc(b.nome):"";
     return `<div class="${so1?"":"blk"}">${so1?(nm?`<b>${nm}</b>`:""):`<b>${BL_NOME.pr}${nm?" · "+nm:""}</b>`}${p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`}).join("")}
 
-function openTreino(t,pl){
+async function openTreino(t,pl){
+  if(me.papel==="treinador")await carregaBib();
   const novo=!t.id;let marcas=[];
   $("dlgBox").innerHTML=`<h2>${novo?"Novo treino":"Editar treino"}</h2>
    ${pl?`<div class="g2"><div><label for="tSm">Semana</label><select id="tSm">${Array.from({length:pl.semanas},(_,i)=>`<option value="${i+1}" ${+t.semana===i+1?"selected":""}>Semana ${i+1}</option>`).join("")}</select></div><div><label for="tDi2">Dia</label><select id="tDi2">${DIAS.map((d,i)=>`<option value="${i}" ${+t.dia===i?"selected":""}>${d}</option>`).join("")}</select></div></div>`
@@ -1194,7 +1238,7 @@ function openTreino(t,pl){
   if(t.aluno_id)sb.from("recordes").select("*").eq("aluno_id",t.aluno_id).then(({data})=>{marcas=refsOf(data);blocos.forEach(b=>b.api.marcas&&b.api.marcas())});
   $("tOk").onclick=async()=>{
     let bs;try{bs=blocos.map(b=>b.api.get())}catch(e){return msg(e.message,1)}
-    bs=bs.filter(b=>b&&(b.k!=="fo"||b.itens.length));
+    bs=bs.filter(b=>b&&(b.k!=="fo"||b.itens.length||b.nome||b.obs));
     if(!pl&&!$("tD").value)return msg("Escolha a data.",1);
     if(!bs.length)return msg("Adicione pelo menos uma parte ao treino.",1);
     const prs=bs.filter(b=>b.k==="pr");
@@ -1202,7 +1246,7 @@ function openTreino(t,pl){
     const tipos=[...new Set(prs.map(b=>b.tipo))];if(temFo&&!tipos.includes("Fortalecimento"))tipos.unshift("Fortalecimento");
     const tipo=tipos.length?tipos.join(" + "):"Outro";
     let dT=0,sT=0,hasD=false,hasS=false;prs.forEach(b=>{const x=prTot(b);if(x.d){dT+=x.d;hasD=true}if(x.s){sT+=x.s;hasS=true}});
-    const titulo=[...(temFo?["Fortalecimento"]:[]),...prs.map(b=>b.nome||b.tipo)].join(" + ");
+    const titulo=[...bs.filter(b=>b.k==="fo").map(b=>b.nome||"Fortalecimento"),...prs.map(b=>b.nome||b.tipo)].join(" + ");
     const base={tipo:tipo.slice(0,60),titulo,descricao:$("tDe").value.trim(),blocos:bs,distancia_km:hasD?Math.round(dT)/1000:null,duracao_min:hasS?Math.round(sT/60):null};
     $("tOk").disabled=true;let error;
     if(pl){const row={...base,plano_id:pl.id,semana:+$("tSm").value,dia:+$("tDi2").value};
@@ -1221,20 +1265,28 @@ const hmsIn=(p,v)=>`<div class="tempo"><input data-f="${p}_h" inputmode="numeric
 const distIn=(p,v,lab,ph)=>{const u=v!=null&&v>=1000&&v%100===0?"km":"m",val=v==null?"":u==="km"?String(v/1000).replace(".",","):v;
   return `<div class="g2"><div><label>${lab}</label><input data-f="${p}" inputmode="decimal" placeholder="${ph||"Ex.: 400"}" value="${val}"></div><div><label>&nbsp;</label><select data-f="${p}_u"><option value="m">metros</option><option value="km" ${u==="km"?"selected":""}>quilômetros</option></select></div></div>`};
 function blTexto(el,b){
-  el.innerHTML=`<label>Tempo</label><div class="tempo"><input data-f="min" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${b.min??""}"><span>min</span></div>
+  el.innerHTML=`${bibSelect("tx")}<label>Tempo</label><div class="tempo"><input data-f="min" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${b.min??""}"><span>min</span></div>
    <label>Como fazer</label><textarea data-f="tx" rows="4" placeholder="${b.k==="aq"?"Ex.: 10 min de trote leve&#10;Educativos: skipping, anfersen&#10;3 acelerações de 80 m":"Ex.: 10 min de trote leve + alongamento"}">${esc(b.tx||"")}</textarea>`;
-  const f=k=>el.querySelector(`[data-f="${k}"]`);
+  const f=k=>el.querySelector(`[data-f="${k}"]`),sel=el.querySelector("[data-bib]");
+  if(sel)sel.onchange=()=>{const x=(BIB||[]).find(y=>y.id===+sel.value);if(!x)return;f("tx").value=(x.nome?x.nome+"\n":"")+(x.texto||"");sel.value=""};
   return{get:()=>{const tx=f("tx").value.trim(),min=iN(f("min").value);return tx||min!=null?{k:b.k,min,tx}:null}}}
 function blForca(el,b){
-  el.innerHTML=`<div data-l></div><div class="btns" style="margin-top:8px"><button class="btn b2" type="button" data-add>+ Exercício</button></div>`;
+  el.innerHTML=`${bibSelect("fo")}<label>Nome do bloco <span class="muted" style="font-weight:400">(opcional)</span></label><input data-f="nm" value="${esc(b.nome||"")}" placeholder="Ex.: Halteres geral I">
+   <div data-l></div><div class="btns" style="margin-top:8px"><button class="btn b2" type="button" data-add>+ Exercício</button></div>
+   <label>Observações <span class="muted" style="font-weight:400">(progressão, séries, intervalos)</span></label><textarea data-f="ob" rows="3">${esc(b.obs||"")}</textarea>`;
+  const lst=el.querySelector("[data-l]");
   const row=(e={})=>{const d=document.createElement("div");d.className="foRow";
     d.innerHTML=`<label>Exercício</label><input class="foEx" placeholder="Ex.: Agachamento" value="${esc(e.ex||"")}">
       <div class="g3"><div><label>Séries</label><input class="foSe" inputmode="numeric" pattern="[0-9]*" placeholder="3" value="${e.se??""}"></div><div><label>Repetições</label><input class="foRe" placeholder="12" value="${esc(e.re??"")}"></div><div><label>Carga</label><input class="foCa" placeholder="Ex.: 20 kg" value="${esc(e.ca||"")}"></div></div>
       <button type="button" class="lnk foDel">Remover exercício</button>`;
-    d.querySelector(".foDel").onclick=()=>d.remove();el.querySelector("[data-l]").appendChild(d)};
+    d.querySelector(".foDel").onclick=()=>d.remove();lst.appendChild(d)};
   ((b.itens||[]).length?b.itens:[{}]).forEach(row);
   el.querySelector("[data-add]").onclick=()=>row();
-  return{get:()=>({k:"fo",itens:[...el.querySelectorAll(".foRow")].map(d=>({ex:d.querySelector(".foEx").value.trim(),se:iN(d.querySelector(".foSe").value),re:d.querySelector(".foRe").value.trim()||null,ca:d.querySelector(".foCa").value.trim()||null})).filter(e=>e.ex)})}}
+  const sel=el.querySelector("[data-bib]");
+  if(sel)sel.onchange=()=>{const x=(BIB||[]).find(y=>y.id===+sel.value);if(!x)return;lst.innerHTML="";((x.itens||[]).length?x.itens:[{}]).forEach(row);
+    el.querySelector('[data-f="nm"]').value=x.nome;el.querySelector('[data-f="ob"]').value=x.texto||"";sel.value=""};
+  return{get:()=>{const nome=el.querySelector('[data-f="nm"]').value.trim()||null,obs=el.querySelector('[data-f="ob"]').value.trim()||null;
+    return{k:"fo",nome,obs,itens:[...el.querySelectorAll(".foRow")].map(d=>({ex:d.querySelector(".foEx").value.trim(),se:iN(d.querySelector(".foSe").value),re:d.querySelector(".foRe").value.trim()||null,ca:d.querySelector(".foCa").value.trim()||null})).filter(e=>e.ex)}}}}
 function blPrincipal(el,b,getMarcas){
   const fk=b.fk||"dist";
   el.innerHTML=`<div class="g2"><div><label>Tipo</label><select data-f="tipo">${TIPOS.map(x=>`<option ${b.tipo===x?"selected":""}>${x}</option>`).join("")}</select></div>

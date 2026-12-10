@@ -297,3 +297,14 @@ grant select, insert, update, delete on public.calendario to authenticated;
 alter table public.calendario add column if not exists colocacao text, add column if not exists resultado_obs text;
 alter table public.planos add column if not exists categoria text not null default 'Variados';
 alter table public.treinos add column if not exists ciclo_dist text, add column if not exists ciclo_fase text;
+
+-- Biblioteca de blocos (aquecimentos, alongamentos, força, circuitos)
+create table if not exists public.biblioteca (
+  id bigint generated always as identity primary key,
+  categoria text not null, nome text not null, texto text,
+  itens jsonb not null default '[]'::jsonb, ordem int not null default 0,
+  criado_em timestamptz not null default now()
+);
+alter table public.biblioteca enable row level security;
+create policy biblioteca_treinador on public.biblioteca for all to authenticated using (public.e_treinador()) with check (public.e_treinador());
+grant select, insert, update, delete on public.biblioteca to authenticated;
