@@ -839,7 +839,9 @@ const BIB_CATS=["Aquecimento","Educativos","Alongamento","Força","HIIT / Circui
 const bibForca=c=>c==="Força"||c==="HIIT / Circuito";
 async function carregaBib(f){if(BIB&&!f)return BIB;const{data}=await sb.from("biblioteca").select("*").order("categoria").order("ordem").order("nome");BIB=data||[];return BIB}
 const linkOk=u=>/^https:\/\/\S+$/i.test(u||"");
-function itensTxt(it){return (it||[]).map(e=>`<li><b>${esc(e.ex)}</b>${e.se||e.re?` · ${e.se?e.se+" × ":""}${esc(e.re||"")}`:""}${e.ca?` · ${esc(e.ca)}`:""}${linkOk(e.v)?` · <a class="vid noprint" href="${esc(e.v)}" target="_blank" rel="noopener">Ver vídeo</a>`:""}</li>`).join("")}
+const pesoDe=aid=>{const p=me&&me.id===aid?me:(cache.alunos||[]).find(a=>a.id===aid);return p&&+p.peso_kg||null};
+const cargaTxt=(ca,peso)=>{const m=String(ca||"").match(/^\s*(\d+(?:[.,]\d+)?)\s*%/);if(!m||!peso)return esc(ca);const kg=Math.round(peso*parseFloat(m[1].replace(",","."))/100*2)/2;return `${esc(ca)} do peso <b>(${String(kg).replace(".",",")} kg)</b>`};
+function itensTxt(it,peso){return (it||[]).map(e=>`<li><b>${esc(e.ex)}</b>${e.se||e.re?` · ${e.se?e.se+" × ":""}${esc(e.re||"")}`:""}${e.ca?` · ${cargaTxt(e.ca,peso)}`:""}${linkOk(e.v)?` · <a class="vid noprint" href="${esc(e.v)}" target="_blank" rel="noopener">Ver vídeo</a>`:""}</li>`).join("")}
 async function vBiblioteca(){
   const L=await carregaBib(true);
   $("main").innerHTML=`<section class="card"><h2>Biblioteca de blocos</h2><p class="muted" style="margin:0">Blocos prontos para puxar na hora de montar o treino: aquecimentos, alongamentos, força, circuitos…</p>
@@ -2134,7 +2136,7 @@ function blocosHtml(t){
   const so1=bs.length===1&&bs[0].k==="pr";
   return bs.map(b=>{
     if(b.k==="aq"||b.k==="dq")return `<div class="blk"><b>${BL_NOME[b.k]}${b.min?" · "+b.min+" min":""}</b>${b.tx?`<p class="desc">${esc(b.tx)}</p>`:""}</div>`;
-    if(b.k==="fo")return (b.itens||[]).length||b.nome||b.obs?`<div class="blk"><b>${BL_NOME.fo}${b.nome?" · "+esc(b.nome):""}</b>${(b.itens||[]).length?`<ul class="fo">${itensTxt(b.itens)}</ul>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`:"";
+    if(b.k==="fo")return (b.itens||[]).length||b.nome||b.obs?`<div class="blk"><b>${BL_NOME.fo}${b.nome?" · "+esc(b.nome):""}</b>${(b.itens||[]).length?`<ul class="fo">${itensTxt(b.itens,pesoDe(t.aluno_id))}</ul>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`:"";
     const p=prTxt(b),nm=b.nome&&b.nome!==t.titulo?esc(b.nome):"";
     return `<div class="${so1?"":"blk"}">${so1?(nm?`<b>${nm}</b>`:""):`<b>${BL_NOME.pr}${nm?" · "+nm:""}</b>`}${p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`}).join("")}
 
