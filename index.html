@@ -1244,12 +1244,13 @@ async function avAnalisar(id,after){
    <div class="btns"><button class="btn b1" id="avGo">Analisar este quadro</button><label class="btn b3" style="cursor:pointer">Usar foto<input type="file" id="avImg" accept="image/*" style="display:none"></label></div>
    <div id="avCvW" style="display:none;margin-top:10px"><canvas id="avCv" style="width:100%;border-radius:12px;touch-action:none;background:#000"></canvas>
     <p class="muted" style="font-size:13px;margin:4px 0 0" id="avPoseMsg"></p>
-    <div class="btns"><button class="btn b3" id="avDir">Inverter sentido</button><button class="btn b3" id="avLeg">Trocar perna da frente</button></div></div>
+    <div class="btns"><button class="btn b2" id="avBx">Baixar / compartilhar imagem</button><button class="btn b3" id="avDir">Inverter sentido</button><button class="btn b3" id="avLeg">Trocar perna da frente</button></div></div>
    <div id="avRes"></div>
    <label for="avMsg">Mensagem do treinador</label><textarea id="avMsg" rows="4" placeholder="Resumo da análise e o que vamos trabalhar">${esc(a.mensagem||"")}</textarea>
    <label>Blocos recomendados (da biblioteca)</label>
    <div class="avBib">${BIB_CATS.map(c=>{const l=bib.filter(b=>b.categoria===c);return l.length?`<p class="muted" style="margin:8px 0 2px;font-weight:700">${esc(c)}</p>${l.map(b=>`<label class="chk"><input type="checkbox" data-rec="${b.id}" ${st.rec.has(b.id)?"checked":""}> ${esc(b.nome)}</label>`).join("")}`:""}).join("")||`<p class="muted">A biblioteca está vazia.</p>`}</div>
-   <div class="btns"><button class="btn b1" id="avSave">Salvar e enviar ao atleta</button><button class="btn b3" id="avRasc">Salvar rascunho</button><button class="btn b3" id="avNo">Fechar</button></div><div class="msg" id="msg"></div>`;
+   <p class="muted" style="font-size:13px;margin:12px 0 0">Ao finalizar, o vídeo é apagado e fica guardada só a imagem do quadro com as marcações (bem leve).</p>
+   <div class="btns"><button class="btn b1" id="avSave">Finalizar e enviar ao atleta</button><button class="btn b3" id="avRasc">Salvar rascunho</button><button class="btn b3" id="avNo">Fechar</button></div><div class="msg" id="msg"></div>`;
   $("avNo").onclick=()=>{closeDlg();after&&after()};
   const V=$("avV"),cv=$("avCv"),ctx=cv.getContext("2d");
   // vídeo: baixa como blob para o quadro poder ser salvo
@@ -1258,7 +1259,7 @@ async function avAnalisar(id,after){
     const r=await fetch(s.signedUrl);if(!r.ok)throw new Error("download");const bl=await r.blob();
     V.src=URL.createObjectURL(bl);V.style.display="block";V.playbackRate=.25;$("avVidMsg").textContent="";
     V.onerror=()=>{$("avVidMsg").textContent="Este navegador não abriu o vídeo (formato HEVC do iPhone?). Tente pelo celular, ou tire um print do quadro e use \"Usar foto\"."};
-  }catch(e){$("avVidMsg").textContent="Não foi possível carregar o vídeo. Use \"Usar foto\" com um print do quadro."}})();
+  }catch(e){$("avVidMsg").textContent=a.video_path?"Não foi possível carregar o vídeo. Use \"Usar foto\" com um print do quadro.":"O vídeo já foi apagado depois da análise (para economizar espaço). Para escolher outro quadro, use \"Usar foto\"."}})();
   $("avSp").onchange=()=>V.playbackRate=+$("avSp").value;
   $("avM1").onclick=()=>{V.pause();V.currentTime=Math.max(0,V.currentTime-1/30)};
   $("avP1").onclick=()=>{V.pause();V.currentTime=Math.min(V.duration||0,V.currentTime+1/30)};
@@ -1295,6 +1296,7 @@ async function avAnalisar(id,after){
       $("avPoseMsg").textContent="Quadro salvo anteriormente (já com as marcações). Para refazer, escolha um novo quadro.";desenha();resumo()};im.src=URL.createObjectURL(await r.blob())})()}
   $("avGo").onclick=()=>{if(!V.videoWidth)return msg("O vídeo ainda não carregou.",1);V.pause();prepara(V,V.videoWidth,V.videoHeight)};
   $("avImg").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>prepara(im,im.naturalWidth,im.naturalHeight);im.src=URL.createObjectURL(f)};
+  $("avBx").onclick=()=>{if(!st.img)return;desenha();cv.toBlob(b=>b&&avCompartilhar(b,`avaliacao_${(al?al.nome:"atleta").split(" ")[0].toLowerCase()}.jpg`,avTextoZap(al&&al.nome,{itens:st.itens,pontuacao:avScore(st.itens),nota:avNota(avScore(st.itens)),mensagem:$("avMsg").value.trim()})),"image/jpeg",.9)};
   $("avDir").onclick=()=>{if(!st.limpo)return;st.dir=-st.dir;st.mudou=true;recalc()};
   $("avLeg").onclick=()=>{if(!st.P||!st.limpo)return;st.mudou=true;const P=st.P;[P.joelhoF,P.joelhoT]=[P.joelhoT,P.joelhoF];[P.tornozeloF,P.tornozeloT]=[P.tornozeloT,P.tornozeloF];recalc()};
   let drag=null;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
@@ -1315,9 +1317,10 @@ async function avAnalisar(id,after){
         if(!up.error){if(frame)await sb.storage.from("avaliacoes").remove([frame]);frame=path}}}
     const sc=st.P?avScore(st.itens):a.pontuacao;
     const upd={pontos:st.P?{P:st.P,dir:st.dir}:a.pontos,itens:st.itens,pontuacao:sc,nota:avNota(sc),mensagem:$("avMsg").value.trim()||null,blocos_rec:recs,frame_path:frame};
-    if(final){upd.status="analisada";upd.analisada_em=new Date().toISOString()}
+    if(final){upd.status="analisada";upd.analisada_em=new Date().toISOString();if(a.video_path&&frame){upd.video_path=null}}
     const{error}=await sb.from("avaliacoes").update(upd).eq("id",a.id);
     $("avSave").disabled=$("avRasc").disabled=false;if(error)return msg(error.message,1);
+    if(final&&a.video_path&&frame)await sb.storage.from("avaliacoes").remove([a.video_path]);
     if(final){closeDlg();after&&after();avAbrir(a.id,true,after)}else{st.mudou=false;a.frame_path=frame;msg("Rascunho salvo.")}};
   $("avSave").onclick=()=>salvar(true);$("avRasc").onclick=()=>salvar(false);
   openDlg();
@@ -1339,11 +1342,19 @@ async function avAbrir(id,coach,after){
    ${ok.length?`<h3 style="margin:16px 0 4px">Pontos dentro do ideal</h3>${ok.map(i=>avItemHtml(i,true)).join("")}`:""}
    ${(a.blocos_rec||[]).length?`<h3 style="margin:16px 0 4px">Exercícios recomendados</h3>${a.blocos_rec.map(b=>`<div class="avIt"><b>${esc(b.nome)}</b> <span class="tag">${esc(b.categoria||"")}</span>${(b.itens||[]).length?`<ul class="mot">${itensTxt(b.itens)}</ul>`:""}${b.texto?`<p style="margin:4px 0 0;white-space:pre-line">${esc(b.texto)}</p>`:""}</div>`).join("")}`:""}
    <p class="muted" style="font-size:12px;margin-top:14px">Ângulos medidos no momento do contato do pé da frente com o solo, a partir do vídeo. São uma referência para o treino, não um diagnóstico.</p></div>
-   <div class="btns noprint"><button class="btn b1" id="avPr">Salvar PDF / imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
+   <div class="btns noprint">${img?`<button class="btn b1" id="avZap">Compartilhar imagem</button>`:""}<button class="btn b2" id="avPr">Salvar PDF / imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
   $("avCl").onclick=closeDlg;$("avPr").onclick=()=>window.print();
+  if($("avZap"))$("avZap").onclick=async()=>{try{const r=await fetch(img);avCompartilhar(await r.blob(),`avaliacao_${(al&&al.nome?al.nome:"atleta").split(" ")[0].toLowerCase()}.jpg`,avTextoZap(al&&al.nome,a))}catch(e){alert("Não foi possível baixar a imagem.")}};
   if(coach)$("avEd").onclick=()=>avAnalisar(a.id,after);
   openDlg();
 }
+async function avCompartilhar(blob,nome,texto){
+  const f=new File([blob],nome,{type:"image/jpeg"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:texto});return}catch(e){if(e.name==="AbortError")return}}
+  const u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  alert("Imagem baixada. Agora é só anexar no WhatsApp do atleta.")}
+function avTextoZap(nome,a){const it=(a.itens||[]).filter(i=>i.valor!=null&&!(i.valor>=i.min&&i.valor<=i.max));
+  return `Avaliação da corrida${nome?" - "+nome.split(" ")[0]:""}\nNota: ${a.nota==null?"—":String(a.nota).replace(".",",")} (${a.pontuacao==null?"—":Math.round(a.pontuacao)}/100)`+(it.length?`\nPontos a melhorar: ${it.map(i=>i.nome).join(", ")}`:"")+(a.mensagem?`\n\n${a.mensagem}`:"")+`\n\nRelatório completo no app To Run RP10s, aba Evolução.`}
 function avItemHtml(i,ok){return `<div class="avIt ${ok?"ok":"bad"}"><div class="avItH"><b>${esc(i.nome)}</b><span>${String(i.valor).replace(".",",")}° <small>(ideal ${i.min} a ${i.max})</small></span></div>
   ${!ok&&i.cons?`<p style="margin:4px 0 0"><b>Por que importa:</b> ${esc(i.cons)}</p>`:""}${i.dica?`<p style="margin:4px 0 0"><b>Dica:</b> ${esc(i.dica)}</p>`:""}${!ok&&i.corr?`<p style="margin:4px 0 0"><b>Como corrigir:</b> ${esc(i.corr)}</p>`:""}</div>`}
 
