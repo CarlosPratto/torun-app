@@ -33,6 +33,8 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .relMarca{font:italic 800 20px Poppins,sans-serif}.relMarca span{color:var(--verde)}
 .relT{width:100%;border-collapse:collapse;font-size:14px}.relT th,.relT td{padding:6px 4px;border-bottom:1px solid var(--ln);text-align:left}.relT .n{text-align:right}
 @media print{body *{visibility:hidden}#dlg,#dlg *{visibility:visible}#dlg{position:absolute;inset:0;background:#fff;display:block}#dlg .box{max-height:none;overflow:visible;box-shadow:none;border-radius:0;background:#fff;color:#000;max-width:none}.noprint{display:none!important}.rel :not(.semaf):not(.dot){color:#000}.kpi{border:1px solid #ccc;background:#fff!important}.semaf,.dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}.relMarca span{color:#4b2a85!important}}
+.aviso.warn{border-color:#d9a400}.aviso.bad{border-color:#c62828}.aviso h2{margin-top:0}
+.venc{font-size:13px;font-weight:700;border-radius:999px;padding:1px 8px}.venc.ok{background:#1f7a3a;color:#fff}.venc.warn{background:#f2c230;color:#2a1a00}.venc.bad{background:#c62828;color:#fff}
 .blCard{border:1.5px solid var(--ln);border-radius:14px;padding:10px 12px 12px;margin-top:12px;background:var(--bg)}
 .blHd{display:flex;justify-content:space-between;align-items:center;gap:8px}.blHd .lnk{padding:0 4px}
 .lnk{background:none;border:0;color:#cfc3ea;font:500 14px Poppins,sans-serif;cursor:pointer;padding:8px;min-height:44px}
@@ -460,15 +462,53 @@ function bindRelatorios(aid,el,reload){
   el.querySelectorAll("[data-rx]").forEach(b=>b.onclick=async()=>{if(!confirm("Apagar este relatório? O atleta deixa de ver."))return;await sb.from("relatorios").delete().eq("id",+b.dataset.rx);reload()});
 }
 
+/* ================= cadastro e mensalidade ================= */
+const idade=n=>{if(!n)return null;const d=parseD(n),h=new Date();let a=h.getFullYear()-d.getFullYear();if(h.getMonth()<d.getMonth()||(h.getMonth()===d.getMonth()&&h.getDate()<d.getDate()))a--;return a};
+const addMes=(s,n)=>{const d=parseD(s),dia=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const ult=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(dia,ult));return iso(d)};
+const fmtDA=s=>s?fmtD(s)+"/"+s.slice(0,4):"—";
+function vencInfo(p){if(!p||!p.proximo_venc)return null;const dias=Math.round((parseD(p.proximo_venc)-parseD(hoje()))/864e5);
+  const c=dias<0?"bad":dias<=5?"bad":dias<=7?"warn":"ok";
+  const t=dias<0?`Vencida há ${-dias} dia${dias===-1?"":"s"}`:dias===0?"Vence hoje":dias===1?"Vence amanhã":`Vence em ${dias} dias`;
+  return{dias,c,t}}
+const cadOk=p=>p.nascimento&&p.peso_kg&&p.altura_cm;
+function avisoMensalidade(){const v=vencInfo(me);if(!v||v.dias>7)return"";
+  const zap=cfg.whatsapp?`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(`Olá! Sou ${me.nome}, quero acertar a mensalidade do plano ${me.plano||""} que ${v.dias<0?"venceu":"vence"} em ${fmtDA(me.proximo_venc)}.`)}`:"";
+  return `<section class="card aviso ${v.c}"><h2>${v.dias<0?"Mensalidade vencida":"Sua mensalidade está para vencer"}</h2>
+    <p style="margin:0">${v.t} (${fmtDA(me.proximo_venc)})${me.plano?` · Plano ${esc(me.plano)}`:""}. ${v.dias<0?"Coloque em dia para continuar recebendo seus treinos.":"Lembre de fazer o pagamento para manter seus treinos em dia."}</p>
+    ${zap?`<div class="btns"><a class="btn b1" href="${zap}" target="_blank" rel="noopener">Falar com o treinador</a></div>`:""}</section>`}
+function minhaContaCard(){const v=vencInfo(me),a=idade(me.nascimento);
+  return `<section class="card"><h2>Meu cadastro</h2>
+   ${cadOk(me)?`<p style="margin:0">${a!=null?a+" anos · ":""}${n1(+me.peso_kg)} kg · ${n1(+me.altura_cm)} cm</p>`:`<p style="margin:0">Complete seu cadastro com data de nascimento, peso e altura. Pode fazer quando quiser.</p>`}
+   <p class="muted" style="margin:6px 0 0">Plano: <b>${esc(me.plano||"—")}</b> · Próximo vencimento: <b>${fmtDA(me.proximo_venc)}</b>${v?` · ${v.t}`:""}</p>
+   <div class="btns"><button class="btn ${cadOk(me)?"b3":"b1"}" id="goCad">${cadOk(me)?"Editar cadastro":"Completar cadastro"}</button></div></section>`}
+function openCadastro(done){
+  $("dlgBox").innerHTML=`<h2>Meu cadastro</h2>
+   <label for="cdN">Data de nascimento</label><input id="cdN" type="date" value="${me.nascimento||""}">
+   <div class="g2"><div><label for="cdP">Peso (kg)</label><input id="cdP" inputmode="decimal" placeholder="Ex.: 70,5" value="${me.peso_kg!=null?String(me.peso_kg).replace(".",","):""}"></div>
+   <div><label for="cdA">Altura (cm)</label><input id="cdA" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 175" value="${me.altura_cm??""}"></div></div>
+   <p class="muted" style="font-size:13px">Plano e vencimento são definidos pelo treinador.</p>
+   <div class="btns"><button class="btn b1" id="cdOk">Salvar</button><button class="btn b3" id="cdNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
+  $("cdNo").onclick=closeDlg;
+  $("cdOk").onclick=async()=>{
+    const nasc=$("cdN").value||null,peso=num($("cdP").value),alt=num($("cdA").value);
+    if(nasc&&(idade(nasc)<5||idade(nasc)>100))return msg("Confira a data de nascimento.",1);
+    if(peso!=null&&(peso<20||peso>250))return msg("Peso: use um valor entre 20 e 250 kg.",1);
+    if(alt!=null&&(alt<100||alt>250))return msg("Altura em centímetros, entre 100 e 250 (ex.: 175).",1);
+    const{error}=await sb.from("perfis").update({nascimento:nasc,peso_kg:peso,altura_cm:alt}).eq("id",me.id);
+    if(error)return msg(error.message,1);
+    Object.assign(me,{nascimento:nasc,peso_kg:peso,altura_cm:alt});closeDlg();done&&done()};
+  openDlg()}
+
 /* ================= aluno: hoje ================= */
 async function vHoje(){
   const h=hoje();
   const{treinos,byT}=await getTreinos(me.id,h,addD(h,1));
   const tH=treinos.filter(t=>t.data===h),tA=treinos.filter(t=>t.data!==h);
   const{count:nRec}=await sb.from("recordes").select("id",{count:"exact",head:true}).eq("aluno_id",me.id);
-  $("main").innerHTML=`${!nRec?`<section class="card" style="border-color:var(--verde)"><h2>Cadastre suas melhores marcas</h2><p style="margin:0">Com elas o treinador calcula os ritmos certos dos seus treinos.</p><div class="btns"><button class="btn b1" id="goMk">Cadastrar marcas</button></div></section>`:""}<section class="card"><h2>Treino de hoje</h2>
+  $("main").innerHTML=`${avisoMensalidade()}${!cadOk(me)?`<section class="card" style="border-color:var(--verde)"><h2>Complete seu cadastro</h2><p style="margin:0">Informe sua data de nascimento, peso e altura. Leva 1 minuto.</p><div class="btns"><button class="btn b1" id="goCad2">Completar agora</button></div></section>`:""}${!nRec?`<section class="card" style="border-color:var(--verde)"><h2>Cadastre suas melhores marcas</h2><p style="margin:0">Com elas o treinador calcula os ritmos certos dos seus treinos.</p><div class="btns"><button class="btn b1" id="goMk">Cadastrar marcas</button></div></section>`:""}<section class="card"><h2>Treino de hoje</h2>
     ${tH.length?tH.map(t=>treinoHtml(t,byT[t.id])).join(""):`<div class="empty">Nenhum treino para hoje. Dia de descanso ou o treino ainda vai ser publicado.</div>`}</section>
-    ${tA.length?`<section class="card"><h2>Amanhã</h2>${tA.map(t=>treinoHtml(t,byT[t.id])).join("")}</section>`:""}`;
+    ${tA.length?`<section class="card"><h2>Amanhã</h2>${tA.map(t=>treinoHtml(t,byT[t.id])).join("")}</section>`:""}${minhaContaCard()}`;
+  ["goCad","goCad2"].forEach(i=>{if($(i))$(i).onclick=()=>openCadastro(()=>render())});
   if($("goMk"))$("goMk").onclick=()=>openMarcas(me.id,()=>render());
   bindReg(treinos,byT);
 }
@@ -726,19 +766,26 @@ async function vAlunos(){
   ${comSem.length?`<section class="card"><h2>Sem treino nesta semana</h2><p class="muted" style="margin:0">${comSem.map(a=>esc(a.nome)).join(", ")}</p></section>`:""}
   <section class="card"><h2>Alunos ativos</h2>
   ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}${s.ot.n?` <span class="dot ${NIVEL[s.ot.nivel][0]}" title="${NIVEL[s.ot.nivel][1]}">${["Verde","Amarelo","Vermelho"][s.ot.nivel]}</span>`:""}<br>
+    <span class="muted">${[idade(a.nascimento)!=null?idade(a.nascimento)+" anos":"",a.peso_kg?n1(+a.peso_kg)+" kg":"",a.altura_cm?n1(+a.altura_cm)+" cm":""].filter(Boolean).join(" · ")||"Cadastro incompleto"}</span><br>
+    ${(v=>v?`<span class="venc ${v.c}">${v.t} · ${fmtDA(a.proximo_venc)}</span> <button class="lnk" style="padding:0" data-pg="${a.id}">Registrar pagamento</button><br>`:"")(vencInfo(a))}
     <span class="muted">Semana: ${s.f}/${s.p} treinos feitos</span>${s.rel?` <button class="lnk" style="padding:0;color:var(--verde);font-weight:700" data-rel="${a.id}">Relatório disponível</button>`:""}${s.last?`<br><span class="muted">"${esc(s.last.comentario)}"</span>`:""}</div>
     <div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-ver="${a.id}">Treinos</button><button class="btn b3" data-ea="${a.id}">Editar</button></div></div>`}).join(""):`<div class="empty">Nenhum aluno ativo. Peça para o aluno criar a conta no app e libere aqui.</div>`}
   </section>
   <section class="card"><h2>Como adicionar um aluno</h2><p style="margin:0">Envie o link do app para o aluno. Ele toca em <b>Criar conta</b> e o nome dele aparece aqui em "Aguardando liberação". É só tocar em <b>Liberar</b>.</p></section>`;
+  document.querySelectorAll("[data-pg]").forEach(b=>b.onclick=async()=>{const a=cache.alunos.find(x=>x.id===b.dataset.pg),novo=addMes(a.proximo_venc||hoje(),1);
+    if(!confirm(`Confirmar pagamento de ${a.nome}?\nO próximo vencimento passa de ${fmtDA(a.proximo_venc)} para ${fmtDA(novo)}.`))return;
+    const{error}=await sb.from("perfis").update({proximo_venc:novo}).eq("id",a.id);if(error)return alert(error.message);await loadAlunos();renderCoach()});
   document.querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>openRelatorio(b.dataset.rel));
   document.querySelectorAll("[data-lib]").forEach(b=>b.onclick=async()=>{await sb.from("perfis").update({ativo:true}).eq("id",b.dataset.lib);await loadAlunos();renderCoach()});
   document.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.ver;view="treinos";coachSub="treinos";semana=segunda(hoje());renderCoach()});
   document.querySelectorAll("[data-ea]").forEach(b=>b.onclick=()=>{const a=cache.alunos.find(x=>x.id===b.dataset.ea);
     $("dlgBox").innerHTML=`<h2>Editar aluno</h2><label for="eN">Nome</label><input id="eN" value="${esc(a.nome)}">
      <label for="eP">Plano</label><select id="eP">${["","Silver","Gold","Outro"].map(p=>`<option ${a.plano===p?"selected":""} value="${p}">${p||"—"}</option>`).join("")}</select>
+     <label for="eV">Próximo vencimento da mensalidade</label><input id="eV" type="date" value="${a.proximo_venc||""}">
+     <p class="muted" style="font-size:13px">${[idade(a.nascimento)!=null?idade(a.nascimento)+" anos (nasc. "+fmtDA(a.nascimento)+")":"Sem data de nascimento",a.peso_kg?n1(+a.peso_kg)+" kg":"",a.altura_cm?n1(+a.altura_cm)+" cm":""].filter(Boolean).join(" · ")}</p>
      <div class="btns"><button class="btn b1" id="eOk">Salvar</button><button class="btn bd" id="eOff">Desativar acesso</button><button class="btn b3" id="eNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
     $("eNo").onclick=closeDlg;
-    $("eOk").onclick=async()=>{const{error}=await sb.from("perfis").update({nome:$("eN").value.trim()||a.nome,plano:$("eP").value}).eq("id",a.id);if(error)return msg(error.message,1);closeDlg();await loadAlunos();renderCoach()};
+    $("eOk").onclick=async()=>{const{error}=await sb.from("perfis").update({nome:$("eN").value.trim()||a.nome,plano:$("eP").value,proximo_venc:$("eV").value||null}).eq("id",a.id);if(error)return msg(error.message,1);closeDlg();await loadAlunos();renderCoach()};
     $("eOff").onclick=async()=>{await sb.from("perfis").update({ativo:false}).eq("id",a.id);closeDlg();await loadAlunos();renderCoach()};
     openDlg()});
 }

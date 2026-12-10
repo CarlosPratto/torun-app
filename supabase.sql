@@ -211,3 +211,31 @@ drop policy if exists relatorios_treinador on public.relatorios;
 create policy relatorios_treinador on public.relatorios for all to authenticated
   using (public.e_treinador()) with check (public.e_treinador());
 grant select, insert, update, delete on public.relatorios to authenticated;
+
+-- Cadastro do atleta e mensalidade
+alter table public.perfis
+  add column if not exists nascimento date,
+  add column if not exists peso_kg numeric check (peso_kg between 20 and 250),
+  add column if not exists altura_cm numeric check (altura_cm between 100 and 250),
+  add column if not exists proximo_venc date;
+create or replace function public.venc_inicial() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.proximo_venc is null and coalesce(new.papel,'aluno') = 'aluno' then
+    new.proximo_venc := ((coalesce(new.criado_em, now()) at time zone 'America/Sao_Paulo')::date + interval '1 month')::date;
+  end if;
+  return new;
+end; $$;
+drop trigger if exists venc_inicial on public.perfis;
+create trigger venc_inicial before insert on public.perfis
+  for each row execute function public.venc_inicial();
+create or replace function public.protege_ativo() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.e_treinador() then
+    new.ativo := old.ativo;
+    new.plano := old.plano;
+    new.proximo_venc := old.proximo_venc;
+  end if;
+  return new;
+end; $$;
