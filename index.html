@@ -40,6 +40,10 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .avSl.feito{border-color:#1f7a3a}.avSl.feito small{color:#1f7a3a;font-weight:700}.avSl[aria-pressed=true]{background:var(--roxo);border-color:var(--roxo);color:#fff}.avSl[aria-pressed=true] small{color:#e6dcff}
 .avDot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}.avDot.ok{background:#1f7a3a}.avDot.bad{background:#c62828}
 .avQ{margin-top:16px;break-inside:avoid}
+.avMk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}.avMk .btn{min-height:44px;padding:4px 6px;font-size:14px}
+.avMl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.avMl .lnk{padding:0 0 0 4px;font-weight:700}
+.avVisR{border-bottom:1px solid var(--ln);padding:8px 0}.avVisR .seg{margin-top:6px}.avVisR input{margin-top:6px}
+.avDot.warn{background:#f2c230}
 .avBib{max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:4px 10px}
 @media print{.avIt,.avBar,.avDot{-webkit-print-color-adjust:exact;print-color-adjust:exact}.avScore div{background:#fff!important}}
 .relT{width:100%;border-collapse:collapse;font-size:14px}.relT th,.relT td{padding:6px 4px;border-bottom:1px solid var(--ln);text-align:left}.relT .n{text-align:right}
@@ -1116,85 +1120,141 @@ async function vMateriais(coach){
 }
 
 /* ================= avaliação da corrida (vídeo) ================= */
+const T_=(nome,def,cons,dica,corr,un)=>({nome,def,cons,dica,corr,un:un||"°"});
 const AV_TX={
- over:{nome:"Overstride (pé à frente do quadril)",def:"Ângulo entre a vertical do quadril e o tornozelo que está tocando o chão. Positivo = pé tocando à frente do corpo.",
-  cons:"Pé tocando muito à frente do quadril funciona como um freio a cada passada: aumenta o impacto em joelho, canela e quadril e desperdiça energia.",
-  dica:"Pense em tocar o chão embaixo do corpo, com passadas mais curtas e rápidas.",
-  corr:"Aumentar um pouco a cadência (5 a 10%), educativos de skipping e anfersen, e fortalecimento de glúteos e posteriores."},
- jfc:{nome:"Joelho da frente (contato)",def:"Ângulo do joelho da perna que toca o solo (quadril, joelho e tornozelo).",
-  cons:"Joelho muito dobrado no contato aumenta a carga no quadríceps e no tendão patelar; joelho travado aumenta o impacto.",
-  dica:"Toque o chão com o joelho levemente flexionado, nem travado nem afundando.",
-  corr:"Agachamento, afundo e exercícios de pliometria leve para melhorar a absorção do impacto."},
- jtc:{nome:"Joelho de trás (contato)",def:"Ângulo do joelho da perna que está no ar, atrás do corpo, no momento do contato da outra perna.",
-  cons:"Perna de trás pouco dobrada deixa a recuperação lenta e a passada pesada.",
-  dica:"Traga o calcanhar em direção ao glúteo, de forma solta, logo após o pé sair do chão.",
-  corr:"Educativo anfersen (calcanhar no glúteo), skipping e fortalecimento de posteriores de coxa."},
- pe:{nome:"Pé embaixo do quadril",def:"Ângulo entre a vertical do quadril e o tornozelo de apoio. Perto de 0 = pé bem embaixo do corpo.",
-  cons:"Pé de apoio muito à frente ou muito atrás do quadril nessa fase tira o alinhamento e a força não é bem aproveitada.",
-  dica:"Sinta o corpo passando 'por cima' da perna de apoio, com o pé embaixo do quadril.",
-  corr:"Skipping baixo, corrida com cadência um pouco maior e fortalecimento de glúteo médio."},
- jaa:{nome:"Joelho de apoio (absorção)",def:"Ângulo do joelho de apoio com o pé embaixo do quadril: mostra quanto ele flexiona para absorver o impacto.",
-  cons:"Pouca flexão aumenta o impacto nas articulações; flexão demais 'afunda' a passada e sobrecarrega quadríceps e tendão patelar.",
-  dica:"O joelho flexiona de leve, como uma mola, e devolve a energia.",
-  corr:"Agachamento, afundo, step-down e pliometria leve (saltitos)."},
- jla:{nome:"Joelho da perna livre (apoio)",def:"Ângulo do joelho da perna que está no ar, passando embaixo do corpo.",
-  cons:"Perna livre pouco dobrada fica 'longa' e lenta para voltar à frente, deixando a passada pesada.",
-  dica:"O calcanhar sobe em direção ao glúteo e passa perto da outra perna.",
-  corr:"Anfersen, skipping alto e fortalecimento de posteriores e flexores do quadril."},
- ext:{nome:"Extensão do quadril (propulsão)",def:"Quanto a coxa da perna de apoio vai para trás da vertical do quadril no momento em que o pé sai do chão.",
-  cons:"Pouca extensão de quadril reduz a impulsão: a passada fica curta e a panturrilha trabalha mais do que deveria.",
-  dica:"Empurre o chão para trás usando o glúteo, deixando o quadril 'abrir'.",
-  corr:"Mobilidade de flexores do quadril, ponte de glúteo, elevação de quadril unilateral e educativo de passada saltada."},
- jap:{nome:"Joelho de apoio (empurrada)",def:"Ângulo do joelho de apoio quando o pé está saindo do chão.",
-  cons:"Joelho que não estende bem na saída perde força de impulsão.",
-  dica:"Termine a empurrada com a perna quase estendida, sem travar.",
-  corr:"Passada saltada, saltos unilaterais e fortalecimento de panturrilha."},
- jlp:{nome:"Joelho da perna livre (propulsão)",def:"Ângulo do joelho da perna que está vindo à frente quando o outro pé sai do chão.",
-  cons:"Perna livre muito esticada ou muito baixa deixa a passada lenta e favorece o overstride.",
-  dica:"Traga o joelho à frente, de forma solta, com o pé passando embaixo do joelho.",
-  corr:"Skipping, elevação de joelhos e fortalecimento dos flexores do quadril."},
- cot:{nome:"Ângulo do cotovelo",def:"Ângulo entre braço e antebraço (ombro, cotovelo e punho).",
-  cons:"Braço muito aberto ou muito fechado desequilibra o tronco, gera rotação e gasta energia sem ajudar a passada.",
-  dica:"Cotovelo perto de 90 graus, braço balançando para frente e para trás, sem cruzar na frente do corpo.",
-  corr:"Educativo de braço parado e em marcha, prestando atenção na amplitude, e fortalecimento de ombros e core."},
- cab:{nome:"Posição da cabeça",def:"Inclinação da linha orelha-nariz em relação à horizontal. Positivo = queixo para baixo, olhando o chão.",
-  cons:"Cabeça muito para baixo ou para cima tira o alinhamento do tronco e tensiona pescoço e ombros.",
-  dica:"Olhar para frente, uns 15 a 20 metros à frente, com o queixo neutro.",
-  corr:"Correr pensando em 'crescer', ombros soltos; mobilidade de pescoço e fortalecimento de core."},
- tro:{nome:"Inclinação do tronco",def:"Inclinação da linha quadril-ombro em relação à vertical. Positivo = tronco inclinado para frente.",
-  cons:"Tronco reto demais ou para trás freia a corrida; inclinado demais sobrecarrega lombar e posteriores.",
-  dica:"Incline o corpo inteiro levemente para frente, a partir do tornozelo, sem quebrar a cintura.",
-  corr:"Fortalecimento de core e glúteos, educativos de queda para frente e corridas em leve subida."}};
+ over:T_("Overstride (pé à frente do quadril)","Ângulo entre a vertical do quadril e o tornozelo que toca o chão. Positivo = pé tocando à frente do corpo.",
+  "Pé tocando muito à frente do quadril funciona como um freio a cada passada: aumenta o impacto em joelho, canela e quadril e desperdiça energia.",
+  "Pense em tocar o chão embaixo do corpo, com passadas mais curtas e rápidas.","Aumentar um pouco a cadência (5 a 10%), educativos de skipping e anfersen, e fortalecimento de glúteos e posteriores."),
+ quaF:T_("Flexão do quadril (contato)","Quanto a coxa da perna que toca o chão está à frente da vertical do quadril.",
+  "Pouca flexão encurta a passada; flexão exagerada costuma vir junto com overstride.","Joelho vem à frente de forma solta, sem 'chutar' o pé lá na frente.","Skipping, elevação de joelhos e fortalecimento de flexores do quadril e core."),
+ jfc:T_("Joelho da frente (contato)","Ângulo do joelho da perna que toca o solo (quadril, joelho e tornozelo).",
+  "Joelho muito dobrado no contato aumenta a carga no quadríceps e no tendão patelar; joelho travado aumenta o impacto.","Toque o chão com o joelho levemente flexionado, nem travado nem afundando.","Agachamento, afundo e pliometria leve para melhorar a absorção do impacto."),
+ torC:T_("Tornozelo no contato (dorsiflexão)","Ângulo entre a canela e o pé no toque. Positivo = ponta do pé para cima (toque com o calcanhar); negativo = toque com a ponta.",
+  "Ponta do pé muito para cima com o pé à frente aumenta a frenagem e o impacto na canela; toque muito na ponta sobrecarrega panturrilha e tendão de Aquiles.","O pé chega ao chão quase reto, embaixo do corpo.","Mobilidade de tornozelo, educativos de pés rápidos e fortalecimento de panturrilha e tibial anterior."),
+ jtc:T_("Joelho de trás (contato)","Ângulo do joelho da perna que está no ar, atrás do corpo, no contato da outra perna.",
+  "Perna de trás pouco dobrada deixa a recuperação lenta e a passada pesada.","Traga o calcanhar em direção ao glúteo, de forma solta, logo após o pé sair do chão.","Anfersen (calcanhar no glúteo), skipping e fortalecimento de posteriores de coxa."),
+ jab:T_("Joelho na absorção do impacto","Ângulo do joelho de apoio logo após o contato, quando ele começa a flexionar para absorver o impacto.",
+  "Pouca flexão transmite o impacto direto para as articulações; flexão demais sobrecarrega o quadríceps.","O joelho cede um pouco, como uma mola, logo depois do toque.","Agachamento excêntrico, step-down e saltitos com aterrissagem macia."),
+ torA:T_("Tornozelo na absorção (dorsiflexão)","Ângulo entre a canela e o pé logo após o contato, quando a canela avança sobre o pé.",
+  "Pouca mobilidade de tornozelo nessa fase faz o pé 'abrir' para fora ou o joelho compensar.","Deixe a canela avançar sobre o pé com o calcanhar apoiado.","Mobilidade de tornozelo (joelho na parede), alongamento de panturrilha e sóleo."),
+ pe:T_("Pé embaixo do quadril","Ângulo entre a vertical do quadril e o tornozelo de apoio. Perto de 0 = pé bem embaixo do corpo.",
+  "Pé de apoio muito à frente ou atrás do quadril nessa fase tira o alinhamento e a força não é bem aproveitada.","Sinta o corpo passando 'por cima' da perna de apoio.","Skipping baixo, corrida com cadência um pouco maior e fortalecimento de glúteo médio."),
+ jaa:T_("Joelho de apoio (apoio médio)","Ângulo do joelho de apoio com o pé embaixo do quadril: o ponto de maior flexão.",
+  "Pouca flexão aumenta o impacto nas articulações; flexão demais 'afunda' a passada e sobrecarrega quadríceps e tendão patelar.","O joelho flexiona de leve, como uma mola, e devolve a energia.","Agachamento, afundo, step-down e pliometria leve."),
+ torM:T_("Tornozelo no apoio médio (dorsiflexão)","Ângulo entre a canela e o pé quando o corpo passa por cima do pé de apoio.",
+  "Pouca dorsiflexão nessa fase limita a passada e costuma gerar compensação no pé (pronação) ou no joelho.","Calcanhar apoiado enquanto a canela avança à frente.","Mobilidade de tornozelo, alongamento de sóleo e fortalecimento de panturrilha."),
+ jla:T_("Joelho da perna livre (apoio médio)","Ângulo do joelho da perna que está no ar, passando embaixo do corpo.",
+  "Perna livre pouco dobrada fica 'longa' e lenta para voltar à frente.","O calcanhar sobe em direção ao glúteo e passa perto da outra perna.","Anfersen, skipping alto e fortalecimento de posteriores e flexores do quadril."),
+ ext:T_("Extensão do quadril (propulsão)","Quanto a coxa da perna de apoio vai para trás da vertical do quadril quando o pé sai do chão.",
+  "Pouca extensão de quadril reduz a impulsão: a passada fica curta e a panturrilha trabalha mais do que deveria.","Empurre o chão para trás usando o glúteo, deixando o quadril 'abrir'.","Mobilidade de flexores do quadril, ponte de glúteo, elevação de quadril unilateral e passada saltada."),
+ jap:T_("Joelho de apoio (propulsão)","Ângulo do joelho de apoio quando o pé está saindo do chão.",
+  "Joelho que não estende bem na saída perde força de impulsão.","Termine a empurrada com a perna quase estendida, sem travar.","Passada saltada, saltos unilaterais e fortalecimento de panturrilha."),
+ plant:T_("Flexão plantar (saída do pé)","Quanto o pé aponta para baixo em relação à canela no momento em que sai do chão.",
+  "Pouca flexão plantar na saída indica empurrada fraca de panturrilha e pé; o hálux participa pouco.","Saia do chão empurrando com a ponta do pé, passando pelo dedão.","Elevação de panturrilha (bilateral e unilateral), saltitos e fortalecimento dos pés."),
+ jlp:T_("Joelho da perna livre (propulsão)","Ângulo do joelho da perna que vem à frente quando o outro pé sai do chão.",
+  "Perna livre muito esticada ou baixa deixa a passada lenta e favorece o overstride.","Traga o joelho à frente, solto, com o pé passando embaixo do joelho.","Skipping, elevação de joelhos e fortalecimento dos flexores do quadril."),
+ cot:T_("Ângulo do cotovelo","Ângulo entre braço e antebraço (ombro, cotovelo e punho).",
+  "Braço muito aberto ou muito fechado desequilibra o tronco, gera rotação e gasta energia.","Cotovelo perto de 90 graus, braço balançando para frente e para trás.","Educativo de braço parado e em marcha e fortalecimento de ombros e core."),
+ omb:T_("Ombro (flexão + / extensão −)","Ângulo do braço em relação ao tronco. Positivo = braço à frente do corpo; negativo = atrás.",
+  "Braço indo muito à frente ou muito atrás gera rotação de tronco e desperdício de energia; braço parado trava o ritmo.","O movimento vem do ombro: mão passa perto do quadril, para frente e para trás.","Educativo de braços, mobilidade torácica e fortalecimento de ombros."),
+ cab:T_("Posição da cabeça","Inclinação da linha orelha-nariz em relação à horizontal. Positivo = queixo para baixo.",
+  "Cabeça muito para baixo ou para cima tira o alinhamento do tronco e tensiona pescoço e ombros.","Olhar para frente, uns 15 a 20 metros à frente, com o queixo neutro.","Correr pensando em 'crescer', ombros soltos; mobilidade de pescoço."),
+ cerv:T_("Alinhamento cervical","Quanto a cabeça está projetada à frente em relação à linha do tronco (orelha em relação ao ombro).",
+  "Cabeça projetada à frente sobrecarrega a cervical e o trapézio e puxa o tronco para frente.","Orelha alinhada com o ombro, pescoço longo.","Fortalecimento de flexores profundos do pescoço (queixo para trás) e mobilidade torácica."),
+ tro:T_("Inclinação do tronco","Inclinação da linha quadril-ombro em relação à vertical. Positivo = tronco à frente.",
+  "Tronco reto demais ou para trás freia a corrida; inclinado demais sobrecarrega lombar e posteriores.","Incline o corpo inteiro levemente para frente, a partir do tornozelo.","Fortalecimento de core e glúteos e corridas em leve subida."),
+ qpel:T_("Queda da pelve (estabilidade pélvica)","Vista de costas/frente: inclinação da linha entre os dois lados do quadril no apoio. Positivo = lado da perna livre cai.",
+  "Queda grande da pelve indica glúteo médio fraco e se associa a dor no joelho (banda iliotibial, patelofemoral) e no quadril.","Mantenha o quadril 'nivelado', como se tivesse um copo d'água em cima.","Fortalecimento de glúteo médio (abdução com elástico, prancha lateral, agachamento unilateral)."),
+ adu:T_("Adução do quadril","Vista de costas/frente: quanto a coxa de apoio vai em direção à linha do meio do corpo.",
+  "Adução excessiva faz o joelho 'entrar' e aumenta a carga em joelho e banda iliotibial.","Joelho alinhado com o quadril e o pé durante o apoio.","Glúteo médio e rotadores do quadril: ostra, abdução, step-up controlado."),
+ valgo:T_("Alinhamento do joelho (valgo)","Vista de costas/frente: quanto o joelho de apoio sai da linha entre quadril e tornozelo. Positivo = joelho para dentro.",
+  "Joelho entrando (valgo) aumenta o estresse no joelho e é fator de risco para dor patelofemoral.","Pense no joelho apontando para o segundo dedo do pé.","Agachamento e afundo com controle de joelho, glúteo médio e estabilidade de tornozelo."),
+ retro:T_("Pisada: pronação / supinação","Vista de costas: ângulo entre a canela e o calcanhar no apoio. Positivo = calcanhar virando para fora (pronação); negativo = supinação.",
+  "Pronação ou supinação exageradas mudam a distribuição de carga no pé, tíbia e joelho.","Apoio estável, sem o tornozelo 'desabar' para dentro nem para fora.","Fortalecimento dos pés (pé curto, toalha), tibial posterior e panturrilha; avaliar o tênis."),
+ braco:T_("Braços cruzando a linha do meio","Vista de costas/frente: o quanto o punho passa da linha do meio do corpo, em % da largura dos ombros. Até 0% = não cruza.",
+  "Braços cruzando à frente do corpo geram rotação de tronco e quadril e desperdiçam energia.","Mãos vão para frente e para trás, sem cruzar o meio do peito.","Educativo de braços em frente ao espelho e mobilidade torácica.","%"),
+ latT:T_("Oscilação lateral do tronco","Vista de costas/frente: inclinação lateral do tronco (meio dos ombros em relação ao meio do quadril).",
+  "Tronco balançando para os lados indica falta de estabilidade de core e quadril.","Tronco firme, ombros nivelados.","Prancha lateral, anti-rotação com elástico e fortalecimento de glúteo médio."),
+ cad:T_("Cadência","Passos por minuto, contando as duas pernas.","Cadência baixa costuma vir com passadas longas, overstride e mais impacto por passo.","Passos mais curtos e rápidos, sem forçar.","Aumentar a cadência aos poucos (5% por vez), com metrônomo ou música no ritmo certo.","ppm"),
+ tcon:T_("Tempo de contato","Tempo médio que o pé fica no chão em cada passo.","Contato longo indica pouca reatividade: a passada 'afunda' e perde energia elástica.","Pense em 'chão quente': tocar e sair rápido.","Pliometria (saltitos, pular corda), educativos de pés rápidos e fortalecimento de panturrilha.","ms"),
+ tvoo:T_("Tempo de voo","Tempo médio em que nenhum pé está no chão.","Voo muito curto indica pouca impulsão; muito longo indica salto exagerado para cima (mais oscilação).","A força vai para frente, não para cima.","Exercícios de impulsão horizontal (passada saltada) e controle de cadência.","ms"),
+ simT:T_("Simetria entre as pernas","Diferença entre o tempo de contato da perna direita e da esquerda.","Assimetria grande sugere compensação, fraqueza de um lado ou dor.","As duas pernas trabalhando igual.","Exercícios unilaterais para o lado mais fraco e investigar dor ou lesão antiga.","%"),
+ passo:T_("Comprimento da passada","Distância de um contato do pé até o próximo contato do mesmo pé, calculada pelo ritmo e pela cadência.","","","","m"),
+ osc:T_("Oscilação vertical","Quanto o quadril sobe e desce a cada passo (do apoio médio ao ponto mais alto do voo), estimado pela altura do atleta.",
+  "Oscilação grande gasta energia subindo e descendo em vez de ir para frente, e aumenta o impacto.","Corra 'deslizando', com a força indo para frente.","Aumentar um pouco a cadência e fortalecer glúteos e core.","cm"),
+ halux:T_("Participação do hálux","Se o dedão participa da saída do pé (visual).","Hálux pouco ativo enfraquece a propulsão e sobrecarrega a lateral do pé e a panturrilha.","Saia do chão passando pelo dedão.","Exercícios de pé (pé curto, elevação de dedão), elevação de panturrilha com foco no dedão.",""),
+ rotQ:T_("Rotação do quadril","Rotação interna/externa da coxa durante o apoio (visual).","Rotação excessiva costuma vir junto com joelho para dentro e pé desabando.","Joelho apontando para frente durante o apoio.","Fortalecimento de rotadores e glúteo médio, ostra e ponte unilateral.",""),
+ ampB:T_("Amplitude dos braços","Tamanho do movimento dos braços (visual).","Braço curto demais trava o ritmo; amplo demais gasta energia e gera rotação.","Movimento solto, do ombro, proporcional ao ritmo.","Educativo de braços e mobilidade de ombros.",""),
+ simB:T_("Simetria dos braços","Se os dois braços fazem o mesmo movimento (visual).","Braços diferentes indicam compensação do tronco ou do quadril.","Os dois braços iguais, no mesmo ritmo.","Educativo de braços em frente ao espelho, mobilidade torácica.",""),
+ rotT:T_("Rotação transversal (tronco e pelve)","Rotação do tronco e da pelve no plano horizontal (visual).","Rotação exagerada desperdiça energia e sobrecarrega lombar.","Tronco estável, quem gira pouco é o ombro.","Anti-rotação com elástico, prancha e mobilidade torácica.",""),
+ estab:T_("Estabilidade do tronco e pelve","Controle geral do tronco e da pelve durante a passada (visual).","Instabilidade aumenta a carga em lombar, quadril e joelhos.","Tronco firme e quadril nivelado.","Core, glúteo médio, exercícios unilaterais.",""),
+ core:T_("Controle do core","Capacidade de manter o tronco firme durante a corrida (visual).","Core fraco faz o tronco 'desmontar' no fim do treino ou da prova.","Abdômen ativo sem prender a respiração.","Prancha, dead bug, bird dog, pallof press.",""),
+ pisada:T_("Pisada (visual)","Observação visual de pronação/supinação, quando não houver vídeo de costas.","Pronação ou supinação exageradas mudam a carga no pé, tíbia e joelho.","Apoio estável.","Fortalecimento dos pés e tornozelos; avaliar o tênis.","")};
+const AV_COM=[["cot",75,85],["omb",-50,50],["cab",-8,2],["cerv",-5,10],["tro",5,11]];
 const AV_FASES=[
- {f:"contato",nome:"Contato inicial",quando:"o pé acabou de tocar o chão, à frente do corpo",it:[["over",-10,5],["jfc",135,180],["jtc",0,91],["cot",75,85],["cab",-8,2],["tro",5,11]]},
- {f:"apoio",nome:"Apoio médio",quando:"o pé de apoio está embaixo do quadril",it:[["pe",-5,5],["jaa",135,150],["jla",0,90],["cot",75,85],["cab",-8,2],["tro",5,11]]},
- {f:"prop",nome:"Propulsão",quando:"o pé está saindo do chão, atrás do corpo",it:[["ext",10,25],["jap",150,175],["jlp",60,110],["cot",75,85],["cab",-8,2],["tro",5,11]]}];
+ {f:"contato",nome:"Contato inicial",tipo:"lat",quando:"o pé acabou de tocar o chão",it:[["over",-10,5],["quaF",20,35],["jfc",135,180],["torC",-5,15],["jtc",0,91],...AV_COM]},
+ {f:"abs",nome:"Absorção",tipo:"lat",quando:"logo depois do toque, o joelho começando a dobrar",it:[["jab",145,165],["torA",10,20],...AV_COM]},
+ {f:"apoio",nome:"Apoio médio",tipo:"lat",quando:"o pé de apoio está embaixo do quadril",it:[["pe",-5,5],["jaa",135,150],["torM",15,25],["jla",0,90],...AV_COM]},
+ {f:"prop",nome:"Propulsão",tipo:"lat",quando:"o pé está saindo do chão, atrás do corpo",it:[["ext",10,25],["jap",150,175],["plant",15,30],["jlp",60,110],...AV_COM]},
+ {f:"fro",nome:"De costas",tipo:"fro",quando:"no apoio médio, filmado de costas (ou de frente)",it:[["qpel",-3,5],["adu",-5,10],["valgo",-5,8],["retro",-4,8],["braco",-60,0],["latT",-5,5]]},
+ {f:"voo",nome:"Voo",tipo:"lat",quando:"nenhum pé no chão, quadril no ponto mais alto",it:[]}];
+const AV_TEMP=[["cad",170,190],["tcon",180,280],["tvoo",70,150],["simT",0,5],["passo",null,null],["osc",5,10]];
+const AV_VIS=["halux","rotQ","ampB","simB","rotT","estab","core","pisada"];
+const AV_VST={bom:["Bom",100],atencao:["Atenção",60],corrigir:["Corrigir",25]};
 const AV_PERNA={D:"Perna direita",E:"Perna esquerda"};
-const AV_SLOTS=["D","E"].flatMap(p=>AV_FASES.map(f=>({id:p+"-"+f.f,perna:p,fase:f.f})));
+const AV_SLOTS=[...["D","E"].flatMap(p=>["contato","abs","apoio","prop"].map(f=>({id:p+"-"+f,perna:p,fase:f}))),{id:"V-voo",perna:"V",fase:"voo"},{id:"D-fro",perna:"D",fase:"fro"},{id:"E-fro",perna:"E",fase:"fro"}];
 const avFase=f=>AV_FASES.find(x=>x.f===f)||AV_FASES[0];
-const avSlotNome=id=>{const[p,f]=id.split("-");return `${AV_PERNA[p]||""} · ${avFase(f).nome}`};
-const AV_PTS=["nariz","orelha","ombro","cotovelo","punho","quadril","joelhoA","tornozeloA","joelhoL","tornozeloL"];
-const AV_LIG=[["orelha","nariz"],["orelha","ombro"],["ombro","cotovelo"],["cotovelo","punho"],["ombro","quadril"],["quadril","joelhoA"],["joelhoA","tornozeloA"],["quadril","joelhoL"],["joelhoL","tornozeloL"]];
-const AV_LAB={over:"tornozeloA",pe:"tornozeloA",ext:"quadril",jfc:"joelhoA",jaa:"joelhoA",jap:"joelhoA",jtc:"joelhoL",jla:"joelhoL",jlp:"joelhoL",cot:"cotovelo",cab:"orelha",tro:"ombro"};
-function avPad(f){const b={nariz:[.6,.16],orelha:[.55,.17],ombro:[.52,.27],cotovelo:[.46,.38],punho:[.53,.44],quadril:[.5,.5]};
-  if(f==="contato")return{...b,joelhoA:[.58,.66],tornozeloA:[.6,.85],joelhoL:[.42,.64],tornozeloL:[.33,.66]};
-  if(f==="apoio")return{...b,joelhoA:[.53,.67],tornozeloA:[.5,.85],joelhoL:[.45,.6],tornozeloL:[.38,.68]};
-  return{...b,joelhoA:[.44,.67],tornozeloA:[.38,.85],joelhoL:[.6,.6],tornozeloL:[.58,.75]}}
+const avSlotNome=id=>{const[p,f]=id.split("-");return p==="V"?"Voo (ponto mais alto)":`${AV_PERNA[p]||""} · ${avFase(f).nome}`};
+const AV_M={
+ lat:{pts:["nariz","orelha","ombro","cotovelo","punho","quadril","joelhoA","tornozeloA","calcanharA","pontaA","joelhoL","tornozeloL"],
+  lig:[["orelha","nariz"],["orelha","ombro"],["ombro","cotovelo"],["cotovelo","punho"],["ombro","quadril"],["quadril","joelhoA"],["joelhoA","tornozeloA"],["tornozeloA","calcanharA"],["calcanharA","pontaA"],["tornozeloA","pontaA"],["quadril","joelhoL"],["joelhoL","tornozeloL"]],
+  lab:{over:"tornozeloA",pe:"tornozeloA",quaF:"quadril",ext:"quadril",jfc:"joelhoA",jab:"joelhoA",jaa:"joelhoA",jap:"joelhoA",torC:"calcanharA",torA:"calcanharA",torM:"calcanharA",plant:"calcanharA",jtc:"joelhoL",jla:"joelhoL",jlp:"joelhoL",cot:"cotovelo",omb:"ombro",cab:"nariz",cerv:"orelha",tro:"quadril"},
+  livre:k=>k.endsWith("L")},
+ fro:{pts:["ombroD","ombroE","cotoveloD","cotoveloE","punhoD","punhoE","quadrilD","quadrilE","joelhoD","joelhoE","tornozeloD","tornozeloE","calcanharD","calcanharE"],
+  lig:[["ombroD","ombroE"],["ombroD","cotoveloD"],["cotoveloD","punhoD"],["ombroE","cotoveloE"],["cotoveloE","punhoE"],["ombroD","quadrilD"],["ombroE","quadrilE"],["quadrilD","quadrilE"],["quadrilD","joelhoD"],["joelhoD","tornozeloD"],["tornozeloD","calcanharD"],["quadrilE","joelhoE"],["joelhoE","tornozeloE"],["tornozeloE","calcanharE"]],
+  lab:{qpel:"quadril*",adu:"joelho*",valgo:"joelho*",retro:"calcanhar*",braco:"punho*",latT:"ombro*"},livre:k=>false}};
+function avPad(f,perna){const b={nariz:[.6,.16],orelha:[.55,.17],ombro:[.52,.27],cotovelo:[.46,.38],punho:[.53,.44],quadril:[.5,.5]};
+  if(f==="fro"){const P={ombroD:[.6,.27],ombroE:[.4,.27],cotoveloD:[.66,.38],cotoveloE:[.34,.38],punhoD:[.6,.45],punhoE:[.42,.45],quadrilD:[.56,.5],quadrilE:[.44,.5],joelhoD:[.56,.66],joelhoE:[.44,.64],tornozeloD:[.56,.84],tornozeloE:[.44,.78],calcanharD:[.56,.87],calcanharE:[.44,.81]};
+    if(perna==="E"){P.tornozeloE=[.44,.84];P.calcanharE=[.44,.87];P.joelhoD=[.56,.64];P.tornozeloD=[.56,.78];P.calcanharD=[.56,.81]}return P}
+  if(f==="contato")return{...b,joelhoA:[.58,.66],tornozeloA:[.6,.85],calcanharA:[.585,.875],pontaA:[.65,.86],joelhoL:[.42,.64],tornozeloL:[.33,.66]};
+  if(f==="abs")return{...b,joelhoA:[.56,.67],tornozeloA:[.55,.85],calcanharA:[.53,.88],pontaA:[.6,.88],joelhoL:[.43,.62],tornozeloL:[.35,.67]};
+  if(f==="apoio")return{...b,joelhoA:[.53,.67],tornozeloA:[.5,.85],calcanharA:[.48,.88],pontaA:[.56,.88],joelhoL:[.45,.6],tornozeloL:[.38,.68]};
+  if(f==="voo")return{...b,quadril:[.5,.46],joelhoA:[.44,.63],tornozeloA:[.36,.7],calcanharA:[.34,.69],pontaA:[.38,.76],joelhoL:[.6,.58],tornozeloL:[.58,.74]};
+  return{...b,joelhoA:[.44,.67],tornozeloA:[.38,.83],calcanharA:[.36,.8],pontaA:[.42,.88],joelhoL:[.6,.6],tornozeloL:[.58,.75]}}
 const avAng=(a,b,c)=>{const v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]];const d=Math.hypot(...v1)*Math.hypot(...v2);if(!d)return null;
   return Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/d)))*180/Math.PI};
-function avCalc(P,W,H,dir){const p=k=>[P[k][0]*W,P[k][1]*H],r=v=>v==null?null:Math.round(v*10)/10;
-  const hp=p("quadril"),aa=p("tornozeloA"),ka=p("joelhoA"),sh=p("ombro"),er=p("orelha"),no=p("nariz");
-  const foot=r(Math.atan2(dir*(aa[0]-hp[0]),aa[1]-hp[1])*180/Math.PI),jA=r(avAng(hp,ka,aa)),jL=r(avAng(hp,p("joelhoL"),p("tornozeloL")));
-  return{over:foot,pe:foot,ext:r(Math.atan2(-dir*(ka[0]-hp[0]),ka[1]-hp[1])*180/Math.PI),
-    jfc:jA,jaa:jA,jap:jA,jtc:jL,jla:jL,jlp:jL,
-    cot:r(avAng(p("ombro"),p("cotovelo"),p("punho"))),
-    cab:r(Math.atan2(no[1]-er[1],dir*(no[0]-er[0]))*180/Math.PI),
-    tro:r(Math.atan2(dir*(sh[0]-hp[0]),hp[1]-sh[1])*180/Math.PI)}}
-const avOk=v=>v&&v.valor!=null&&v.valor>=v.min&&v.valor<=v.max;
-const avPts=(v,min,max)=>v==null?null:v>=min&&v<=max?100:Math.max(0,Math.round(100-5*(v<min?min-v:v-max)));
-function avScoreV(vals){const s=Object.values(vals||{}).map(v=>avPts(v.valor,v.min,v.max)).filter(x=>x!=null);return s.length?Math.round(s.reduce((a,b)=>a+b,0)/s.length):null}
+const DG=180/Math.PI,rr=v=>v==null||!isFinite(v)?null:Math.round(v*10)/10;
+function avCalc(tipo,P,W,H,dir,perna){const p=k=>[P[k][0]*W,P[k][1]*H];
+  if(tipo==="fro"){const S=perna==="E"?"E":"D",O=S==="D"?"E":"D",hS=p("quadril"+S),hO=p("quadril"+O),kS=p("joelho"+S),aS=p("tornozelo"+S),cS=p("calcanhar"+S);
+    const med=Math.sign(hO[0]-hS[0])||1;
+    const xl=hS[0]+(aS[0]-hS[0])*(kS[1]-hS[1])/((aS[1]-hS[1])||1),va=avAng(hS,kS,aS);
+    const sA=Math.atan2(aS[0]-kS[0],aS[1]-kS[1]),hA=Math.atan2(cS[0]-aS[0],cS[1]-aS[1]);
+    const oD=p("ombroD"),oE=p("ombroE"),mid=(oD[0]+oE[0])/2,w=Math.abs(oD[0]-oE[0])||1;
+    const cruz=s=>{const o=p("ombro"+s),pu=p("punho"+s);return -Math.sign(o[0]-mid)*(pu[0]-mid)};
+    const mh=[(hS[0]+hO[0])/2,(hS[1]+hO[1])/2],ms=[mid,(oD[1]+oE[1])/2];
+    return{qpel:rr(Math.atan2(hO[1]-hS[1],Math.abs(hO[0]-hS[0]))*DG),adu:rr(Math.atan2(med*(kS[0]-hS[0]),kS[1]-hS[1])*DG),
+      valgo:rr(va==null?null:(180-va)*(Math.sign(med*(kS[0]-xl))||1)),retro:rr(-med*(hA-sA)*DG),
+      braco:rr(Math.max(cruz("D"),cruz("E"))/w*100),latT:rr(Math.atan2(ms[0]-mh[0],mh[1]-ms[1])*DG)}}
+  const hp=p("quadril"),aa=p("tornozeloA"),ka=p("joelhoA"),ca=p("calcanharA"),pa=p("pontaA"),sh=p("ombro"),er=p("orelha"),no=p("nariz"),el=p("cotovelo");
+  const foot=rr(Math.atan2(dir*(aa[0]-hp[0]),aa[1]-hp[1])*DG),jA=rr(avAng(hp,ka,aa)),jL=rr(avAng(hp,p("joelhoL"),p("tornozeloL")));
+  const coxa=Math.atan2(dir*(ka[0]-hp[0]),ka[1]-hp[1])*DG;
+  const u=[ka[0]-aa[0],ka[1]-aa[1]],v=[pa[0]-ca[0],pa[1]-ca[1]],du=Math.hypot(...u)*Math.hypot(...v);
+  const dors=du?90-Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/du)))*DG:null;
+  const tro=Math.atan2(dir*(sh[0]-hp[0]),hp[1]-sh[1])*DG;
+  const braco=Math.atan2(dir*(el[0]-sh[0]),el[1]-sh[1])*DG,tdown=Math.atan2(dir*(hp[0]-sh[0]),hp[1]-sh[1])*DG;
+  return{over:foot,pe:foot,quaF:rr(coxa),ext:rr(-coxa),jfc:jA,jab:jA,jaa:jA,jap:jA,jtc:jL,jla:jL,jlp:jL,
+    torC:rr(dors),torA:rr(dors),torM:rr(dors),plant:rr(dors==null?null:-dors),
+    cot:rr(avAng(sh,el,p("punho"))),omb:rr(braco-tdown),
+    cab:rr(Math.atan2(no[1]-er[1],dir*(no[0]-er[0]))*DG),
+    cerv:rr(Math.atan2(dir*(er[0]-sh[0]),sh[1]-er[1])*DG-tro),tro:rr(tro)}}
+const avOk=v=>v&&v.valor!=null&&(v.min==null||v.valor>=v.min)&&(v.max==null||v.valor<=v.max);
+const avTemFaixa=v=>v&&v.min!=null&&v.max!=null;
+const avPts=v=>{if(!v||v.valor==null||!avTemFaixa(v))return null;if(v.valor>=v.min&&v.valor<=v.max)return 100;
+  const d=v.valor<v.min?v.min-v.valor:v.valor-v.max;return Math.max(0,Math.round(100-50*d/Math.max(10,v.max-v.min)))};
+function avScoreV(vals){const s=Object.values(vals||{}).map(avPts).filter(x=>x!=null);return s.length?Math.round(s.reduce((a,b)=>a+b,0)/s.length):null}
 const avNota=s=>s==null?null:Math.round(s)/10;
-// converte avaliações antigas (1 quadro) para o formato de quadros
+const avNum=(v,un)=>v==null?"—":String(v).replace(".",",")+(un==="°"?"°":un?" "+un:"");
+const avFaixa=v=>avTemFaixa(v)?`${String(v.min).replace(".",",")} a ${String(v.max).replace(".",",")}`:"referência";
 function avQuadros(a){
   if(a.quadros&&Object.keys(a.quadros).length)return a.quadros;
   if(!(a.itens||[]).some(i=>i.valor!=null))return{};
@@ -1203,38 +1263,62 @@ function avQuadros(a){
   return{"D-contato":{slot:"D-contato",fase:"contato",perna:"D",frame_path:a.frame_path,valores,pontuacao:avScoreV(valores)}}}
 function avTextos(a){const t={};Object.keys(AV_TX).forEach(k=>t[k]={cons:AV_TX[k].cons,dica:AV_TX[k].dica,corr:AV_TX[k].corr});
   const map={jf:"jfc",jt:"jtc"};(a.itens||[]).forEach(i=>{const k=map[i.k]||i.k;if(t[k])["cons","dica","corr"].forEach(f=>{if(i[f]!=null)t[k][f]=i[f]})});return t}
+// passadas: marcas de contato (c) e saída (s) do pé direito (D) e esquerdo (E)
+function avTempCalc(T,Q,alt){const m=(T.marks||[]).slice().sort((a,b)=>a.t-b.t),f=T.fator||1,out={};
+  const C=m.filter(x=>x.ev[0]==="c");
+  if(C.length>=3)out.cad=rr(60*(C.length-1)/((C[C.length-1].t-C[0].t)/f));
+  const dur={D:[],E:[]},voo=[];
+  m.forEach((x,i)=>{if(x.ev[0]==="c"){const s=m.slice(i+1).find(y=>y.ev==="s"+x.ev[1]);if(s&&s.t-x.t<0.7*f)dur[x.ev[1]].push((s.t-x.t)/f)}
+    else{const c=m.slice(i+1).find(y=>y.ev[0]==="c");if(c&&c.t-x.t<0.5*f)voo.push((c.t-x.t)/f)}});
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,all=[...dur.D,...dur.E];
+  if(all.length)out.tcon=Math.round(mean(all)*1000);
+  if(voo.length)out.tvoo=Math.round(mean(voo)*1000);
+  if(dur.D.length&&dur.E.length){const d=mean(dur.D),e=mean(dur.E);out.simT=rr(Math.abs(d-e)/((d+e)/2)*100)}
+  if(out.cad&&T.ritmo_seg)out.passo=Math.round(1000/T.ritmo_seg*60/out.cad*2*100)/100;
+  const vq=Q["V-voo"],aps=[Q["D-apoio"],Q["E-apoio"]].filter(q=>q&&q.pontos&&q.H);
+  if(alt&&vq&&vq.pontos&&vq.H&&aps.length){const os=aps.map(q=>{const P=q.pontos.P,corpo=(Math.max(P.tornozeloA[1],(P.calcanharA||P.tornozeloA)[1])-P.nariz[1])*q.H*1.08;
+      if(corpo<=0)return null;return (P.quadril[1]*q.H-vq.pontos.P.quadril[1]*vq.H)*alt/corpo}).filter(x=>x!=null);
+    if(os.length)out.osc=rr(os.reduce((x,y)=>x+y,0)/os.length)}
+  return out}
 const AV_ST={enviado:"Aguardando análise",analisada:"Análise pronta"};
 
 async function avEnviar(aid,after){
   $("dlgBox").innerHTML=`<h2>Enviar vídeo para avaliação</h2>
    <p style="margin:6px 0 0">Como gravar:</p><ul class="mot">
-    <li>Celular parado (apoiado ou com outra pessoa), na altura do quadril, filmando <b>de lado</b>.</li>
-    <li>Corpo inteiro aparecendo, da cabeça ao pé, a uns 4 a 6 metros de distância.</li>
-    <li>Corra no seu ritmo de treino passando pela câmera. 10 a 20 segundos bastam.</li>
-    <li>Lugar claro, roupa justa, de preferência que contraste com o fundo.</li>
+    <li>Celular parado (apoiado ou com outra pessoa), na altura do quadril.</li>
+    <li>Corpo inteiro aparecendo, da cabeça ao pé, a uns 4 a 6 metros.</li>
+    <li>Corra no seu ritmo de treino. 10 a 20 segundos bastam. Na esteira fica ainda melhor.</li>
+    <li>Lugar claro, roupa justa e que contraste com o fundo. Bermuda ou calça justa ajudam a ver o joelho.</li>
+    <li>Se o celular tiver, grave em 60 fps ou em câmera lenta.</li>
     <li>No iPhone: Ajustes &gt; Câmera &gt; Formatos &gt; <b>Mais compatível</b>.</li></ul>
-   <label for="avTp">Ângulo do vídeo</label><select id="avTp"><option value="lateral">De lado</option><option value="frente">De frente</option><option value="costas">De costas</option></select>
-   <label for="avF">Vídeo (até 50 MB)</label><input id="avF" type="file" accept="video/*">
-   <label for="avO">Observação (opcional)</label><textarea id="avO" rows="2" placeholder="Ex.: sinto dor na canela direita, ritmo 5:30/km"></textarea>
+   <label for="avF">Vídeo de lado (obrigatório, até 50 MB)</label><input id="avF" type="file" accept="video/*">
+   <label for="avF2">Vídeo de costas (opcional, até 50 MB)</label><input id="avF2" type="file" accept="video/*">
+   <p class="muted" style="font-size:13px;margin:2px 0 0">O de costas mostra pelve, joelho para dentro, pisada e braços.</p>
+   <label for="avR">Ritmo em que estava correndo (min/km)</label><input id="avR" inputmode="numeric" placeholder="Ex.: 5:30">
+   <label for="avO">Observação (opcional)</label><textarea id="avO" rows="2" placeholder="Ex.: sinto dor na canela direita"></textarea>
    <div class="btns"><button class="btn b1" id="avOk">Enviar</button><button class="btn b3" id="avNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
   $("avNo").onclick=closeDlg;
-  $("avOk").onclick=async()=>{const f=$("avF").files[0];
-    if(!f)return msg("Escolha o vídeo.",1);if(f.size>50*1024*1024)return msg("O vídeo passou de 50 MB. Grave um trecho menor (10 a 20 segundos) ou em 1080p.",1);
-    const ext=(f.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";
-    const path=`${aid}/${Date.now()}.${ext}`;$("avOk").disabled=true;msg("Enviando… pode levar até 1 minuto, não feche o app.");
-    const up=await sb.storage.from("avaliacoes").upload(path,f,{contentType:f.type||"video/mp4"});
+  $("avOk").onclick=async()=>{const f=$("avF").files[0],f2=$("avF2").files[0];
+    if(!f)return msg("Escolha o vídeo de lado.",1);
+    if(f.size>52428800||(f2&&f2.size>52428800))return msg("Um dos vídeos passou de 50 MB. Grave um trecho menor (10 a 20 segundos).",1);
+    let rit=null;const rv=$("avR").value.trim();if(rv){const mm=rv.match(/^(\d{1,2})[:.,](\d{1,2})$/)||rv.match(/^(\d{1,2})$/);if(!mm)return msg("Escreva o ritmo assim: 5:30",1);rit=+mm[1]*60+(+mm[2]||0)}
+    const ext=x=>(x.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";
+    $("avOk").disabled=true;msg("Enviando… pode levar até 1 minuto, não feche o app.");
+    const p1=`${aid}/${Date.now()}_lado.${ext(f)}`,up=await sb.storage.from("avaliacoes").upload(p1,f,{contentType:f.type||"video/mp4"});
     if(up.error){$("avOk").disabled=false;return msg("Não foi possível enviar: "+up.error.message,1)}
-    const{error}=await sb.from("avaliacoes").insert({aluno_id:aid,video_path:path,tipo:$("avTp").value,obs_atleta:$("avO").value.trim()||null});
+    let p2=null;if(f2){p2=`${aid}/${Date.now()}_costas.${ext(f2)}`;const u2=await sb.storage.from("avaliacoes").upload(p2,f2,{contentType:f2.type||"video/mp4"});
+      if(u2.error){await sb.storage.from("avaliacoes").remove([p1]);$("avOk").disabled=false;return msg("Não foi possível enviar o vídeo de costas: "+u2.error.message,1)}}
+    const{error}=await sb.from("avaliacoes").insert({aluno_id:aid,video_path:p1,video2_path:p2,tipo:p2?"lateral+costas":"lateral",ritmo_seg:rit,obs_atleta:$("avO").value.trim()||null});
     if(error){$("avOk").disabled=false;return msg(error.message,1)}
     closeDlg();after&&after()};
   openDlg();
 }
-async function avCard(aid,coach,after){
+async function avCard(aid,coach){
   const{data}=await sb.from("avaliacoes").select("*").eq("aluno_id",aid).order("criado_em",{ascending:false});const L=data||[];
   return `<section class="card" id="avCard"><h2>Avaliação da corrida</h2>
-   <p class="muted" style="margin:4px 0 0">${coach?"Vídeos enviados pelo atleta. Você também pode enviar um vídeo que gravou.":"Envie um vídeo correndo de lado. O treinador analisa sua técnica e devolve um relatório com nota, pontos de melhoria e exercícios."}</p>
-   ${L.length?L.map(a=>`<div class="pill"><div><b>${fmtDA((a.criado_em||"").slice(0,10))}</b> <span class="tag">${esc(a.tipo==="lateral"?"De lado":a.tipo==="frente"?"De frente":"De costas")}</span><br>
-     <span class="venc ${a.status==="analisada"?"ok":"warn"}">${AV_ST[a.status]||esc(a.status)}</span>${a.nota!=null?` <b>Nota ${String(a.nota).replace(".",",")}</b>`:""}
+   <p class="muted" style="margin:4px 0 0">${coach?"Vídeos enviados pelo atleta. Você também pode enviar um vídeo que gravou.":"Envie um vídeo correndo. O treinador analisa sua técnica e devolve um relatório com nota, pontos de melhoria e exercícios."}</p>
+   ${L.length?L.map(a=>`<div class="pill"><div><b>${fmtDA((a.criado_em||"").slice(0,10))}</b> <span class="tag">${a.video2_path||/costas/.test(a.tipo||"")?"Lado + costas":"De lado"}</span><br>
+     <span class="venc ${a.status==="analisada"?"ok":"warn"}">${AV_ST[a.status]||esc(a.status||"")}</span>${a.nota!=null?` <b>Nota ${String(a.nota).replace(".",",")}</b>`:""}
      ${a.obs_atleta?`<br><span class="muted">"${esc(a.obs_atleta)}"</span>`:""}</div>
      <div class="btns" style="margin:0;flex-wrap:nowrap">${coach?`<button class="btn b1" data-avan="${a.id}">${a.status==="analisada"?"Editar":"Analisar"}</button>`:""}${a.status==="analisada"?`<button class="btn b2" data-avver="${a.id}">Ver</button>`:""}${coach||a.status==="enviado"?`<button class="btn bd" data-avdel="${a.id}">Apagar</button>`:""}</div></div>`).join(""):`<div class="empty">Nenhuma avaliação ainda.</div>`}
    <div class="btns"><button class="btn b1" id="avNova">Enviar vídeo</button></div></section>`;
@@ -1244,9 +1328,9 @@ function bindAvCard(aid,coach,after){
   $("avNova").onclick=()=>avEnviar(aid,after);
   document.querySelectorAll("[data-avver]").forEach(b=>b.onclick=()=>avAbrir(b.dataset.avver,coach,after));
   document.querySelectorAll("[data-avan]").forEach(b=>b.onclick=()=>avAnalisar(b.dataset.avan,after));
-  document.querySelectorAll("[data-avdel]").forEach(b=>b.onclick=()=>confirmar("Apagar esta avaliação e o vídeo? Não dá para desfazer.",async()=>{
+  document.querySelectorAll("[data-avdel]").forEach(b=>b.onclick=()=>confirmar("Apagar esta avaliação e os vídeos? Não dá para desfazer.",async()=>{
     const{data:a}=await sb.from("avaliacoes").select("*").eq("id",b.dataset.avdel).single();
-    if(a){const ps=[a.video_path,a.frame_path,...Object.values(a.quadros||{}).map(q=>q.frame_path)].filter(Boolean);if(ps.length)await sb.storage.from("avaliacoes").remove(ps);await sb.from("avaliacoes").delete().eq("id",a.id)}
+    if(a){const ps=[a.video_path,a.video2_path,a.frame_path,...Object.values(a.quadros||{}).map(q=>q.frame_path)].filter(Boolean);if(ps.length)await sb.storage.from("avaliacoes").remove(ps);await sb.from("avaliacoes").delete().eq("id",a.id)}
     after&&after()}));
 }
 async function avPendentesCard(){
@@ -1254,8 +1338,6 @@ async function avPendentesCard(){
   if(!(data||[]).length)return"";
   return `<section class="card"><h2>Vídeos para avaliar</h2>${data.map(a=>{const al=cache.alunos.find(x=>x.id===a.aluno_id);return `<div class="pill"><div><b>${esc(al?al.nome:"Atleta")}</b><br><span class="muted">Enviado em ${fmtDA((a.criado_em||"").slice(0,10))}${a.obs_atleta?` · "${esc(a.obs_atleta)}"`:""}</span></div><button class="btn b1" data-avan="${a.id}">Analisar</button></div>`}).join("")}</section>`;
 }
-
-/* --- ferramenta do treinador --- */
 let AVPOSE=null;
 async function avPose(){
   if(AVPOSE)return AVPOSE;
@@ -1265,90 +1347,120 @@ async function avPose(){
   AVPOSE=await v.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task"},runningMode:"IMAGE",numPoses:1});
   return AVPOSE;
 }
-function avDeLandmarks(lm,perna){
+function avDeLandmarks(lm,tipo,perna){
+  const q=i=>[lm[i].x,lm[i].y];
+  if(tipo==="fro")return{dir:1,P:{ombroD:q(12),ombroE:q(11),cotoveloD:q(14),cotoveloE:q(13),punhoD:q(16),punhoE:q(15),quadrilD:q(24),quadrilE:q(23),joelhoD:q(26),joelhoE:q(25),tornozeloD:q(28),tornozeloE:q(27),calcanharD:q(30),calcanharE:q(29)}};
   const vis=i=>lm[i].visibility??1,ladoE=vis(11)+vis(13)+vis(15)+vis(23)>=vis(12)+vis(14)+vis(16)+vis(24);
   const I=ladoE?{ear:7,sh:11,el:13,wr:15}:{ear:8,sh:12,el:14,wr:16};
   const dir=lm[0].x>=lm[I.ear].x?1:-1;
-  const A=perna==="E"?[25,27]:[26,28],L=perna==="E"?[26,28]:[25,27];
-  const q=i=>[lm[i].x,lm[i].y];
+  let A=perna==="E"?[25,27,29,31]:[26,28,30,32],L=perna==="E"?[26,28]:[25,27];
+  if(perna==="V"){const lowR=lm[28].y>=lm[27].y;A=lowR?[26,28,30,32]:[25,27,29,31];L=lowR?[25,27]:[26,28]}
   return{dir,P:{nariz:q(0),orelha:q(I.ear),ombro:q(I.sh),cotovelo:q(I.el),punho:q(I.wr),quadril:[(lm[23].x+lm[24].x)/2,(lm[23].y+lm[24].y)/2],
-    joelhoA:q(A[0]),tornozeloA:q(A[1]),joelhoL:q(L[0]),tornozeloL:q(L[1])}};
+    joelhoA:q(A[0]),tornozeloA:q(A[1]),calcanharA:q(A[2]),pontaA:q(A[3]),joelhoL:q(L[0]),tornozeloL:q(L[1])}};
 }
 async function avUrl(path){if(!path)return null;const{data}=await sb.storage.from("avaliacoes").createSignedUrl(path,3600);return data?data.signedUrl:null}
+
 async function avAnalisar(id,after){
   const[{data:a},bib]=await Promise.all([sb.from("avaliacoes").select("*").eq("id",id).single(),carregaBib()]);
   if(!a)return alert("Avaliação não encontrada.");
-  const al=cache.alunos.find(x=>x.id===a.aluno_id),pnome=(al?al.nome:"atleta").split(" ")[0].toLowerCase();
+  const al=cache.alunos.find(x=>x.id===a.aluno_id),pnome=(al?al.nome:"atleta").split(" ")[0].toLowerCase(),alt=al&&+al.altura_cm||null;
   const Q=JSON.parse(JSON.stringify(avQuadros(a))),TX=avTextos(a);
-  const st={slot:(AV_SLOTS.find(s=>!Q[s.id])||AV_SLOTS[0]).id,cur:null,saved:null,rec:new Set((a.blocos_rec||[]).map(b=>b.id))};
+  const T=Object.assign({marks:[],fator:1,ritmo_seg:a.ritmo_seg||null,faixas:{}},JSON.parse(JSON.stringify(a.temporais||{})));
+  if(T.ritmo_seg==null)T.ritmo_seg=a.ritmo_seg||null;
+  const VI=JSON.parse(JSON.stringify(a.visual||{}));
+  const ordem=AV_SLOTS.filter(s=>s.fase!=="fro"||a.video2_path);
+  const st={slot:(ordem.find(s=>!Q[s.id])||AV_SLOTS[0]).id,cur:null,saved:null,vid:"lado",rec:new Set((a.blocos_rec||[]).map(b=>b.id))};
+  const linha=(rot,ids)=>`<div class="avSlRow" style="grid-template-columns:70px repeat(${ids.length},minmax(0,1fr))"><b>${rot}</b>${ids.map(id=>`<button class="avSl" data-sl="${id}"></button>`).join("")}</div>`;
   $("dlgBox").innerHTML=`<h2>Análise · ${esc(al?al.nome:"")}</h2>${a.obs_atleta?`<p class="muted" style="margin:4px 0 0">Atleta: "${esc(a.obs_atleta)}"</p>`:""}
-   <div id="avVidW"><p class="muted" style="margin:8px 0 0" id="avVidMsg">Carregando vídeo…</p><video id="avV" playsinline muted controls preload="auto" style="width:100%;max-height:45vh;border-radius:12px;background:#000;display:none"></video></div>
+   ${a.video2_path?`<div class="seg" style="margin-top:10px" id="avVs"><button data-v="lado" aria-pressed="true">Vídeo de lado</button><button data-v="costas" aria-pressed="false">Vídeo de costas</button></div>`:""}
+   <div><p class="muted" style="margin:8px 0 0" id="avVidMsg">Carregando vídeo…</p><video id="avV" playsinline muted controls preload="auto" style="width:100%;max-height:45vh;border-radius:12px;background:#000;display:none"></video></div>
    <div class="btns" style="margin-top:8px"><button class="btn b3" id="avM1">− quadro</button><button class="btn b3" id="avP1">+ quadro</button>
     <select id="avSp" style="width:auto"><option value="1">Velocidade 1x</option><option value="0.5">0,5x</option><option value="0.25" selected>0,25x</option></select></div>
-   <h3 style="margin:14px 0 4px">Quadros do relatório</h3><div id="avSlots"></div>
+   <h3 style="margin:16px 0 4px">1. Quadros (ângulos)</h3><p class="muted" id="avSlCt" style="margin:0 0 6px;font-size:13px"></p>
+   <div id="avSlots">${linha("Direita",["D-contato","D-abs","D-apoio","D-prop"])}${linha("Esquerda",["E-contato","E-abs","E-apoio","E-prop"])}${linha("Costas",["D-fro","E-fro"])}${linha("Voo",["V-voo"])}</div>
    <p style="margin:8px 0 0" id="avQuando"></p>
    <div class="btns"><button class="btn b1" id="avGo">Analisar este quadro</button><label class="btn b3" style="cursor:pointer">Usar foto<input type="file" id="avImg" accept="image/*" style="display:none"></label></div>
    <div id="avCvW" style="display:none;margin-top:10px"><canvas id="avCv" style="width:100%;border-radius:12px;touch-action:none;background:#000"></canvas>
     <p class="muted" style="font-size:13px;margin:4px 0 0" id="avPoseMsg"></p>
     <div class="btns" id="avEdBtns"><button class="btn b1" id="avConf">Confirmar este quadro</button><button class="btn b3" id="avDir">Inverter sentido</button><button class="btn b3" id="avLeg">Trocar pernas</button></div>
-    <div class="btns" id="avSvBtns"><button class="btn b2" id="avBx">Compartilhar imagem</button><button class="btn bd" id="avRm">Remover quadro</button></div></div>
+    <div class="btns" id="avSvBtns"><button class="btn bd" id="avRm">Remover quadro</button></div>
+    <div class="btns"><button class="btn b2" id="avBx">Compartilhar imagem</button></div></div>
    <div id="avRes"></div>
+   <h3 style="margin:18px 0 4px">2. Passadas (tempo)</h3>
+   <p class="muted" style="font-size:13px;margin:0">No vídeo de lado, ande quadro a quadro e marque o momento em que cada pé toca e sai do chão. Marque pelo menos 3 passos seguidos de cada perna.</p>
+   <div class="g2" style="margin-top:6px"><div><label for="avFt">Como o vídeo foi gravado</label><select id="avFt"><option value="1">Normal (30 ou 60 fps)</option><option value="4">Câmera lenta 120 fps</option><option value="8">Câmera lenta 240 fps</option></select></div>
+    <div><label for="avRt">Ritmo no vídeo (min/km)</label><input id="avRt" inputmode="numeric" placeholder="5:30" value="${T.ritmo_seg?fmtT(T.ritmo_seg):""}"></div></div>
+   <div class="avMk"><button class="btn b2" data-mk="cD">Toca D</button><button class="btn b3" data-mk="sD">Sai D</button><button class="btn b2" data-mk="cE">Toca E</button><button class="btn b3" data-mk="sE">Sai E</button></div>
+   <div id="avMarks"></div><div id="avTemp"></div>
+   <h3 style="margin:18px 0 4px">3. Avaliação visual</h3><div id="avVis"></div>
+   <h3 style="margin:18px 0 4px">4. Mensagem e exercícios</h3>
    <label for="avMsg">Mensagem do treinador</label><textarea id="avMsg" rows="4" placeholder="Resumo da análise e o que vamos trabalhar">${esc(a.mensagem||"")}</textarea>
    <label>Blocos recomendados (da biblioteca)</label>
    <div class="avBib">${BIB_CATS.map(c=>{const l=bib.filter(b=>b.categoria===c);return l.length?`<p class="muted" style="margin:8px 0 2px;font-weight:700">${esc(c)}</p>${l.map(b=>`<label class="chk"><input type="checkbox" data-rec="${b.id}" ${st.rec.has(b.id)?"checked":""}> ${esc(b.nome)}</label>`).join("")}`:""}).join("")||`<p class="muted">A biblioteca está vazia.</p>`}</div>
-   <p class="muted" style="font-size:13px;margin:12px 0 0">Ao finalizar, o vídeo é apagado. Ficam guardadas só as imagens dos quadros confirmados (bem leves).</p>
+   <p class="muted" style="font-size:13px;margin:12px 0 0">Ao finalizar, os vídeos são apagados. Ficam guardadas só as imagens dos quadros confirmados (bem leves).</p>
    <div class="btns"><button class="btn b1" id="avSave">Finalizar e enviar ao atleta</button><button class="btn b3" id="avRasc">Salvar rascunho</button><button class="btn b3" id="avNo">Fechar</button></div><div class="msg" id="msg"></div>`;
   $("avNo").onclick=()=>{closeDlg();after&&after()};
-  const V=$("avV"),cv=$("avCv"),ctx=cv.getContext("2d");
-  (async()=>{try{if(!a.video_path)throw new Error("sem vídeo");
-    const u=await avUrl(a.video_path);if(!u)throw new Error("url");const r=await fetch(u);if(!r.ok)throw new Error("download");
-    V.src=URL.createObjectURL(await r.blob());V.style.display="block";V.playbackRate=.25;$("avVidMsg").textContent="";
-    V.onerror=()=>{$("avVidMsg").textContent="Este navegador não abriu o vídeo (formato HEVC do iPhone?). Tente pelo celular, ou tire um print do quadro e use \"Usar foto\"."};
-  }catch(e){$("avVidMsg").textContent=a.video_path?"Não foi possível carregar o vídeo. Use \"Usar foto\" com um print do quadro.":"O vídeo já foi apagado depois da análise. Para trocar um quadro, use \"Usar foto\"."}})();
+  $("avFt").value=String(T.fator||1);
+  const V=$("avV"),cv=$("avCv"),ctx=cv.getContext("2d"),blobs={};
+  const carregaVid=async q=>{const path=q==="costas"?a.video2_path:a.video_path;V.style.display="none";$("avVidMsg").textContent="Carregando vídeo…";
+    try{if(!path)throw new Error("sem");if(!blobs[q]){const u=await avUrl(path);if(!u)throw new Error("url");const r=await fetch(u);if(!r.ok)throw new Error("dl");blobs[q]=URL.createObjectURL(await r.blob())}
+      if(st.vid!==q)return;V.src=blobs[q];V.style.display="block";V.playbackRate=+$("avSp").value;$("avVidMsg").textContent="";
+      V.onerror=()=>{$("avVidMsg").textContent="Este navegador não abriu o vídeo (formato HEVC do iPhone?). Tente pelo celular, ou tire um print do quadro e use \"Usar foto\"."};
+    }catch(e){$("avVidMsg").textContent=path?"Não foi possível carregar o vídeo. Use \"Usar foto\" com um print do quadro.":"O vídeo já foi apagado depois da análise. Para trocar um quadro, use \"Usar foto\"."}};
+  carregaVid("lado");
+  if($("avVs"))$("avVs").onclick=e=>{const b=e.target.closest("button");if(!b)return;st.vid=b.dataset.v;$("avVs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));carregaVid(st.vid)};
   $("avSp").onchange=()=>V.playbackRate=+$("avSp").value;
-  $("avM1").onclick=()=>{V.pause();V.currentTime=Math.max(0,V.currentTime-1/30)};
-  $("avP1").onclick=()=>{V.pause();V.currentTime=Math.min(V.duration||0,V.currentTime+1/30)};
-  const fase=()=>avFase(st.slot.split("-")[1]);
-  const slotsUI=()=>{const n=Object.keys(Q).length;
-    $("avSlots").innerHTML=`<p class="muted" style="margin:0 0 6px;font-size:13px">${n} de 6 confirmados. Toque no quadro que vai analisar.</p>`+["D","E"].map(p=>`<div class="avSlRow"><b>${p==="D"?"Direita":"Esquerda"}</b>${AV_FASES.map(f=>{const id=p+"-"+f.f,q=Q[id];
-      return `<button class="avSl ${q?"feito":""}" data-sl="${id}" aria-pressed="${st.slot===id}">${f.nome}<small>${q?"Nota "+String(avNota(q.pontuacao)??"—").replace(".",","):"vazio"}</small></button>`}).join("")}</div>`).join("");
-    document.querySelectorAll("[data-sl]").forEach(b=>b.onclick=()=>abreSlot(b.dataset.sl));
-    $("avQuando").innerHTML=`<b>${esc(avSlotNome(st.slot))}:</b> pare o vídeo quando ${fase().quando}, com a <b>${st.slot[0]==="D"?"perna direita":"perna esquerda"}</b> no chão.`};
-  const desenha=()=>{const c=st.cur;if(!c)return;const W=cv.width,H=cv.height;ctx.drawImage(c.img,0,0,W,H);
+  $("avM1").onclick=()=>{V.pause();V.currentTime=Math.max(0,V.currentTime-1/60)};
+  $("avP1").onclick=()=>{V.pause();V.currentTime=Math.min(V.duration||0,V.currentTime+1/60)};
+  const fase=()=>avFase(st.slot.split("-")[1]),perna=()=>st.slot[0],tipo=()=>fase().tipo,M=()=>AV_M[tipo()];
+  const slotsUI=()=>{const n=AV_SLOTS.filter(s=>Q[s.id]).length;$("avSlCt").textContent=`${n} de ${AV_SLOTS.length} quadros confirmados. Os de costas e o de voo são opcionais.`;
+    document.querySelectorAll("[data-sl]").forEach(b=>{const id=b.dataset.sl,q=Q[id],f=avFase(id.split("-")[1]);
+      b.className="avSl"+(q?" feito":"");b.setAttribute("aria-pressed",st.slot===id);
+      b.innerHTML=`${id==="V-voo"?"Ponto mais alto":id.endsWith("-fro")?(id[0]==="D"?"Apoio direita":"Apoio esquerda"):f.nome}<small>${q?(f.it.length?"Nota "+String(avNota(q.pontuacao)??"—").replace(".",","):"ok"):"vazio"}</small>`;
+      b.onclick=()=>abreSlot(id)});
+    const p=perna();$("avQuando").innerHTML=`<b>${esc(avSlotNome(st.slot))}:</b> ${tipo()==="fro"?`use o <b>vídeo de costas</b> e pare quando a <b>${p==="D"?"perna direita":"perna esquerda"}</b> estiver no apoio médio.`:st.slot==="V-voo"?`pare quando ${fase().quando}. Serve para calcular a oscilação vertical.`:`pare o vídeo quando ${fase().quando}, com a <b>${p==="D"?"perna direita":"perna esquerda"}</b> no chão.`}`};
+  const desenha=()=>{const c=st.cur;if(!c)return;const W=cv.width,H=cv.height,m=M(),S=perna();ctx.drawImage(c.img,0,0,W,H);
     const p=k=>[c.P[k][0]*W,c.P[k][1]*H],lw=Math.max(2,W/300);
-    ctx.lineWidth=lw;ctx.strokeStyle="#6fd10f";AV_LIG.forEach(([x,y])=>{ctx.beginPath();ctx.moveTo(...p(x));ctx.lineTo(...p(y));ctx.stroke()});
-    const hp=p("quadril");ctx.setLineDash([lw*3,lw*2]);ctx.strokeStyle="#fff";ctx.beginPath();ctx.moveTo(hp[0],hp[1]-H*.3);ctx.lineTo(hp[0],hp[1]+H*.45);ctx.stroke();ctx.setLineDash([]);
-    AV_PTS.forEach(k=>{const[x,y]=p(k);ctx.beginPath();ctx.arc(x,y,lw*2.6,0,7);ctx.fillStyle=k.endsWith("L")?"#f2c230":"#4b2a85";ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle="#fff";ctx.stroke()});
+    ctx.lineWidth=lw;ctx.strokeStyle="#6fd10f";m.lig.forEach(([x,y])=>{ctx.beginPath();ctx.moveTo(...p(x));ctx.lineTo(...p(y));ctx.stroke()});
+    if(tipo()==="lat"){const hp=p("quadril");ctx.setLineDash([lw*3,lw*2]);ctx.strokeStyle="#fff";ctx.beginPath();ctx.moveTo(hp[0],hp[1]-H*.3);ctx.lineTo(hp[0],hp[1]+H*.45);ctx.stroke();ctx.setLineDash([])}
+    m.pts.forEach(k=>{const[x,y]=p(k);ctx.beginPath();ctx.arc(x,y,lw*2.6,0,7);ctx.fillStyle=m.livre(k)||(tipo()==="fro"&&!k.endsWith(S))?"#f2c230":"#4b2a85";ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle="#fff";ctx.stroke()});
     const fs=Math.max(14,W/40);ctx.font=`700 ${fs}px Poppins,sans-serif`;ctx.textBaseline="middle";
-    const lab=(k,txt)=>{const[x,y]=p(k),w=ctx.measureText(txt).width+fs*.6,xx=Math.min(W-w-2,Math.max(2,x+c.dir*fs*.9-(c.dir<0?w:0)));
+    const lab=(k,txt,i)=>{const[x,y0]=p(k),y=y0+(i%2?fs*1.5:0),w=ctx.measureText(txt).width+fs*.6,xx=Math.min(W-w-2,Math.max(2,x+c.dir*fs*.9-(c.dir<0?w:0)));
       ctx.fillStyle="rgba(0,0,0,.65)";ctx.fillRect(xx,y-fs*.7,w,fs*1.4);ctx.fillStyle="#ff9d2e";ctx.fillText(txt,xx+fs*.3,y)};
-    fase().it.forEach(([k])=>{const v=c.valores[k];if(v&&v.valor!=null)lab(AV_LAB[k],Math.round(v.valor)+"°")});
-    const t=`${avSlotNome(st.slot)}`,tw=ctx.measureText(t).width+fs;ctx.fillStyle="rgba(75,42,133,.85)";ctx.fillRect(0,0,tw,fs*1.8);ctx.fillStyle="#fff";ctx.fillText(t,fs/2,fs*.9)};
-  const recalc=()=>{const c=st.cur;if(!c)return;const v=avCalc(c.P,cv.width,cv.height,c.dir);
+    const usados={};fase().it.forEach(([k])=>{const v=c.valores[k];if(!v||v.valor==null)return;const pt=m.lab[k].replace("*",S);usados[pt]=(usados[pt]||0)+1;lab(pt,avNum(Math.round(v.valor),AV_TX[k].un),usados[pt]-1)});
+    const t=avSlotNome(st.slot),tw=ctx.measureText(t).width+fs;ctx.fillStyle="rgba(75,42,133,.85)";ctx.fillRect(0,0,tw,fs*1.8);ctx.fillStyle="#fff";ctx.fillText(t,fs/2,fs*.9)};
+  const recalc=()=>{const c=st.cur;if(!c)return;const v=avCalc(tipo(),c.P,cv.width,cv.height,c.dir,perna());
     fase().it.forEach(([k,mi,ma])=>{const o=c.valores[k]||{min:mi,max:ma};c.valores[k]={valor:v[k],min:o.min,max:o.max}});desenha();resumo()};
-  const resumo=()=>{const vals=st.cur?st.cur.valores:st.saved?st.saved.valores:null;if(!vals){$("avRes").innerHTML="";return}
-    const sc=avScoreV(vals),ed=!!st.cur,its=fase().it.filter(([k])=>vals[k]);
-    $("avRes").innerHTML=`<div class="avScore"><div><small>Pontuação do quadro</small><b>${sc??"—"}/100</b></div><div><small>Nota</small><b>${sc==null?"—":String(avNota(sc)).replace(".",",")}</b></div></div>
-     ${its.map(([k])=>{const i=vals[k],tx=TX[k];return `<details class="avIt ${i.valor==null?"":avOk(i)?"ok":"bad"}"><summary><b>${esc(AV_TX[k].nome)}</b><span>${i.valor==null?"—":String(i.valor).replace(".",",")+"°"} <small>(ideal ${i.min} a ${i.max})</small></span></summary>
+  const itemHtml=(k,i,ed,pref)=>{const tx=TX[k],un=AV_TX[k].un;return `<details class="avIt ${i.valor==null||!avTemFaixa(i)?"":avOk(i)?"ok":"bad"}"><summary><b>${esc(AV_TX[k].nome)}</b><span>${avNum(i.valor,un)} <small>(${avTemFaixa(i)?"ideal "+avFaixa(i):"referência"})</small></span></summary>
       <p class="muted" style="font-size:13px;margin:4px 0">${esc(AV_TX[k].def)}</p>
-      ${ed?`<div class="g2"><div><label>Mínimo ideal</label><input inputmode="numeric" data-ak="${k}" data-f="min" value="${i.min}"></div><div><label>Máximo ideal</label><input inputmode="numeric" data-ak="${k}" data-f="max" value="${i.max}"></div></div>`:""}
-      <label>Consequências</label><textarea rows="2" data-ak="${k}" data-f="cons">${esc(tx.cons)}</textarea>
-      <label>Dica do treinador</label><textarea rows="2" data-ak="${k}" data-f="dica">${esc(tx.dica)}</textarea>
-      <label>Correção / exercícios</label><textarea rows="2" data-ak="${k}" data-f="corr">${esc(tx.corr)}</textarea></details>`}).join("")}`;
-    document.querySelectorAll("[data-ak]").forEach(e=>e.onchange=()=>{const k=e.dataset.ak,f=e.dataset.f;
-      if(f==="min"||f==="max"){const n=num(e.value);if(n!=null&&st.cur){st.cur.valores[k][f]=n;const op=[...document.querySelectorAll("details.avIt")].map(d=>d.open);recalc();document.querySelectorAll("details.avIt").forEach((d,j)=>d.open=op[j])}}
-      else TX[k][f]=e.value})};
-  const mostra=()=>{$("avCvW").style.display=st.cur||st.saved?"block":"none";$("avEdBtns").style.display=st.cur?"flex":"none";$("avSvBtns").style.display=st.saved&&!st.cur?"flex":"none";$("avBx").style.display=st.cur||st.saved?"":"none"};
+      ${ed?`<div class="g2"><div><label>Mínimo ideal</label><input inputmode="decimal" data-${pref}="${k}" data-f="min" value="${i.min??""}"></div><div><label>Máximo ideal</label><input inputmode="decimal" data-${pref}="${k}" data-f="max" value="${i.max??""}"></div></div>`:""}
+      ${tx.cons||tx.dica||tx.corr?`<label>Consequências</label><textarea rows="2" data-tx="${k}" data-f="cons">${esc(tx.cons)}</textarea>
+      <label>Dica do treinador</label><textarea rows="2" data-tx="${k}" data-f="dica">${esc(tx.dica)}</textarea>
+      <label>Correção / exercícios</label><textarea rows="2" data-tx="${k}" data-f="corr">${esc(tx.corr)}</textarea>`:""}</details>`};
+  const bindTx=root=>root.querySelectorAll("[data-tx]").forEach(e=>e.onchange=()=>TX[e.dataset.tx][e.dataset.f]=e.value);
+  const resumo=()=>{const vals=st.cur?st.cur.valores:st.saved?st.saved.valores:null;
+    if(!vals||!fase().it.length){$("avRes").innerHTML=st.slot==="V-voo"&&(st.cur||st.saved)?`<p class="muted" style="margin:8px 0 0">Este quadro serve para calcular a oscilação vertical (aparece em Passadas). Confira se o ponto do quadril e do nariz estão certos.</p>`:"";return}
+    const sc=avScoreV(vals),ed=!!st.cur;
+    $("avRes").innerHTML=`<div class="avScore"><div><small>Pontuação do quadro</small><b>${sc??"—"}/100</b></div><div><small>Nota</small><b>${sc==null?"—":String(avNota(sc)).replace(".",",")}</b></div></div>
+     ${fase().it.filter(([k])=>vals[k]).map(([k])=>itemHtml(k,vals[k],ed,"ak")).join("")}`;
+    bindTx($("avRes"));
+    $("avRes").querySelectorAll("[data-ak]").forEach(e=>e.onchange=()=>{const n=e.value.trim()===""?null:num(e.value);if(!st.cur)return;st.cur.valores[e.dataset.ak][e.dataset.f]=n;
+      const op=[...$("avRes").querySelectorAll("details")].map(d=>d.open);recalc();$("avRes").querySelectorAll("details").forEach((d,j)=>d.open=op[j])})};
+  const mostra=()=>{$("avCvW").style.display=st.cur||st.saved?"block":"none";$("avEdBtns").style.display=st.cur?"flex":"none";$("avSvBtns").style.display=st.saved&&!st.cur?"flex":"none";
+    $("avDir").style.display=tipo()==="lat"?"":"none";$("avLeg").style.display=tipo()==="lat"?"":"none"};
   const abreSlot=async id=>{st.slot=id;st.cur=null;st.saved=Q[id]||null;slotsUI();mostra();resumo();
+    if(tipo()==="fro"&&a.video2_path&&st.vid!=="costas"&&$("avVs"))$("avVs").querySelector('[data-v="costas"]').click();
+    if(tipo()==="lat"&&st.vid!=="lado"&&$("avVs"))$("avVs").querySelector('[data-v="lado"]').click();
     if(st.saved){$("avPoseMsg").textContent="Quadro já confirmado. Para trocar, escolha outro momento do vídeo e toque em \"Analisar este quadro\".";
       const u=await avUrl(st.saved.frame_path);if(!u||st.slot!==id||st.cur)return;
       const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{if(st.slot!==id||st.cur)return;cv.width=im.naturalWidth;cv.height=im.naturalHeight;ctx.drawImage(im,0,0)};im.src=u}};
   const prepara=async(src,w,h)=>{const s=Math.min(1,1280/Math.max(w,h));cv.width=Math.round(w*s);cv.height=Math.round(h*s);
     const off=document.createElement("canvas");off.width=cv.width;off.height=cv.height;off.getContext("2d").drawImage(src,0,0,cv.width,cv.height);
-    const f=fase().f;st.cur={img:off,P:JSON.parse(JSON.stringify(avPad(f))),dir:1,valores:{}};st.saved=null;mostra();$("avPoseMsg").textContent="Detectando o corpo…";recalc();
+    st.cur={img:off,P:JSON.parse(JSON.stringify(avPad(fase().f,perna()))),dir:1,valores:{}};st.saved=null;mostra();$("avPoseMsg").textContent="Detectando o corpo…";recalc();
+    const leg=tipo()==="fro"?"Pontos roxos = perna de apoio.":"Pontos roxos = perna de apoio e pé; amarelos = perna livre.";
     try{const pose=await avPose(),r=pose.detect(off);if(!r.landmarks||!r.landmarks.length)throw new Error("nenhum corpo");
-      const d=avDeLandmarks(r.landmarks[0],st.slot[0]);st.cur.P=d.P;st.cur.dir=d.dir;$("avPoseMsg").textContent="Pontos detectados. Arraste qualquer ponto para ajustar. Pontos roxos = perna de apoio, amarelos = perna livre.";}
-    catch(e){$("avPoseMsg").textContent="Detecção automática indisponível. Arraste os pontos até as articulações (roxo = perna de apoio, amarelo = perna livre).";}
+      const d=avDeLandmarks(r.landmarks[0],tipo(),perna());st.cur.P=d.P;st.cur.dir=d.dir;$("avPoseMsg").textContent="Pontos detectados. Arraste qualquer ponto para ajustar. "+leg}
+    catch(e){$("avPoseMsg").textContent="Detecção automática indisponível. Arraste os pontos até as articulações. "+leg}
     recalc()};
   $("avGo").onclick=()=>{if(!V.videoWidth)return msg("O vídeo ainda não carregou. Se não abrir, use \"Usar foto\".",1);V.pause();prepara(V,V.videoWidth,V.videoHeight)};
   $("avImg").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>prepara(im,im.naturalWidth,im.naturalHeight);im.src=URL.createObjectURL(f);e.target.value=""};
@@ -1356,68 +1468,98 @@ async function avAnalisar(id,after){
   $("avLeg").onclick=()=>{if(!st.cur)return;const P=st.cur.P;[P.joelhoA,P.joelhoL]=[P.joelhoL,P.joelhoA];[P.tornozeloA,P.tornozeloL]=[P.tornozeloL,P.tornozeloA];recalc()};
   let drag=null;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
   cv.onpointerdown=e=>{if(!st.cur)return;const P=st.cur.P,[x,y]=pos(e),r=cv.getBoundingClientRect();let best=null,bd=1e9;
-    AV_PTS.forEach(k=>{const d=Math.hypot((P[k][0]-x)*r.width,(P[k][1]-y)*r.height);if(d<bd){bd=d;best=k}});
+    M().pts.forEach(k=>{const d=Math.hypot((P[k][0]-x)*r.width,(P[k][1]-y)*r.height);if(d<bd){bd=d;best=k}});
     if(bd<40){drag=best;cv.setPointerCapture(e.pointerId);e.preventDefault()}};
   cv.onpointermove=e=>{if(!drag||!st.cur)return;const[x,y]=pos(e);st.cur.P[drag]=[Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y))];recalc()};
   cv.onpointerup=cv.onpointercancel=()=>drag=null;
   const blob=()=>new Promise(r=>{try{cv.toBlob(r,"image/jpeg",.85)}catch(e){r(null)}});
-  const persist=async extra=>{
+  /* passadas */
+  const lerRitmo=()=>{const v=$("avRt").value.trim();if(!v)return null;const m=v.match(/^(\d{1,2})[:.,](\d{1,2})$/)||v.match(/^(\d{1,2})$/);return m?+m[1]*60+(+m[2]||0):T.ritmo_seg};
+  const tempUI=()=>{T.fator=+$("avFt").value;T.ritmo_seg=lerRitmo();const ms=T.marks.slice().sort((x,y)=>x.t-y.t);
+    $("avMarks").innerHTML=ms.length?`<div class="avMl">${ms.map(m=>`<span class="tag">${m.ev[0]==="c"?"Toca":"Sai"} ${m.ev[1]} · ${m.t.toFixed(2).replace(".",",")}s <button class="lnk" data-mdel="${m.t}|${m.ev}" aria-label="Apagar marca">×</button></span>`).join("")}</div>`:`<p class="muted" style="font-size:13px">Nenhuma marca ainda.</p>`;
+    const calc=avTempCalc(T,Q,alt);T.valores={};AV_TEMP.forEach(([k,mi,ma])=>{const f=T.faixas[k]||{};T.valores[k]={valor:calc[k]??null,min:f.min!==undefined?f.min:mi,max:f.max!==undefined?f.max:ma}});
+    const op=[...$("avTemp").querySelectorAll("details")].map(d=>d.open);
+    $("avTemp").innerHTML=AV_TEMP.map(([k])=>itemHtml(k,T.valores[k],true,"tk")).join("")+(!alt?`<p class="muted" style="font-size:13px">Oscilação vertical: falta a altura do atleta no cadastro.</p>`:!Q["V-voo"]?`<p class="muted" style="font-size:13px">Oscilação vertical: confirme o quadro "Voo" e um quadro de apoio médio.</p>`:"");
+    $("avTemp").querySelectorAll("details").forEach((d,j)=>d.open=!!op[j]);
+    bindTx($("avTemp"));
+    $("avTemp").querySelectorAll("[data-tk]").forEach(e=>e.onchange=()=>{const k=e.dataset.tk;T.faixas[k]=T.faixas[k]||{};T.faixas[k][e.dataset.f]=e.value.trim()===""?null:num(e.value);tempUI()});
+    $("avMarks").querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{const[t,ev]=b.dataset.mdel.split("|");T.marks=T.marks.filter(m=>!(String(m.t)===t&&m.ev===ev));tempUI()})};
+  document.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{if(!V.videoWidth)return msg("Carregue o vídeo de lado para marcar as passadas.",1);if(st.vid!=="lado")return msg("Marque as passadas no vídeo de lado.",1);
+    V.pause();T.marks.push({t:Math.round(V.currentTime*1000)/1000,ev:b.dataset.mk});tempUI()});
+  $("avFt").onchange=tempUI;$("avRt").onchange=tempUI;
+  /* visual */
+  const visUI=()=>{$("avVis").innerHTML=AV_VIS.map(k=>{const v=VI[k]||{};return `<div class="avVisR"><b>${esc(AV_TX[k].nome)}</b><div class="seg">${Object.entries(AV_VST).map(([s,[n]])=>`<button data-vk="${k}" data-vs="${s}" aria-pressed="${v.st===s}">${n}</button>`).join("")}</div>
+     ${v.st?`<input data-vo="${k}" placeholder="Observação (opcional)" value="${esc(v.obs||"")}">`:""}</div>`}).join("")+`<p class="muted" style="font-size:13px">Deixe sem marcar o que não der para avaliar no vídeo.</p>`;
+    $("avVis").querySelectorAll("[data-vk]").forEach(b=>b.onclick=()=>{const k=b.dataset.vk;VI[k]=VI[k]||{};VI[k].st=VI[k].st===b.dataset.vs?null:b.dataset.vs;if(!VI[k].st)delete VI[k];visUI()});
+    $("avVis").querySelectorAll("[data-vo]").forEach(e=>e.onchange=()=>{VI[e.dataset.vo].obs=e.value})};
+  /* salvar */
+  const geral=()=>{const pts=[];Object.values(Q).forEach(q=>Object.values(q.valores||{}).forEach(v=>{const p=avPts(v);if(p!=null)pts.push(p)}));
+    Object.values(T.valores||{}).forEach(v=>{const p=avPts(v);if(p!=null)pts.push(p)});Object.values(VI).forEach(v=>{if(v.st)pts.push(AV_VST[v.st][1])});
+    return pts.length?Math.round(pts.reduce((x,y)=>x+y,0)/pts.length):null};
+  const persist=async extra=>{tempUI();
     document.querySelectorAll("[data-rec]").forEach(c=>{const i=+c.dataset.rec;c.checked?st.rec.add(i):st.rec.delete(i)});
     const recs=bib.filter(b=>st.rec.has(b.id)).map(b=>({id:b.id,nome:b.nome,categoria:b.categoria,texto:b.texto||"",itens:b.itens||[]}));
-    const ss=Object.values(Q).map(q=>q.pontuacao).filter(x=>x!=null),sc=ss.length?Math.round(ss.reduce((x,y)=>x+y,0)/ss.length):null;
-    const upd={quadros:Q,itens:Object.keys(TX).map(k=>({k,...TX[k]})),pontuacao:sc,nota:avNota(sc),mensagem:$("avMsg").value.trim()||null,blocos_rec:recs,...(extra||{})};
+    const sc=geral();
+    const upd={quadros:Q,temporais:T,visual:VI,ritmo_seg:T.ritmo_seg,itens:Object.keys(TX).map(k=>({k,...TX[k]})),pontuacao:sc,nota:avNota(sc),mensagem:$("avMsg").value.trim()||null,blocos_rec:recs,...(extra||{})};
     return sb.from("avaliacoes").update(upd).eq("id",a.id)};
   $("avConf").onclick=async()=>{const c=st.cur;if(!c)return;$("avConf").disabled=true;msg("Salvando o quadro…");desenha();
     const b=await blob();if(!b){$("avConf").disabled=false;return msg("Não foi possível gerar a imagem deste quadro.",1)}
     const path=`${a.aluno_id}/q_${a.id}_${st.slot}_${Date.now()}.jpg`,up=await sb.storage.from("avaliacoes").upload(path,b,{contentType:"image/jpeg"});
     if(up.error){$("avConf").disabled=false;return msg("Erro ao salvar a imagem: "+up.error.message,1)}
     const old=Q[st.slot]&&Q[st.slot].frame_path;
-    Q[st.slot]={slot:st.slot,fase:fase().f,perna:st.slot[0],frame_path:path,pontos:{P:c.P,dir:c.dir},valores:c.valores,pontuacao:avScoreV(c.valores)};
+    Q[st.slot]={slot:st.slot,fase:fase().f,perna:perna(),frame_path:path,pontos:{P:c.P,dir:c.dir},W:cv.width,H:cv.height,valores:c.valores,pontuacao:avScoreV(c.valores)};
     const{error}=await persist();$("avConf").disabled=false;if(error)return msg(error.message,1);
     if(old&&old!==path)await sb.storage.from("avaliacoes").remove([old]);
-    const prox=AV_SLOTS.find(s=>!Q[s.id]);
-    if(prox){await abreSlot(prox.id);msg(`Quadro salvo. Próximo: ${avSlotNome(prox.id)}.`)}else{await abreSlot(st.slot);msg("Os 6 quadros estão confirmados. Escreva a mensagem e finalize.")}
+    const prox=ordem.find(s=>!Q[s.id]);
+    if(prox){await abreSlot(prox.id);msg(`Quadro salvo. Próximo: ${avSlotNome(prox.id)}.`)}else{await abreSlot(st.slot);msg("Todos os quadros estão confirmados. Agora as passadas e a avaliação visual.")}
     $("avSlots").scrollIntoView({behavior:"smooth",block:"start"})};
   $("avRm").onclick=()=>{const q=Q[st.slot];if(!q)return;if(!confirm(`Remover o quadro ${avSlotNome(st.slot)}?`))return;
     delete Q[st.slot];persist().then(async({error})=>{if(error)return msg(error.message,1);if(q.frame_path)await sb.storage.from("avaliacoes").remove([q.frame_path]);abreSlot(st.slot);msg("Quadro removido.")})};
   $("avBx").onclick=async()=>{let b=null;if(st.cur){desenha();b=await blob()}else if(st.saved){const u=await avUrl(st.saved.frame_path);if(u)b=await (await fetch(u)).blob()}
     if(b)avCompartilhar([[b,`avaliacao_${pnome}_${st.slot}.jpg`]],avSlotNome(st.slot))};
-  const fin=async final=>{const n=Object.keys(Q).length;
+  const fin=async final=>{const n=AV_SLOTS.filter(s=>Q[s.id]).length;
     if(final&&!n)return msg("Confirme pelo menos um quadro antes de finalizar.",1);
-    if(final&&n<6&&!confirm(`Só ${n} de 6 quadros confirmados. Finalizar mesmo assim?${a.video_path?"\nO vídeo será apagado.":""}`))return;
+    const faltam=ordem.filter(s=>s.fase!=="voo"&&!Q[s.id]).length;
+    if(final&&faltam&&!confirm(`Faltam ${faltam} quadros. Finalizar mesmo assim?${a.video_path||a.video2_path?"\nOs vídeos serão apagados.":""}`))return;
+    if(final&&!faltam&&(a.video_path||a.video2_path)&&!confirm("Finalizar? Os vídeos serão apagados."))return;
     if(st.cur&&!confirm("O quadro que está na tela ainda não foi confirmado e não vai entrar no relatório. Continuar?"))return;
     $("avSave").disabled=$("avRasc").disabled=true;msg("Salvando…");
-    const{error}=await persist(final?{status:"analisada",analisada_em:new Date().toISOString(),video_path:null,frame_path:null}:null);
+    const{error}=await persist(final?{status:"analisada",analisada_em:new Date().toISOString(),video_path:null,video2_path:null,frame_path:null}:null);
     $("avSave").disabled=$("avRasc").disabled=false;if(error)return msg(error.message,1);
-    if(final){const rm=[a.video_path,a.frame_path].filter(p=>p&&!Object.values(Q).some(q=>q.frame_path===p));if(rm.length)await sb.storage.from("avaliacoes").remove(rm);
+    if(final){const rm=[a.video_path,a.video2_path,a.frame_path].filter(p=>p&&!Object.values(Q).some(q=>q.frame_path===p));if(rm.length)await sb.storage.from("avaliacoes").remove(rm);
       closeDlg();after&&after();avAbrir(a.id,true,after)}else msg("Rascunho salvo.")};
   $("avSave").onclick=()=>fin(true);$("avRasc").onclick=()=>fin(false);
-  abreSlot(st.slot);
+  tempUI();visUI();abreSlot(st.slot);
   openDlg();
 }
 async function avAbrir(id,coach,after){
   const{data:a}=await sb.from("avaliacoes").select("*").eq("id",id).single();if(!a)return;
-  const al=coach?cache.alunos.find(x=>x.id===a.aluno_id):me,Q=avQuadros(a),TX=avTextos(a);
-  const qs=AV_SLOTS.map(s=>Q[s.id]).filter(Boolean);
-  const urls=await Promise.all(qs.map(q=>avUrl(q.frame_path)));
+  const al=coach?cache.alunos.find(x=>x.id===a.aluno_id):me,Q=avQuadros(a),TX=avTextos(a),T=a.temporais||{},TV=T.valores||{},VI=a.visual||{};
+  const qs=AV_SLOTS.map(s=>Q[s.id]).filter(q=>q&&q.fase!=="voo"),urls=await Promise.all(qs.map(q=>avUrl(q.frame_path)));
   const sc=a.pontuacao!=null?Math.round(a.pontuacao):null;
-  const ruins={},bons={};qs.forEach(q=>Object.entries(q.valores||{}).forEach(([k,v])=>{if(v.valor==null)return;(avOk(v)?bons:ruins)[k]=(avOk(v)?bons:ruins)[k]||[];(avOk(v)?bons:ruins)[k].push({q,v})}));
-  const ordem=Object.keys(AV_TX),okK=ordem.filter(k=>bons[k]&&!ruins[k]),badK=ordem.filter(k=>ruins[k]);
-  const tot=qs.reduce((n,q)=>n+Object.values(q.valores||{}).filter(v=>v.valor!=null).length,0),totOk=qs.reduce((n,q)=>n+Object.values(q.valores||{}).filter(avOk).length,0);
+  const ruins={},bons={},add=(o,k,x)=>{(o[k]=o[k]||[]).push(x)};
+  qs.forEach(q=>Object.entries(q.valores||{}).forEach(([k,v])=>{if(v.valor==null||!avTemFaixa(v))return;add(avOk(v)?bons:ruins,k,{onde:avSlotNome(q.slot),v})}));
+  Object.entries(TV).forEach(([k,v])=>{if(v.valor==null||!avTemFaixa(v))return;add(avOk(v)?bons:ruins,k,{onde:"passadas",v})});
+  Object.entries(VI).forEach(([k,v])=>{if(!v.st)return;add(v.st==="bom"?bons:ruins,k,{onde:"visual",vis:v})});
+  const ord=Object.keys(AV_TX),badK=ord.filter(k=>ruins[k]),okK=ord.filter(k=>bons[k]&&!ruins[k]);
+  const tv=AV_TEMP.filter(([k])=>TV[k]&&TV[k].valor!=null),vis=AV_VIS.filter(k=>VI[k]&&VI[k].st);
+  const tab=(q)=>`<table class="relT" style="margin-top:6px"><tbody>${avFase(q.fase).it.filter(([k])=>q.valores&&q.valores[k]&&q.valores[k].valor!=null).map(([k])=>{const v=q.valores[k];return `<tr><td><span class="avDot ${avOk(v)?"ok":"bad"}"></span>${esc(AV_TX[k].nome)}</td><td class="n"><b>${avNum(v.valor,AV_TX[k].un)}</b></td><td class="n muted">${avFaixa(v)}</td></tr>`}).join("")}</tbody></table>`;
+  const onde=(r,k)=>r.map(x=>x.vis?(x.vis.st==="corrigir"?"Visual: corrigir":"Visual: atenção")+(x.vis.obs?` (${esc(x.vis.obs)})`:""):`${x.onde==="passadas"?"Passadas":esc(x.onde)} (${avNum(x.v.valor,AV_TX[k].un)})`).join("; ");
   $("dlgBox").innerHTML=`<div class="rel avRel"><div class="relHd"><div><div class="relMarca">To Run <span>RP10s</span></div><h2 style="margin-top:6px">Avaliação da corrida</h2>
-     <p class="muted" style="margin:2px 0 0">${esc(al?al.nome:"")} · ${fmtDA((a.analisada_em||a.criado_em||"").slice(0,10))}</p></div></div>
+     <p class="muted" style="margin:2px 0 0">${esc(al?al.nome:"")} · ${fmtDA((a.analisada_em||a.criado_em||"").slice(0,10))}${a.ritmo_seg?` · ritmo ${fmtT(a.ritmo_seg)}/km`:""}</p></div></div>
    <div class="avScore" style="margin-top:4px"><div><small>Pontuação geral</small><b>${sc??"—"}/100</b></div><div><small>Nota</small><b>${a.nota==null?"—":String(a.nota).replace(".",",")}</b></div></div>
    ${sc!=null?`<div class="avBar"><div style="width:${sc}%"></div></div>`:""}
-   <p style="margin:10px 0 0"><b>${totOk}</b> de ${tot} medidas dentro do ideal, em ${qs.length} quadro${qs.length===1?"":"s"}.</p>
+   <p style="margin:10px 0 0"><b>${okK.length}</b> pontos dentro do ideal e <b>${badK.length}</b> para melhorar.</p>
    ${a.mensagem?`<h3 style="margin:16px 0 4px">Mensagem do treinador</h3><p style="margin:0;white-space:pre-line">${esc(a.mensagem)}</p>`:""}
+   ${tv.length?`<h3 style="margin:18px 0 4px">Passadas</h3><table class="relT"><tbody>${tv.map(([k])=>{const v=TV[k];return `<tr><td>${avTemFaixa(v)?`<span class="avDot ${avOk(v)?"ok":"bad"}"></span>`:""}${esc(AV_TX[k].nome)}</td><td class="n"><b>${avNum(v.valor,AV_TX[k].un)}</b></td><td class="n muted">${avFaixa(v)}</td></tr>`}).join("")}</tbody></table>`:""}
    ${qs.map((q,i)=>`<div class="avQ"><h3 style="margin:0 0 6px">${esc(avSlotNome(q.slot))} <span class="muted" style="font-size:14px;font-style:normal;font-weight:600">· nota ${String(avNota(q.pontuacao)??"—").replace(".",",")}</span></h3>
-     ${urls[i]?`<img src="${esc(urls[i])}" alt="Quadro ${esc(avSlotNome(q.slot))} com os ângulos marcados" style="width:100%;border-radius:12px;display:block">`:""}
-     <table class="relT" style="margin-top:6px"><tbody>${avFase(q.fase).it.filter(([k])=>q.valores&&q.valores[k]&&q.valores[k].valor!=null).map(([k])=>{const v=q.valores[k];return `<tr><td><span class="avDot ${avOk(v)?"ok":"bad"}"></span>${esc(AV_TX[k].nome)}</td><td class="n"><b>${String(v.valor).replace(".",",")}°</b></td><td class="n muted">${v.min} a ${v.max}</td></tr>`}).join("")}</tbody></table></div>`).join("")}
-   ${badK.length?`<h3 style="margin:18px 0 4px">Pontos a melhorar</h3>${badK.map(k=>`<div class="avIt bad"><b>${esc(AV_TX[k].nome)}</b><p class="muted" style="margin:2px 0 0;font-size:13px">Fora do ideal em: ${ruins[k].map(x=>esc(avSlotNome(x.q.slot))+" ("+String(x.v.valor).replace(".",",")+"°)").join("; ")}</p>
+     ${urls[i]?`<img src="${esc(urls[i])}" alt="Quadro ${esc(avSlotNome(q.slot))} com os ângulos marcados" style="width:100%;border-radius:12px;display:block">`:""}${tab(q)}</div>`).join("")}
+   ${vis.length?`<h3 style="margin:18px 0 4px">Avaliação visual</h3><table class="relT"><tbody>${vis.map(k=>`<tr><td><span class="avDot ${VI[k].st==="bom"?"ok":VI[k].st==="atencao"?"warn":"bad"}"></span>${esc(AV_TX[k].nome)}${VI[k].obs?`<br><span class="muted">${esc(VI[k].obs)}</span>`:""}</td><td class="n"><b>${AV_VST[VI[k].st][0]}</b></td></tr>`).join("")}</tbody></table>`:""}
+   ${badK.length?`<h3 style="margin:18px 0 4px">Pontos a melhorar</h3>${badK.map(k=>`<div class="avIt bad"><b>${esc(AV_TX[k].nome)}</b><p class="muted" style="margin:2px 0 0;font-size:13px">${onde(ruins[k],k)}</p>
      ${TX[k].cons?`<p style="margin:4px 0 0"><b>Por que importa:</b> ${esc(TX[k].cons)}</p>`:""}${TX[k].dica?`<p style="margin:4px 0 0"><b>Dica:</b> ${esc(TX[k].dica)}</p>`:""}${TX[k].corr?`<p style="margin:4px 0 0"><b>Como corrigir:</b> ${esc(TX[k].corr)}</p>`:""}</div>`).join("")}`:""}
-   ${okK.length?`<h3 style="margin:18px 0 4px">Pontos dentro do ideal</h3>${okK.map(k=>`<div class="avIt ok"><b>${esc(AV_TX[k].nome)}</b>${TX[k].dica?`<p style="margin:4px 0 0"><b>Dica:</b> ${esc(TX[k].dica)}</p>`:""}</div>`).join("")}`:""}
+   ${okK.length?`<h3 style="margin:18px 0 4px">Pontos dentro do ideal</h3><p style="margin:0">${okK.map(k=>esc(AV_TX[k].nome)).join(" · ")}</p>`:""}
    ${(a.blocos_rec||[]).length?`<h3 style="margin:18px 0 4px">Exercícios recomendados</h3>${a.blocos_rec.map(b=>`<div class="avIt"><b>${esc(b.nome)}</b> <span class="tag">${esc(b.categoria||"")}</span>${(b.itens||[]).length?`<ul class="mot">${itensTxt(b.itens)}</ul>`:""}${b.texto?`<p style="margin:4px 0 0;white-space:pre-line">${esc(b.texto)}</p>`:""}</div>`).join("")}`:""}
-   <p class="muted" style="font-size:12px;margin-top:14px">Ângulos medidos em quadros do vídeo (contato inicial, apoio médio e propulsão de cada perna). São uma referência para o treino, não um diagnóstico.</p></div>
+   <p class="muted" style="font-size:12px;margin-top:14px">Medidas feitas a partir de vídeo de celular. São uma referência para o treino, não um diagnóstico.</p></div>
    <div class="btns noprint">${urls.some(Boolean)?`<button class="btn b1" id="avZap">Compartilhar imagens</button>`:""}<button class="btn b2" id="avPr">Salvar PDF / imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
   $("avCl").onclick=closeDlg;$("avPr").onclick=()=>window.print();
   if(coach)$("avEd").onclick=()=>avAnalisar(a.id,after);

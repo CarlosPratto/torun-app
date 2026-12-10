@@ -321,3 +321,7 @@ create table if not exists public.avaliacoes (
 -- RLS: atleta envia/lê as suas; treinador tudo. Bucket privado "avaliacoes" (50 MB), pastas {uid}/...
 grant select, insert, update, delete on public.avaliacoes to authenticated;
 alter table public.avaliacoes add column if not exists quadros jsonb; -- 6 quadros: D/E × contato, apoio, propulsão
+alter table public.avaliacoes add column if not exists video2_path text;  -- vídeo de costas (opcional)
+alter table public.avaliacoes add column if not exists ritmo_seg int;
+alter table public.avaliacoes add column if not exists temporais jsonb;   -- marcas de passada e resultados
+alter table public.avaliacoes add column if not exists visual jsonb;      -- checklist visual
