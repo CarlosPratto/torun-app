@@ -294,3 +294,4 @@ create policy calendario_aluno_ins on public.calendario for insert to authentica
 create policy calendario_aluno_upd on public.calendario for update to authenticated using (aluno_id = auth.uid() or public.e_treinador()) with check (aluno_id = auth.uid() or public.e_treinador());
 create policy calendario_aluno_del on public.calendario for delete to authenticated using (aluno_id = auth.uid() or public.e_treinador());
 grant select, insert, update, delete on public.calendario to authenticated;
+alter table public.calendario add column if not exists colocacao text, add column if not exists resultado_obs text;
