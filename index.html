@@ -1738,8 +1738,14 @@ async function avAbrir(id,coach,after){
      return `<h3 style="margin:18px 0 4px">Referências científicas</h3><ol class="avRefs">${us.map(r=>`<li>${esc(AV_REF[r][1])}</li>`).join("")}</ol>`})()}
    ${a.modelo==="completa"&&a.origem==="compra"&&a.analisada_em?`<div class="avPix" style="margin-top:16px"><b style="font-size:18px">Reavaliação${+cfg.desconto_pct?` com ${cfg.desconto_pct}% de desconto`:""}</b><small>Libera a partir de ${fmtDt(new Date(new Date(a.analisada_em).getTime()+cfg.reav_semanas*7*864e5))}. Envie um vídeo novo pelo app para comparar a evolução.</small></div>`:""}
    <p class="muted" style="font-size:12px;margin-top:14px">As faixas ideais são referências de treino baseadas nesses estudos: não existe um valor único "correto" para todo corredor. Medidas feitas com vídeo de celular (2D), cuja confiabilidade é boa quando se observa a média de vários passos (Dingenen et al., 2018). Não é um diagnóstico.</p></div>
-   <div class="btns noprint">${urls.some(Boolean)?`<button class="btn b1" id="avZap">Compartilhar imagens</button>`:""}<button class="btn b2" id="avPr">Salvar PDF / imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
+   <div class="btns noprint"><button class="btn b1" id="avPdf">Enviar relatório (PDF)</button>${urls.some(Boolean)?`<button class="btn b2" id="avZap">Compartilhar imagens</button>`:""}<button class="btn b3" id="avPr">Imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
   $("avCl").onclick=closeDlg;$("avPr").onclick=()=>window.print();
+  $("avPdf").onclick=async()=>{const bt=$("avPdf"),t0=bt.textContent;bt.disabled=true;bt.textContent="Gerando PDF…";
+    try{const blob=await avPdfGerar(avPdfBlocos(a,al,sc,simp,TV,tv,qs,VI,vis,badK,okK,ruins,TX,onde),urls);
+      const pn=(al&&al.nome?al.nome:"atleta").split(" ")[0].normalize("NFD").replace(/[^A-Za-z0-9]/g,"");
+      await avPdfEnviar(blob,`Avaliacao_${pn}_${(a.analisada_em||a.criado_em||"").slice(0,10)}.pdf`,avTextoZap(al&&al.nome,a,badK))}
+    catch(e){alert("Não foi possível gerar o PDF: "+(e&&e.message||e))}
+    bt.disabled=false;bt.textContent=t0};
   if(coach)$("avEd").onclick=()=>avAnalisar(a.id,after);
   if($("avZap"))$("avZap").onclick=async()=>{const pn=(al&&al.nome?al.nome:"atleta").split(" ")[0].toLowerCase();
     try{const fs=[];for(let i=0;i<qs.length;i++)if(urls[i])fs.push([await (await fetch(urls[i])).blob(),`avaliacao_${pn}_${i+1}.jpg`]);
@@ -1760,6 +1766,88 @@ async function avCompartilhar(lista,texto){
   if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,text:texto});return}catch(e){if(e.name==="AbortError")return}}
   for(const[b,n]of lista){const u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download=n;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);await new Promise(r=>setTimeout(r,300))}
   alert(lista.length>1?"Imagens baixadas. Agora é só anexar no WhatsApp do atleta.":"Imagem baixada. Agora é só anexar no WhatsApp do atleta.")}
+/* ================= relatório da avaliação em PDF (sem bibliotecas) ================= */
+function avPdfBlocos(a,al,sc,simp,TV,tv,qs,VI,vis,badK,okK,ruins,TX,onde){
+  const B=[],nm=k=>AV_TX[k].nome;
+  B.push({t:"h1",s:(a.origem==="reavaliacao"?"Reavaliação":"Avaliação")+" da corrida"});
+  B.push({t:"b",s:simp?"Simples · feedback técnico":"Completa"});
+  B.push({t:"m",s:[al&&al.nome,fmtDA((a.analisada_em||a.criado_em||"").slice(0,10)),a.ritmo_seg?"ritmo "+fmtT(a.ritmo_seg)+"/km":""].filter(Boolean).join(" · ")});
+  if(sc!=null)B.push({t:"score",sc,nota:a.nota==null?"—":String(a.nota).replace(".",","),ok:okK.length,bad:badK.length});
+  if(a.mensagem){B.push({t:"h3",s:simp?"Feedback técnico":"Mensagem do treinador"});B.push({t:"p",s:a.mensagem})}
+  if(tv.length){B.push({t:"h3",s:"Passadas"});B.push({t:"rows",rows:tv.map(([k])=>{const v=TV[k];return{dot:avTemFaixa(v)?(avOk(v)?"ok":"bad"):null,l:nm(k),v:avNum(v.valor,AV_TX[k].un),r:avFaixa(v)}})})}
+  qs.forEach((q,i)=>{B.push({t:"h3",s:avSlotNome(q.slot)+"  ·  nota "+String(avNota(q.pontuacao)??"—").replace(".",",")});B.push({t:"img",i});
+    const rows=avFase(q.fase).it.filter(([k])=>q.valores&&q.valores[k]&&q.valores[k].valor!=null).map(([k])=>{const v=q.valores[k];return{dot:avOk(v)?"ok":"bad",l:nm(k),v:avNum(v.valor,AV_TX[k].un),r:avFaixa(v)}});
+    if(rows.length)B.push({t:"rows",rows})});
+  if(vis.length){B.push({t:"h3",s:"Avaliação visual"});B.push({t:"rows",rows:vis.map(k=>({dot:VI[k].st==="bom"?"ok":VI[k].st==="atencao"?"warn":"bad",l:nm(k),sub:VI[k].obs||"",v:AV_VST[VI[k].st][0],r:""}))})}
+  if(badK.length){B.push({t:"h3",s:"Pontos a melhorar"});badK.forEach(k=>B.push({t:"box",title:nm(k),sub:onde(ruins[k],k).replace(/&[a-z#0-9]+;/g,m=>({"&amp;":"&","&lt;":"<","&gt;":">","&quot;":'"',"&#39;":"'"}[m]||m)),
+    lines:[["Por que importa: ",TX[k].cons],["Dica: ",TX[k].dica],["Como corrigir: ",TX[k].corr]].filter(x=>x[1]),ref:"Referências: "+avRefCurta(k)}))}
+  if(okK.length){B.push({t:"h3",s:"Pontos dentro do ideal"});B.push({t:"p",s:okK.map(nm).join(" · ")})}
+  if((a.blocos_rec||[]).length){B.push({t:"h3",s:"Exercícios recomendados"});a.blocos_rec.forEach(b=>B.push({t:"box",title:b.nome+(b.categoria?"  ("+b.categoria+")":""),sub:"",
+    lines:(b.itens||[]).map(e=>["• ",e.ex+(e.se||e.re?" · "+(e.se?e.se+" × ":"")+(e.re||""):"")+(e.ca?" · "+e.ca:"")]).concat(b.texto?[["",b.texto]]:[]),ref:""}))}
+  const us=[...new Set([...badK,...okK].flatMap(k=>AV_REFK[k]||[]).concat(["dingenen"]))].filter(r=>AV_REF[r]).sort((x,y)=>AV_REF[x][1].localeCompare(AV_REF[y][1]));
+  B.push({t:"h3",s:"Referências científicas"});us.forEach((r,i)=>B.push({t:"small",s:(i+1)+". "+AV_REF[r][1]}));
+  B.push({t:"gap"});B.push({t:"small",s:"As faixas ideais são referências de treino baseadas nesses estudos: não existe um valor único \"correto\" para todo corredor. Medidas feitas com vídeo de celular (2D), cuja confiabilidade é boa quando se observa a média de vários passos (Dingenen et al., 2018). Não é um diagnóstico."});
+  return B}
+async function avPdfGerar(B,urls){
+  const W=1240,H=1754,M=90,CW=W-2*M,F="Poppins, Helvetica, Arial, sans-serif",ROXO="#4b2a85",VERDE="#6fd10f",TX="#1d1233",MUT="#5b4d78";
+  const imgs=await Promise.all(urls.map(async u=>{if(!u)return null;try{return await createImageBitmap(await (await fetch(u)).blob())}catch(e){return null}}));
+  try{await document.fonts.ready}catch(e){}
+  const pages=[];let cv,c,y,pn=0;
+  const novaPag=()=>{cv=document.createElement("canvas");cv.width=W;cv.height=H;c=cv.getContext("2d");pages.push(cv);pn++;
+    c.fillStyle="#fff";c.fillRect(0,0,W,H);c.fillStyle=ROXO;c.fillRect(0,0,W,pn===1?150:90);
+    c.font=`italic 800 ${pn===1?46:32}px ${F}`;c.fillStyle="#fff";c.textBaseline="middle";const yy=pn===1?75:45;c.fillText("To Run ",M,yy);c.fillStyle=VERDE;c.fillText("RP10s",M+c.measureText("To Run ").width,yy);
+    c.textBaseline="alphabetic";y=(pn===1?150:90)+60};
+  const cabe=h=>{if(y+h>H-90){novaPag()}};
+  const linhas=(s,font,w)=>{c.font=font;const out=[];String(s||"").split("\n").forEach(par=>{const ws=par.split(/\s+/);let l="";ws.forEach(wd=>{const t=l?l+" "+wd:wd;if(c.measureText(t).width>w&&l){out.push(l);l=wd}else l=t});out.push(l)});return out};
+  const texto=(s,font,cor,lh,x=M,w=CW)=>{linhas(s,font,w).forEach(l=>{cabe(lh);c.font=font;c.fillStyle=cor;c.fillText(l,x,y+lh*.75);y+=lh})};
+  const dot=(cor,x,yy)=>{c.fillStyle={ok:"#2e9d4a",bad:"#d23b3b",warn:"#e0a800"}[cor];c.beginPath();c.arc(x,yy,9,0,7);c.fill()};
+  novaPag();
+  const imH=i=>{const im=imgs[i];if(!im)return 0;let h=im.height*CW/im.width;return Math.min(h,H*0.45)+16};
+  for(let bi=0;bi<B.length;bi++){const b=B[bi],nx=B[bi+1]||{};
+    if(b.t==="h1")texto(b.s,`italic 800 52px ${F}`,TX,64);
+    else if(b.t==="b")texto(b.s,`600 30px ${F}`,TX,42);
+    else if(b.t==="m")texto(b.s,`400 28px ${F}`,MUT,40);
+    else if(b.t==="gap")y+=20;
+    else if(b.t==="h3"){y+=26;cabe(70+(nx.t==="img"?imH(nx.i):nx.t==="box"?260:nx.t==="score"?200:70));texto(b.s,`italic 800 36px ${F}`,ROXO,48);y+=6}
+    else if(b.t==="p")texto(b.s,`400 28px ${F}`,TX,40);
+    else if(b.t==="small")texto(b.s,`400 22px ${F}`,MUT,32);
+    else if(b.t==="score"){y+=20;cabe(230);const bw=(CW-24)/2;[["Pontuação geral",b.sc+"/100"],["Nota",b.nota]].forEach(([l,v],i)=>{const x=M+i*(bw+24);c.fillStyle="#f1ecfa";c.fillRect(x,y,bw,130);
+        c.fillStyle=MUT;c.font=`400 24px ${F}`;c.fillText(l,x+28,y+42);c.fillStyle=ROXO;c.font=`italic 800 56px ${F}`;c.fillText(v,x+28,y+108)});y+=150;
+      c.fillStyle="#e6dff3";c.fillRect(M,y,CW,16);c.fillStyle=VERDE;c.fillRect(M,y,CW*Math.max(0,Math.min(100,b.sc))/100,16);y+=40;
+      texto(`${b.ok} pontos dentro do ideal e ${b.bad} para melhorar.`,`600 28px ${F}`,TX,40)}
+    else if(b.t==="rows"){for(const r of b.rows){const ls=linhas(r.l,`400 26px ${F}`,CW*0.5),ss=r.sub?linhas(r.sub,`400 22px ${F}`,CW*0.5):[],h=Math.max(58,ls.length*36+ss.length*30+22);cabe(h);
+        if(r.dot)dot(r.dot,M+10,y+30);let yy=y+38;c.fillStyle=TX;c.font=`400 26px ${F}`;ls.forEach(l=>{c.fillText(l,M+32,yy);yy+=36});c.fillStyle=MUT;c.font=`400 22px ${F}`;ss.forEach(l=>{c.fillText(l,M+32,yy-6);yy+=30});
+        c.textAlign="right";c.fillStyle=TX;c.font=`700 26px ${F}`;c.fillText(r.v,M+CW*0.78,y+38);c.fillStyle=MUT;c.font=`400 24px ${F}`;c.fillText(r.r,M+CW,y+38);c.textAlign="left";
+        y+=h;c.fillStyle="#e6dff3";c.fillRect(M,y-1,CW,2)}y+=10}
+    else if(b.t==="img"){const im=imgs[b.i];if(im){let w=CW,h=im.height*w/im.width;if(h>H*0.45){h=H*0.45;w=im.width*h/im.height}cabe(h+16);c.drawImage(im,M+(CW-w)/2,y,w,h);y+=h+16}}
+    else if(b.t==="box"){const x=M+28,w=CW-56;const tl=linhas(b.title,`700 28px ${F}`,w),sl=b.sub?linhas(b.sub,`400 22px ${F}`,w):[],
+        ll=b.lines.map(([k,v])=>linhas(k+v,`400 25px ${F}`,w)),rl=b.ref?linhas(b.ref,`400 20px ${F}`,w):[];
+      const h=24+tl.length*38+sl.length*30+ll.reduce((s,x)=>s+x.length*35+6,0)+rl.length*28+20;
+      if(h<H-400)cabe(h+14);const y0=y;c.fillStyle="#faf8fd";c.fillRect(M,y0,CW,h);c.fillStyle=b.lines.length&&b.ref?"#d23b3b":VERDE;c.fillRect(M,y0,8,h);y+=24;
+      const put=(ls,font,cor,lh)=>ls.forEach(l=>{if(y+lh>H-90){novaPag()}c.font=font;c.fillStyle=cor;c.fillText(l,x,y+lh*.75);y+=lh});
+      put(tl,`700 28px ${F}`,TX,38);put(sl,`400 22px ${F}`,MUT,30);ll.forEach(ls=>{put(ls,`400 25px ${F}`,TX,35);y+=6});put(rl,`400 20px ${F}`,MUT,28);y+=34}
+  }
+  pages.forEach((p,i)=>{const g=p.getContext("2d");g.font=`400 20px ${F}`;g.fillStyle=MUT;g.textAlign="right";g.fillText(`${i+1}/${pages.length}`,W-M,H-45);g.textAlign="left";g.fillText("To Run RP10s · Avaliação da corrida",M,H-45)});
+  const jpgs=await Promise.all(pages.map(p=>new Promise(r=>p.toBlob(b=>r(b),"image/jpeg",0.88)).then(b=>b.arrayBuffer()).then(x=>new Uint8Array(x))));
+  return avPdfMontar(jpgs,W,H)}
+function avPdfMontar(jpgs,W,H){
+  const enc=new TextEncoder(),parts=[],off=[];let n=0;const add=x=>{const u=typeof x==="string"?enc.encode(x):x;parts.push(u);n+=u.length};
+  const obj=(id,fn)=>{off[id]=n;add(id+" 0 obj\n");fn();add("\nendobj\n")};
+  const np=jpgs.length,pw=595.28,ph=841.89;add("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  obj(1,()=>add("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2,()=>add(`<< /Type /Pages /Count ${np} /Kids [${jpgs.map((_,i)=>(3+i*3)+" 0 R").join(" ")}] >>`));
+  jpgs.forEach((j,i)=>{const p=3+i*3,cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(p,()=>add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>`));
+    obj(p+1,()=>{add(`<< /Length ${cs.length} >>\nstream\n`);add(cs);add("\nendstream")});
+    obj(p+2,()=>{add(`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>\nstream\n`);add(j);add("\nendstream")})});
+  const tot=3+np*3,xr=n;add(`xref\n0 ${tot}\n0000000000 65535 f \n`);for(let i=1;i<tot;i++)add(String(off[i]).padStart(10,"0")+" 00000 n \n");
+  add(`trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts,{type:"application/pdf"})}
+async function avPdfEnviar(blob,nome,texto){
+  const file=new File([blob],nome,{type:"application/pdf"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:texto});return}catch(e){if(e.name==="AbortError")return}}
+  const u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);
+  alert("PDF baixado. Agora é só anexar no WhatsApp do atleta.")}
 function avTextoZap(nome,a,badK){
   return `Avaliação da corrida${nome?" - "+nome.split(" ")[0]:""}\nNota: ${a.nota==null?"—":String(a.nota).replace(".",",")} (${a.pontuacao==null?"—":Math.round(a.pontuacao)}/100)`+((badK||[]).length?`\nPontos a melhorar: ${badK.map(k=>AV_TX[k].nome).join(", ")}`:"")+(a.mensagem?`\n\n${a.mensagem}`:"")+`\n\nRelatório completo no app To Run RP10s, aba Evolução.`}
 
