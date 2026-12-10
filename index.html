@@ -47,6 +47,7 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .avDot.warn{background:#f2c230}
 .avOp{display:block;width:100%;text-align:left;background:var(--bg);border:1.5px solid var(--ln);border-radius:14px;padding:12px 14px;margin-top:8px;color:var(--tx);font:400 14px/1.4 Poppins,sans-serif;cursor:pointer}.avOp b{display:block;font-size:16px;margin-bottom:2px}.avOp:hover,.avOp:focus{border-color:var(--roxo)}
 .avPix{background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:10px 14px;margin-top:10px}.avPix small{display:block;color:var(--mut);font-size:12px}.avPix b{font:800 italic 24px Poppins,sans-serif}.avPixK{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.avPixK code{font-size:15px;word-break:break-all}
+.vid{color:var(--roxo);font-weight:700;text-decoration:underline}@media (prefers-color-scheme:dark){.vid{color:var(--verde)}}
 .avBib{max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:4px 10px}
 @media print{.avIt,.avBar,.avDot{-webkit-print-color-adjust:exact;print-color-adjust:exact}.avScore div{background:#fff!important}}
 .relT{width:100%;border-collapse:collapse;font-size:14px}.relT th,.relT td{padding:6px 4px;border-bottom:1px solid var(--ln);text-align:left}.relT .n{text-align:right}
@@ -824,7 +825,8 @@ let BIB=null;
 const BIB_CATS=["Aquecimento","Educativos","Alongamento","Força","HIIT / Circuito","Desaquecimento"];
 const bibForca=c=>c==="Força"||c==="HIIT / Circuito";
 async function carregaBib(f){if(BIB&&!f)return BIB;const{data}=await sb.from("biblioteca").select("*").order("categoria").order("ordem").order("nome");BIB=data||[];return BIB}
-function itensTxt(it){return (it||[]).map(e=>`<li><b>${esc(e.ex)}</b>${e.se||e.re?` · ${e.se?e.se+" × ":""}${esc(e.re||"")}`:""}${e.ca?` · ${esc(e.ca)}`:""}</li>`).join("")}
+const linkOk=u=>/^https:\/\/\S+$/i.test(u||"");
+function itensTxt(it){return (it||[]).map(e=>`<li><b>${esc(e.ex)}</b>${e.se||e.re?` · ${e.se?e.se+" × ":""}${esc(e.re||"")}`:""}${e.ca?` · ${esc(e.ca)}`:""}${linkOk(e.v)?` · <a class="vid noprint" href="${esc(e.v)}" target="_blank" rel="noopener">Ver vídeo</a>`:""}</li>`).join("")}
 async function vBiblioteca(){
   const L=await carregaBib(true);
   $("main").innerHTML=`<section class="card"><h2>Biblioteca de blocos</h2><p class="muted" style="margin:0">Blocos prontos para puxar na hora de montar o treino: aquecimentos, alongamentos, força, circuitos…</p>
@@ -845,14 +847,14 @@ function openBib(b){
    <div class="btns"><button class="btn b1" id="bbOk">Salvar</button><button class="btn b3" id="bbNo">Cancelar</button>${novo?"":`<button class="btn bd" id="bbDel">Apagar</button>`}</div><div class="msg" id="msg"></div>`;
   const lst=$("bbIt").querySelector("[data-l]");
   const row=(e={})=>{const d=document.createElement("div");d.className="foRow";
-    d.innerHTML=`<label>Exercício</label><input class="foEx" value="${esc(e.ex||"")}"><div class="g3"><div><label>Séries</label><input class="foSe" inputmode="numeric" pattern="[0-9]*" value="${e.se??""}"></div><div><label>Repetições</label><input class="foRe" value="${esc(e.re??"")}"></div><div><label>Carga</label><input class="foCa" value="${esc(e.ca||"")}"></div></div><button type="button" class="lnk foDel">Remover exercício</button>`;
+    d.innerHTML=`<label>Exercício</label><input class="foEx" value="${esc(e.ex||"")}"><div class="g3"><div><label>Séries</label><input class="foSe" inputmode="numeric" pattern="[0-9]*" value="${e.se??""}"></div><div><label>Repetições</label><input class="foRe" value="${esc(e.re??"")}"></div><div><label>Carga</label><input class="foCa" value="${esc(e.ca||"")}"></div></div><label>Link do vídeo (opcional)</label><input class="foV" inputmode="url" placeholder="https://drive.google.com/… ou YouTube" value="${esc(e.v||"")}"><button type="button" class="lnk foDel">Remover exercício</button>`;
     d.querySelector(".foDel").onclick=()=>d.remove();lst.appendChild(d)};
   ((b.itens||[]).length?b.itens:[{}]).forEach(row);$("bbAdd").onclick=()=>row();
   const tg=()=>{const f=bibForca($("bbC").value);$("bbIt").style.display=f?"":"none";$("bbTL").textContent=f?"Observações (progressão, séries, intervalos…)":"Texto do bloco"};$("bbC").onchange=tg;tg();
   $("bbNo").onclick=closeDlg;
   if($("bbDel"))$("bbDel").onclick=()=>confirmar(`Apagar o bloco "${b.nome}" da biblioteca? Os treinos que já usam ele não mudam.`,async()=>{await sb.from("biblioteca").delete().eq("id",b.id);BIB=null;vBiblioteca()});
   $("bbOk").onclick=async()=>{const nome=$("bbN").value.trim();if(!nome)return msg("Dê um nome ao bloco.",1);
-    const cat=$("bbC").value,itens=bibForca(cat)?[...lst.querySelectorAll(".foRow")].map(d=>({ex:d.querySelector(".foEx").value.trim(),se:iN(d.querySelector(".foSe").value),re:d.querySelector(".foRe").value.trim()||null,ca:d.querySelector(".foCa").value.trim()||null})).filter(e=>e.ex):[];
+    const cat=$("bbC").value,itens=bibForca(cat)?[...lst.querySelectorAll(".foRow")].map(d=>({ex:d.querySelector(".foEx").value.trim(),se:iN(d.querySelector(".foSe").value),re:d.querySelector(".foRe").value.trim()||null,ca:d.querySelector(".foCa").value.trim()||null,v:linkOk((d.querySelector(".foV")||{}).value&&d.querySelector(".foV").value.trim())?d.querySelector(".foV").value.trim():null})).filter(e=>e.ex):[];
     const row={categoria:cat,nome,texto:$("bbT").value.trim()||null,itens};
     const{error}=novo?await sb.from("biblioteca").insert(row):await sb.from("biblioteca").update(row).eq("id",b.id);
     if(error)return msg(error.message,1);closeDlg();BIB=null;vBiblioteca()};
@@ -1997,6 +1999,7 @@ function blForca(el,b){
   const row=(e={})=>{const d=document.createElement("div");d.className="foRow";
     d.innerHTML=`<label>Exercício</label><input class="foEx" placeholder="Ex.: Agachamento" value="${esc(e.ex||"")}">
       <div class="g3"><div><label>Séries</label><input class="foSe" inputmode="numeric" pattern="[0-9]*" placeholder="3" value="${e.se??""}"></div><div><label>Repetições</label><input class="foRe" placeholder="12" value="${esc(e.re??"")}"></div><div><label>Carga</label><input class="foCa" placeholder="Ex.: 20 kg" value="${esc(e.ca||"")}"></div></div>
+      <label>Link do vídeo (opcional)</label><input class="foV" inputmode="url" placeholder="https://drive.google.com/… ou YouTube" value="${esc(e.v||"")}">
       <button type="button" class="lnk foDel">Remover exercício</button>`;
     d.querySelector(".foDel").onclick=()=>d.remove();lst.appendChild(d)};
   ((b.itens||[]).length?b.itens:[{}]).forEach(row);
@@ -2005,7 +2008,7 @@ function blForca(el,b){
   if(sel)sel.onchange=()=>{const x=(BIB||[]).find(y=>y.id===+sel.value);if(!x)return;lst.innerHTML="";((x.itens||[]).length?x.itens:[{}]).forEach(row);
     el.querySelector('[data-f="nm"]').value=x.nome;el.querySelector('[data-f="ob"]').value=x.texto||"";sel.value=""};
   return{get:()=>{const nome=el.querySelector('[data-f="nm"]').value.trim()||null,obs=el.querySelector('[data-f="ob"]').value.trim()||null;
-    return{k:"fo",nome,obs,itens:[...el.querySelectorAll(".foRow")].map(d=>({ex:d.querySelector(".foEx").value.trim(),se:iN(d.querySelector(".foSe").value),re:d.querySelector(".foRe").value.trim()||null,ca:d.querySelector(".foCa").value.trim()||null})).filter(e=>e.ex)}}}}
+    return{k:"fo",nome,obs,itens:[...el.querySelectorAll(".foRow")].map(d=>({ex:d.querySelector(".foEx").value.trim(),se:iN(d.querySelector(".foSe").value),re:d.querySelector(".foRe").value.trim()||null,ca:d.querySelector(".foCa").value.trim()||null,v:linkOk((d.querySelector(".foV")||{}).value&&d.querySelector(".foV").value.trim())?d.querySelector(".foV").value.trim():null})).filter(e=>e.ex)}}}}
 function blPrincipal(el,b,getMarcas){
   const fk=b.fk||"dist";
   el.innerHTML=`<div class="g2"><div><label>Tipo</label><select data-f="tipo">${TIPOS.map(x=>`<option ${b.tipo===x?"selected":""}>${x}</option>`).join("")}</select></div>
