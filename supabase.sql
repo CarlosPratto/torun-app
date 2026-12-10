@@ -325,3 +325,4 @@ alter table public.avaliacoes add column if not exists video2_path text;  -- ví
 alter table public.avaliacoes add column if not exists ritmo_seg int;
 alter table public.avaliacoes add column if not exists temporais jsonb;   -- marcas de passada e resultados
 alter table public.avaliacoes add column if not exists visual jsonb;      -- checklist visual
+alter table public.avaliacoes add column if not exists video3_path text;  -- vídeo de frente (opcional)

@@ -43,6 +43,7 @@ h1,h2,h3{font-style:italic;font-weight:800;line-height:1.08;margin:0}
 .avMk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}.avMk .btn{min-height:44px;padding:4px 6px;font-size:14px}
 .avMl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.avMl .lnk{padding:0 0 0 4px;font-weight:700}
 .avVisR{border-bottom:1px solid var(--ln);padding:8px 0}.avVisR .seg{margin-top:6px}.avVisR input{margin-top:6px}
+.avRefs{font-size:12px;padding-left:18px;margin:4px 0;color:var(--mut)}.avRefs li{margin:3px 0}
 .avDot.warn{background:#f2c230}
 .avBib{max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:4px 10px}
 @media print{.avIt,.avBar,.avDot{-webkit-print-color-adjust:exact;print-color-adjust:exact}.avScore div{background:#fff!important}}
@@ -1190,6 +1191,27 @@ const AV_TX={
  estab:T_("Estabilidade do tronco e pelve","Controle geral do tronco e da pelve durante a passada (visual).","Instabilidade aumenta a carga em lombar, quadril e joelhos.","Tronco firme e quadril nivelado.","Core, glúteo médio, exercícios unilaterais.",""),
  core:T_("Controle do core","Capacidade de manter o tronco firme durante a corrida (visual).","Core fraco faz o tronco 'desmontar' no fim do treino ou da prova.","Abdômen ativo sem prender a respiração.","Prancha, dead bug, bird dog, pallof press.",""),
  pisada:T_("Pisada (visual)","Observação visual de pronação/supinação, quando não houver vídeo de costas.","Pronação ou supinação exageradas mudam a carga no pé, tíbia e joelho.","Apoio estável.","Fortalecimento dos pés e tornozelos; avaliar o tênis.","")};
+const AV_REF={
+ souza:["Souza (2016)","Souza RB. An evidence-based videotaped running biomechanics analysis. Physical Medicine and Rehabilitation Clinics of North America, 2016;27(1):217-236. University of California, San Francisco."],
+ bramah:["Bramah et al. (2018)","Bramah C, Preece SJ, Gill N, Herrington L. Is there a pathological gait associated with common soft tissue running injuries? American Journal of Sports Medicine, 2018;46(12):3023-3031. University of Salford."],
+ heid:["Heiderscheit et al. (2011)","Heiderscheit BC, Chumanov ES, Michalski MP, Wille CM, Ryan MB. Effects of step rate manipulation on joint mechanics during running. Medicine & Science in Sports & Exercise, 2011;43(2):296-302. University of Wisconsin-Madison."],
+ lenhart:["Lenhart et al. (2014)","Lenhart RL, Thelen DG, Wille CM, Chumanov ES, Heiderscheit BC. Increasing running step rate reduces patellofemoral joint forces. Medicine & Science in Sports & Exercise, 2014;46(3):557-564. University of Wisconsin-Madison."],
+ folland:["Folland et al. (2017)","Folland JP, Allen SJ, Black MI, Handsaker JC, Forrester SE. Running technique is an important component of running economy and performance. Medicine & Science in Sports & Exercise, 2017;49(7):1412-1423. Loughborough University."],
+ moore:["Moore (2016)","Moore IS. Is there an economical running technique? A review of modifiable biomechanical factors affecting running economy. Sports Medicine, 2016;46(6):793-807."],
+ vanhooren:["Van Hooren et al. (2024)","Van Hooren B, Jukic I, Cox M, Frenken KG, Bautista I, Moore IS. The relationship between running biomechanics and running economy: a systematic review and meta-analysis of observational studies. Sports Medicine, 2024;54(5):1269-1316."],
+ teng:["Teng e Powers (2014)","Teng HL, Powers CM. Sagittal plane trunk posture influences patellofemoral joint stress during running. Journal of Orthopaedic & Sports Physical Therapy, 2014;44(10):785-792."],
+ nov:["Novacheck (1998)","Novacheck TF. The biomechanics of running. Gait & Posture, 1998;7(1):77-95. Gillette Children's Specialty Healthcare / University of Minnesota."],
+ noeh07:["Noehren et al. (2007)","Noehren B, Davis I, Hamill J. Prospective study of the biomechanical factors associated with iliotibial band syndrome. Clinical Biomechanics, 2007:951-956."],
+ noeh13:["Noehren et al. (2013)","Noehren B, Hamill J, Davis I. Prospective evidence for a hip etiology in patellofemoral pain. Medicine & Science in Sports & Exercise, 2013;45(6):1120-1124."],
+ nielsen:["Nielsen et al. (2014)","Nielsen RO, Buist I, Parner ET, Nohr EA, Sørensen H, Lind M, Rasmussen S. Foot pronation is not associated with increased injury risk in novice runners wearing a neutral shoe: a 1-year prospective cohort study. British Journal of Sports Medicine, 2014;48(6):440-447. Aarhus University."],
+ arellano:["Arellano e Kram (2014)","Arellano CJ, Kram R. The metabolic cost of human running: is swinging the arms worth it? Journal of Experimental Biology, 2014;217(14):2456-2461."],
+ dingenen:["Dingenen et al. (2018)","Dingenen B, Barton C, Janssen T, Benoit A, Malliaras P. Test-retest reliability of two-dimensional video analysis during running. Physical Therapy in Sport, 2018;33:40-47."]};
+const AV_REFK={over:["souza","heid","bramah"],quaF:["souza","heid"],jfc:["bramah","souza"],torC:["bramah","souza"],jtc:["nov"],jab:["souza","heid","folland"],torA:["souza","nov"],
+ pe:["souza","heid"],jaa:["souza","folland"],torM:["souza","nov"],jla:["nov"],ext:["moore","nov"],jap:["moore","folland"],plant:["nov","moore"],jlp:["nov"],
+ cot:["arellano"],omb:["arellano","moore"],tro:["teng","bramah","souza"],qpel:["bramah","souza","dingenen"],adu:["noeh07","noeh13"],valgo:["souza"],
+ retro:["nielsen","souza"],braco:["arellano"],cad:["heid","lenhart","vanhooren"],tcon:["vanhooren","folland"],tvoo:["vanhooren","folland"],passo:["moore","heid"],
+ osc:["folland","moore","vanhooren"],rotQ:["noeh13"],ampB:["arellano","moore"],simB:["arellano"],rotT:["arellano"],estab:["bramah"],pisada:["nielsen"]};
+const avRefCurta=k=>(AV_REFK[k]||[]).map(r=>AV_REF[r][0]).join("; ")||"Sem estudo específico; referência prática do treinador.";
 const AV_COM=[["cot",75,85],["omb",-50,50],["cab",-8,2],["cerv",-5,10],["tro",5,11]];
 const AV_FASES=[
  {f:"contato",nome:"Contato inicial",tipo:"lat",quando:"o pé acabou de tocar o chão",it:[["over",-10,5],["quaF",20,35],["jfc",135,180],["torC",-5,15],["jtc",0,91],...AV_COM]},
@@ -1197,12 +1219,13 @@ const AV_FASES=[
  {f:"apoio",nome:"Apoio médio",tipo:"lat",quando:"o pé de apoio está embaixo do quadril",it:[["pe",-5,5],["jaa",135,150],["torM",15,25],["jla",0,90],...AV_COM]},
  {f:"prop",nome:"Propulsão",tipo:"lat",quando:"o pé está saindo do chão, atrás do corpo",it:[["ext",10,25],["jap",150,175],["plant",15,30],["jlp",60,110],...AV_COM]},
  {f:"fro",nome:"De costas",tipo:"fro",quando:"no apoio médio, filmado de costas (ou de frente)",it:[["qpel",-3,5],["adu",-5,10],["valgo",-5,8],["retro",-4,8],["braco",-60,0],["latT",-5,5]]},
+ {f:"fre",nome:"De frente",tipo:"fro",quando:"no apoio médio, filmado de frente",it:[["qpel",-3,5],["adu",-5,10],["valgo",-5,8],["braco",-60,0],["latT",-5,5]]},
  {f:"voo",nome:"Voo",tipo:"lat",quando:"nenhum pé no chão, quadril no ponto mais alto",it:[]}];
 const AV_TEMP=[["cad",170,190],["tcon",180,280],["tvoo",70,150],["simT",0,5],["passo",null,null],["osc",5,10]];
 const AV_VIS=["halux","rotQ","ampB","simB","rotT","estab","core","pisada"];
 const AV_VST={bom:["Bom",100],atencao:["Atenção",60],corrigir:["Corrigir",25]};
 const AV_PERNA={D:"Perna direita",E:"Perna esquerda"};
-const AV_SLOTS=[...["D","E"].flatMap(p=>["contato","abs","apoio","prop"].map(f=>({id:p+"-"+f,perna:p,fase:f}))),{id:"V-voo",perna:"V",fase:"voo"},{id:"D-fro",perna:"D",fase:"fro"},{id:"E-fro",perna:"E",fase:"fro"}];
+const AV_SLOTS=[...["D","E"].flatMap(p=>["contato","abs","apoio","prop"].map(f=>({id:p+"-"+f,perna:p,fase:f}))),{id:"V-voo",perna:"V",fase:"voo"},{id:"D-fro",perna:"D",fase:"fro"},{id:"E-fro",perna:"E",fase:"fro"},{id:"D-fre",perna:"D",fase:"fre"},{id:"E-fre",perna:"E",fase:"fre"}];
 const avFase=f=>AV_FASES.find(x=>x.f===f)||AV_FASES[0];
 const avSlotNome=id=>{const[p,f]=id.split("-");return p==="V"?"Voo (ponto mais alto)":`${AV_PERNA[p]||""} · ${avFase(f).nome}`};
 const AV_M={
@@ -1213,7 +1236,8 @@ const AV_M={
  fro:{pts:["ombroD","ombroE","cotoveloD","cotoveloE","punhoD","punhoE","quadrilD","quadrilE","joelhoD","joelhoE","tornozeloD","tornozeloE","calcanharD","calcanharE"],
   lig:[["ombroD","ombroE"],["ombroD","cotoveloD"],["cotoveloD","punhoD"],["ombroE","cotoveloE"],["cotoveloE","punhoE"],["ombroD","quadrilD"],["ombroE","quadrilE"],["quadrilD","quadrilE"],["quadrilD","joelhoD"],["joelhoD","tornozeloD"],["tornozeloD","calcanharD"],["quadrilE","joelhoE"],["joelhoE","tornozeloE"],["tornozeloE","calcanharE"]],
   lab:{qpel:"quadril*",adu:"joelho*",valgo:"joelho*",retro:"calcanhar*",braco:"punho*",latT:"ombro*"},livre:k=>false}};
-function avPad(f,perna){const b={nariz:[.6,.16],orelha:[.55,.17],ombro:[.52,.27],cotovelo:[.46,.38],punho:[.53,.44],quadril:[.5,.5]};
+function avPad(f,perna){if(f==="fre"){const P=avPad("fro",perna),o={};Object.keys(P).forEach(k=>o[k]=[1-P[k][0],P[k][1]]);return o}
+  const b={nariz:[.6,.16],orelha:[.55,.17],ombro:[.52,.27],cotovelo:[.46,.38],punho:[.53,.44],quadril:[.5,.5]};
   if(f==="fro"){const P={ombroD:[.6,.27],ombroE:[.4,.27],cotoveloD:[.66,.38],cotoveloE:[.34,.38],punhoD:[.6,.45],punhoE:[.42,.45],quadrilD:[.56,.5],quadrilE:[.44,.5],joelhoD:[.56,.66],joelhoE:[.44,.64],tornozeloD:[.56,.84],tornozeloE:[.44,.78],calcanharD:[.56,.87],calcanharE:[.44,.81]};
     if(perna==="E"){P.tornozeloE=[.44,.84];P.calcanharE=[.44,.87];P.joelhoD=[.56,.64];P.tornozeloD=[.56,.78];P.calcanharD=[.56,.81]}return P}
   if(f==="contato")return{...b,joelhoA:[.58,.66],tornozeloA:[.6,.85],calcanharA:[.585,.875],pontaA:[.65,.86],joelhoL:[.42,.64],tornozeloL:[.33,.66]};
@@ -1293,14 +1317,15 @@ async function avEnviar(aid,after){
     <li>No iPhone: Ajustes &gt; Câmera &gt; Formatos &gt; <b>Mais compatível</b>.</li></ul>
    <label for="avF">Vídeo de lado (obrigatório, até 50 MB)</label><input id="avF" type="file" accept="video/*">
    <label for="avF2">Vídeo de costas (opcional, até 50 MB)</label><input id="avF2" type="file" accept="video/*">
-   <p class="muted" style="font-size:13px;margin:2px 0 0">O de costas mostra pelve, joelho para dentro, pisada e braços.</p>
+   <label for="avF3">Vídeo de frente (opcional, até 50 MB)</label><input id="avF3" type="file" accept="video/*">
+   <p class="muted" style="font-size:13px;margin:2px 0 0">Só o de lado já dá uma boa avaliação. Para uma análise completa, mande os 3: de lado, de costas (pelve, joelho e pisada) e de frente (joelho e braços).</p>
    <label for="avR">Ritmo em que estava correndo (min/km)</label><input id="avR" inputmode="numeric" placeholder="Ex.: 5:30">
    <label for="avO">Observação (opcional)</label><textarea id="avO" rows="2" placeholder="Ex.: sinto dor na canela direita"></textarea>
    <div class="btns"><button class="btn b1" id="avOk">Enviar</button><button class="btn b3" id="avNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
   $("avNo").onclick=closeDlg;
-  $("avOk").onclick=async()=>{const f=$("avF").files[0],f2=$("avF2").files[0];
+  $("avOk").onclick=async()=>{const f=$("avF").files[0],f2=$("avF2").files[0],f3=$("avF3").files[0];
     if(!f)return msg("Escolha o vídeo de lado.",1);
-    if(f.size>52428800||(f2&&f2.size>52428800))return msg("Um dos vídeos passou de 50 MB. Grave um trecho menor (10 a 20 segundos).",1);
+    if([f,f2,f3].some(x=>x&&x.size>52428800))return msg("Um dos vídeos passou de 50 MB. Grave um trecho menor (10 a 20 segundos).",1);
     let rit=null;const rv=$("avR").value.trim();if(rv){const mm=rv.match(/^(\d{1,2})[:.,](\d{1,2})$/)||rv.match(/^(\d{1,2})$/);if(!mm)return msg("Escreva o ritmo assim: 5:30",1);rit=+mm[1]*60+(+mm[2]||0)}
     const ext=x=>(x.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";
     $("avOk").disabled=true;msg("Enviando… pode levar até 1 minuto, não feche o app.");
@@ -1308,7 +1333,9 @@ async function avEnviar(aid,after){
     if(up.error){$("avOk").disabled=false;return msg("Não foi possível enviar: "+up.error.message,1)}
     let p2=null;if(f2){p2=`${aid}/${Date.now()}_costas.${ext(f2)}`;const u2=await sb.storage.from("avaliacoes").upload(p2,f2,{contentType:f2.type||"video/mp4"});
       if(u2.error){await sb.storage.from("avaliacoes").remove([p1]);$("avOk").disabled=false;return msg("Não foi possível enviar o vídeo de costas: "+u2.error.message,1)}}
-    const{error}=await sb.from("avaliacoes").insert({aluno_id:aid,video_path:p1,video2_path:p2,tipo:p2?"lateral+costas":"lateral",ritmo_seg:rit,obs_atleta:$("avO").value.trim()||null});
+    let p3=null;if(f3){p3=`${aid}/${Date.now()}_frente.${ext(f3)}`;const u3=await sb.storage.from("avaliacoes").upload(p3,f3,{contentType:f3.type||"video/mp4"});
+      if(u3.error){await sb.storage.from("avaliacoes").remove([p1,p2].filter(Boolean));$("avOk").disabled=false;return msg("Não foi possível enviar o vídeo de frente: "+u3.error.message,1)}}
+    const{error}=await sb.from("avaliacoes").insert({aluno_id:aid,video_path:p1,video2_path:p2,video3_path:p3,tipo:["lateral",p2&&"costas",p3&&"frente"].filter(Boolean).join("+"),ritmo_seg:rit,obs_atleta:$("avO").value.trim()||null});
     if(error){$("avOk").disabled=false;return msg(error.message,1)}
     closeDlg();after&&after()};
   openDlg();
@@ -1317,7 +1344,7 @@ async function avCard(aid,coach){
   const{data}=await sb.from("avaliacoes").select("*").eq("aluno_id",aid).order("criado_em",{ascending:false});const L=data||[];
   return `<section class="card" id="avCard"><h2>Avaliação da corrida</h2>
    <p class="muted" style="margin:4px 0 0">${coach?"Vídeos enviados pelo atleta. Você também pode enviar um vídeo que gravou.":"Envie um vídeo correndo. O treinador analisa sua técnica e devolve um relatório com nota, pontos de melhoria e exercícios."}</p>
-   ${L.length?L.map(a=>`<div class="pill"><div><b>${fmtDA((a.criado_em||"").slice(0,10))}</b> <span class="tag">${a.video2_path||/costas/.test(a.tipo||"")?"Lado + costas":"De lado"}</span><br>
+   ${L.length?L.map(a=>`<div class="pill"><div><b>${fmtDA((a.criado_em||"").slice(0,10))}</b> <span class="tag">${["De lado",/costas/.test(a.tipo||"")&&"costas",/frente/.test(a.tipo||"")&&"frente"].filter(Boolean).join(" + ")}</span><br>
      <span class="venc ${a.status==="analisada"?"ok":"warn"}">${AV_ST[a.status]||esc(a.status||"")}</span>${a.nota!=null?` <b>Nota ${String(a.nota).replace(".",",")}</b>`:""}
      ${a.obs_atleta?`<br><span class="muted">"${esc(a.obs_atleta)}"</span>`:""}</div>
      <div class="btns" style="margin:0;flex-wrap:nowrap">${coach?`<button class="btn b1" data-avan="${a.id}">${a.status==="analisada"?"Editar":"Analisar"}</button>`:""}${a.status==="analisada"?`<button class="btn b2" data-avver="${a.id}">Ver</button>`:""}${coach||a.status==="enviado"?`<button class="btn bd" data-avdel="${a.id}">Apagar</button>`:""}</div></div>`).join(""):`<div class="empty">Nenhuma avaliação ainda.</div>`}
@@ -1330,7 +1357,7 @@ function bindAvCard(aid,coach,after){
   document.querySelectorAll("[data-avan]").forEach(b=>b.onclick=()=>avAnalisar(b.dataset.avan,after));
   document.querySelectorAll("[data-avdel]").forEach(b=>b.onclick=()=>confirmar("Apagar esta avaliação e os vídeos? Não dá para desfazer.",async()=>{
     const{data:a}=await sb.from("avaliacoes").select("*").eq("id",b.dataset.avdel).single();
-    if(a){const ps=[a.video_path,a.video2_path,a.frame_path,...Object.values(a.quadros||{}).map(q=>q.frame_path)].filter(Boolean);if(ps.length)await sb.storage.from("avaliacoes").remove(ps);await sb.from("avaliacoes").delete().eq("id",a.id)}
+    if(a){const ps=[a.video_path,a.video2_path,a.video3_path,a.frame_path,...Object.values(a.quadros||{}).map(q=>q.frame_path)].filter(Boolean);if(ps.length)await sb.storage.from("avaliacoes").remove(ps);await sb.from("avaliacoes").delete().eq("id",a.id)}
     after&&after()}));
 }
 async function avPendentesCard(){
@@ -1368,16 +1395,16 @@ async function avAnalisar(id,after){
   const T=Object.assign({marks:[],fator:1,ritmo_seg:a.ritmo_seg||null,faixas:{}},JSON.parse(JSON.stringify(a.temporais||{})));
   if(T.ritmo_seg==null)T.ritmo_seg=a.ritmo_seg||null;
   const VI=JSON.parse(JSON.stringify(a.visual||{}));
-  const ordem=AV_SLOTS.filter(s=>s.fase!=="fro"||a.video2_path);
+  const ordem=AV_SLOTS.filter(s=>(s.fase!=="fro"||a.video2_path)&&(s.fase!=="fre"||a.video3_path));
   const st={slot:(ordem.find(s=>!Q[s.id])||AV_SLOTS[0]).id,cur:null,saved:null,vid:"lado",rec:new Set((a.blocos_rec||[]).map(b=>b.id))};
   const linha=(rot,ids)=>`<div class="avSlRow" style="grid-template-columns:70px repeat(${ids.length},minmax(0,1fr))"><b>${rot}</b>${ids.map(id=>`<button class="avSl" data-sl="${id}"></button>`).join("")}</div>`;
   $("dlgBox").innerHTML=`<h2>Análise · ${esc(al?al.nome:"")}</h2>${a.obs_atleta?`<p class="muted" style="margin:4px 0 0">Atleta: "${esc(a.obs_atleta)}"</p>`:""}
-   ${a.video2_path?`<div class="seg" style="margin-top:10px" id="avVs"><button data-v="lado" aria-pressed="true">Vídeo de lado</button><button data-v="costas" aria-pressed="false">Vídeo de costas</button></div>`:""}
+   ${a.video2_path||a.video3_path?`<div class="seg" style="margin-top:10px" id="avVs"><button data-v="lado" aria-pressed="true">De lado</button>${a.video2_path?`<button data-v="costas" aria-pressed="false">De costas</button>`:""}${a.video3_path?`<button data-v="frente" aria-pressed="false">De frente</button>`:""}</div>`:""}
    <div><p class="muted" style="margin:8px 0 0" id="avVidMsg">Carregando vídeo…</p><video id="avV" playsinline muted controls preload="auto" style="width:100%;max-height:45vh;border-radius:12px;background:#000;display:none"></video></div>
    <div class="btns" style="margin-top:8px"><button class="btn b3" id="avM1">− quadro</button><button class="btn b3" id="avP1">+ quadro</button>
     <select id="avSp" style="width:auto"><option value="1">Velocidade 1x</option><option value="0.5">0,5x</option><option value="0.25" selected>0,25x</option></select></div>
    <h3 style="margin:16px 0 4px">1. Quadros (ângulos)</h3><p class="muted" id="avSlCt" style="margin:0 0 6px;font-size:13px"></p>
-   <div id="avSlots">${linha("Direita",["D-contato","D-abs","D-apoio","D-prop"])}${linha("Esquerda",["E-contato","E-abs","E-apoio","E-prop"])}${linha("Costas",["D-fro","E-fro"])}${linha("Voo",["V-voo"])}</div>
+   <div id="avSlots">${linha("Direita",["D-contato","D-abs","D-apoio","D-prop"])}${linha("Esquerda",["E-contato","E-abs","E-apoio","E-prop"])}${linha("Costas",["D-fro","E-fro"])}${linha("Frente",["D-fre","E-fre"])}${linha("Voo",["V-voo"])}</div>
    <p style="margin:8px 0 0" id="avQuando"></p>
    <div class="btns"><button class="btn b1" id="avGo">Analisar este quadro</button><label class="btn b3" style="cursor:pointer">Usar foto<input type="file" id="avImg" accept="image/*" style="display:none"></label></div>
    <div id="avCvW" style="display:none;margin-top:10px"><canvas id="avCv" style="width:100%;border-radius:12px;touch-action:none;background:#000"></canvas>
@@ -1397,12 +1424,12 @@ async function avAnalisar(id,after){
    <label for="avMsg">Mensagem do treinador</label><textarea id="avMsg" rows="4" placeholder="Resumo da análise e o que vamos trabalhar">${esc(a.mensagem||"")}</textarea>
    <label>Blocos recomendados (da biblioteca)</label>
    <div class="avBib">${BIB_CATS.map(c=>{const l=bib.filter(b=>b.categoria===c);return l.length?`<p class="muted" style="margin:8px 0 2px;font-weight:700">${esc(c)}</p>${l.map(b=>`<label class="chk"><input type="checkbox" data-rec="${b.id}" ${st.rec.has(b.id)?"checked":""}> ${esc(b.nome)}</label>`).join("")}`:""}).join("")||`<p class="muted">A biblioteca está vazia.</p>`}</div>
-   <p class="muted" style="font-size:13px;margin:12px 0 0">Ao finalizar, os vídeos são apagados. Ficam guardadas só as imagens dos quadros confirmados (bem leves).</p>
+   <p class="muted" style="font-size:13px;margin:12px 0 0">Só o vídeo de lado já permite uma avaliação completa dos ângulos e das passadas; costas e frente acrescentam pelve, joelho, pisada e braços. Ao finalizar, os vídeos são apagados. Ficam guardadas só as imagens dos quadros confirmados (bem leves).</p>
    <div class="btns"><button class="btn b1" id="avSave">Finalizar e enviar ao atleta</button><button class="btn b3" id="avRasc">Salvar rascunho</button><button class="btn b3" id="avNo">Fechar</button></div><div class="msg" id="msg"></div>`;
   $("avNo").onclick=()=>{closeDlg();after&&after()};
   $("avFt").value=String(T.fator||1);
   const V=$("avV"),cv=$("avCv"),ctx=cv.getContext("2d"),blobs={};
-  const carregaVid=async q=>{const path=q==="costas"?a.video2_path:a.video_path;V.style.display="none";$("avVidMsg").textContent="Carregando vídeo…";
+  const carregaVid=async q=>{const path=q==="costas"?a.video2_path:q==="frente"?a.video3_path:a.video_path;V.style.display="none";$("avVidMsg").textContent="Carregando vídeo…";
     try{if(!path)throw new Error("sem");if(!blobs[q]){const u=await avUrl(path);if(!u)throw new Error("url");const r=await fetch(u);if(!r.ok)throw new Error("dl");blobs[q]=URL.createObjectURL(await r.blob())}
       if(st.vid!==q)return;V.src=blobs[q];V.style.display="block";V.playbackRate=+$("avSp").value;$("avVidMsg").textContent="";
       V.onerror=()=>{$("avVidMsg").textContent="Este navegador não abriu o vídeo (formato HEVC do iPhone?). Tente pelo celular, ou tire um print do quadro e use \"Usar foto\"."};
@@ -1413,12 +1440,12 @@ async function avAnalisar(id,after){
   $("avM1").onclick=()=>{V.pause();V.currentTime=Math.max(0,V.currentTime-1/60)};
   $("avP1").onclick=()=>{V.pause();V.currentTime=Math.min(V.duration||0,V.currentTime+1/60)};
   const fase=()=>avFase(st.slot.split("-")[1]),perna=()=>st.slot[0],tipo=()=>fase().tipo,M=()=>AV_M[tipo()];
-  const slotsUI=()=>{const n=AV_SLOTS.filter(s=>Q[s.id]).length;$("avSlCt").textContent=`${n} de ${AV_SLOTS.length} quadros confirmados. Os de costas e o de voo são opcionais.`;
+  const slotsUI=()=>{const n=AV_SLOTS.filter(s=>Q[s.id]).length;$("avSlCt").textContent=`${n} de ${AV_SLOTS.length} quadros confirmados. Só os de lado já bastam; costas, frente e voo são opcionais.`;
     document.querySelectorAll("[data-sl]").forEach(b=>{const id=b.dataset.sl,q=Q[id],f=avFase(id.split("-")[1]);
       b.className="avSl"+(q?" feito":"");b.setAttribute("aria-pressed",st.slot===id);
-      b.innerHTML=`${id==="V-voo"?"Ponto mais alto":id.endsWith("-fro")?(id[0]==="D"?"Apoio direita":"Apoio esquerda"):f.nome}<small>${q?(f.it.length?"Nota "+String(avNota(q.pontuacao)??"—").replace(".",","):"ok"):"vazio"}</small>`;
+      b.innerHTML=`${id==="V-voo"?"Ponto mais alto":f.tipo==="fro"?(id[0]==="D"?"Apoio direita":"Apoio esquerda"):f.nome}<small>${q?(f.it.length?"Nota "+String(avNota(q.pontuacao)??"—").replace(".",","):"ok"):"vazio"}</small>`;
       b.onclick=()=>abreSlot(id)});
-    const p=perna();$("avQuando").innerHTML=`<b>${esc(avSlotNome(st.slot))}:</b> ${tipo()==="fro"?`use o <b>vídeo de costas</b> e pare quando a <b>${p==="D"?"perna direita":"perna esquerda"}</b> estiver no apoio médio.`:st.slot==="V-voo"?`pare quando ${fase().quando}. Serve para calcular a oscilação vertical.`:`pare o vídeo quando ${fase().quando}, com a <b>${p==="D"?"perna direita":"perna esquerda"}</b> no chão.`}`};
+    const p=perna();$("avQuando").innerHTML=`<b>${esc(avSlotNome(st.slot))}:</b> ${tipo()==="fro"?`use o <b>vídeo ${fase().f==="fre"?"de frente":"de costas"}</b> e pare quando a <b>${p==="D"?"perna direita":"perna esquerda"}</b> estiver no apoio médio.`:st.slot==="V-voo"?`pare quando ${fase().quando}. Serve para calcular a oscilação vertical.`:`pare o vídeo quando ${fase().quando}, com a <b>${p==="D"?"perna direita":"perna esquerda"}</b> no chão.`}`};
   const desenha=()=>{const c=st.cur;if(!c)return;const W=cv.width,H=cv.height,m=M(),S=perna();ctx.drawImage(c.img,0,0,W,H);
     const p=k=>[c.P[k][0]*W,c.P[k][1]*H],lw=Math.max(2,W/300);
     ctx.lineWidth=lw;ctx.strokeStyle="#6fd10f";m.lig.forEach(([x,y])=>{ctx.beginPath();ctx.moveTo(...p(x));ctx.lineTo(...p(y));ctx.stroke()});
@@ -1433,6 +1460,7 @@ async function avAnalisar(id,after){
     fase().it.forEach(([k,mi,ma])=>{const o=c.valores[k]||{min:mi,max:ma};c.valores[k]={valor:v[k],min:o.min,max:o.max}});desenha();resumo()};
   const itemHtml=(k,i,ed,pref)=>{const tx=TX[k],un=AV_TX[k].un;return `<details class="avIt ${i.valor==null||!avTemFaixa(i)?"":avOk(i)?"ok":"bad"}"><summary><b>${esc(AV_TX[k].nome)}</b><span>${avNum(i.valor,un)} <small>(${avTemFaixa(i)?"ideal "+avFaixa(i):"referência"})</small></span></summary>
       <p class="muted" style="font-size:13px;margin:4px 0">${esc(AV_TX[k].def)}</p>
+      <p class="muted" style="font-size:12px;margin:0 0 4px"><b>Referências:</b> ${esc(avRefCurta(k))}</p>
       ${ed?`<div class="g2"><div><label>Mínimo ideal</label><input inputmode="decimal" data-${pref}="${k}" data-f="min" value="${i.min??""}"></div><div><label>Máximo ideal</label><input inputmode="decimal" data-${pref}="${k}" data-f="max" value="${i.max??""}"></div></div>`:""}
       ${tx.cons||tx.dica||tx.corr?`<label>Consequências</label><textarea rows="2" data-tx="${k}" data-f="cons">${esc(tx.cons)}</textarea>
       <label>Dica do treinador</label><textarea rows="2" data-tx="${k}" data-f="dica">${esc(tx.dica)}</textarea>
@@ -1449,8 +1477,8 @@ async function avAnalisar(id,after){
   const mostra=()=>{$("avCvW").style.display=st.cur||st.saved?"block":"none";$("avEdBtns").style.display=st.cur?"flex":"none";$("avSvBtns").style.display=st.saved&&!st.cur?"flex":"none";
     $("avDir").style.display=tipo()==="lat"?"":"none";$("avLeg").style.display=tipo()==="lat"?"":"none"};
   const abreSlot=async id=>{st.slot=id;st.cur=null;st.saved=Q[id]||null;slotsUI();mostra();resumo();
-    if(tipo()==="fro"&&a.video2_path&&st.vid!=="costas"&&$("avVs"))$("avVs").querySelector('[data-v="costas"]').click();
-    if(tipo()==="lat"&&st.vid!=="lado"&&$("avVs"))$("avVs").querySelector('[data-v="lado"]').click();
+    const qv=fase().f==="fro"?"costas":fase().f==="fre"?"frente":"lado",bv=$("avVs")&&$("avVs").querySelector(`[data-v="${qv}"]`);
+    if(bv&&st.vid!==qv)bv.click();
     if(st.saved){$("avPoseMsg").textContent="Quadro já confirmado. Para trocar, escolha outro momento do vídeo e toque em \"Analisar este quadro\".";
       const u=await avUrl(st.saved.frame_path);if(!u||st.slot!==id||st.cur)return;
       const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{if(st.slot!==id||st.cur)return;cv.width=im.naturalWidth;cv.height=im.naturalHeight;ctx.drawImage(im,0,0)};im.src=u}};
@@ -1519,14 +1547,14 @@ async function avAnalisar(id,after){
     if(b)avCompartilhar([[b,`avaliacao_${pnome}_${st.slot}.jpg`]],avSlotNome(st.slot))};
   const fin=async final=>{const n=AV_SLOTS.filter(s=>Q[s.id]).length;
     if(final&&!n)return msg("Confirme pelo menos um quadro antes de finalizar.",1);
-    const faltam=ordem.filter(s=>s.fase!=="voo"&&!Q[s.id]).length;
-    if(final&&faltam&&!confirm(`Faltam ${faltam} quadros. Finalizar mesmo assim?${a.video_path||a.video2_path?"\nOs vídeos serão apagados.":""}`))return;
-    if(final&&!faltam&&(a.video_path||a.video2_path)&&!confirm("Finalizar? Os vídeos serão apagados."))return;
+    const faltam=ordem.filter(s=>s.fase!=="voo"&&!Q[s.id]).length,temVid=a.video_path||a.video2_path||a.video3_path;
+    if(final&&faltam&&!confirm(`Faltam ${faltam} quadros. Finalizar mesmo assim?${temVid?"\nOs vídeos serão apagados.":""}`))return;
+    if(final&&!faltam&&temVid&&!confirm("Finalizar? Os vídeos serão apagados."))return;
     if(st.cur&&!confirm("O quadro que está na tela ainda não foi confirmado e não vai entrar no relatório. Continuar?"))return;
     $("avSave").disabled=$("avRasc").disabled=true;msg("Salvando…");
-    const{error}=await persist(final?{status:"analisada",analisada_em:new Date().toISOString(),video_path:null,video2_path:null,frame_path:null}:null);
+    const{error}=await persist(final?{status:"analisada",analisada_em:new Date().toISOString(),video_path:null,video2_path:null,video3_path:null,frame_path:null}:null);
     $("avSave").disabled=$("avRasc").disabled=false;if(error)return msg(error.message,1);
-    if(final){const rm=[a.video_path,a.video2_path,a.frame_path].filter(p=>p&&!Object.values(Q).some(q=>q.frame_path===p));if(rm.length)await sb.storage.from("avaliacoes").remove(rm);
+    if(final){const rm=[a.video_path,a.video2_path,a.video3_path,a.frame_path].filter(p=>p&&!Object.values(Q).some(q=>q.frame_path===p));if(rm.length)await sb.storage.from("avaliacoes").remove(rm);
       closeDlg();after&&after();avAbrir(a.id,true,after)}else msg("Rascunho salvo.")};
   $("avSave").onclick=()=>fin(true);$("avRasc").onclick=()=>fin(false);
   tempUI();visUI();abreSlot(st.slot);
@@ -1556,10 +1584,12 @@ async function avAbrir(id,coach,after){
      ${urls[i]?`<img src="${esc(urls[i])}" alt="Quadro ${esc(avSlotNome(q.slot))} com os ângulos marcados" style="width:100%;border-radius:12px;display:block">`:""}${tab(q)}</div>`).join("")}
    ${vis.length?`<h3 style="margin:18px 0 4px">Avaliação visual</h3><table class="relT"><tbody>${vis.map(k=>`<tr><td><span class="avDot ${VI[k].st==="bom"?"ok":VI[k].st==="atencao"?"warn":"bad"}"></span>${esc(AV_TX[k].nome)}${VI[k].obs?`<br><span class="muted">${esc(VI[k].obs)}</span>`:""}</td><td class="n"><b>${AV_VST[VI[k].st][0]}</b></td></tr>`).join("")}</tbody></table>`:""}
    ${badK.length?`<h3 style="margin:18px 0 4px">Pontos a melhorar</h3>${badK.map(k=>`<div class="avIt bad"><b>${esc(AV_TX[k].nome)}</b><p class="muted" style="margin:2px 0 0;font-size:13px">${onde(ruins[k],k)}</p>
-     ${TX[k].cons?`<p style="margin:4px 0 0"><b>Por que importa:</b> ${esc(TX[k].cons)}</p>`:""}${TX[k].dica?`<p style="margin:4px 0 0"><b>Dica:</b> ${esc(TX[k].dica)}</p>`:""}${TX[k].corr?`<p style="margin:4px 0 0"><b>Como corrigir:</b> ${esc(TX[k].corr)}</p>`:""}</div>`).join("")}`:""}
+     ${TX[k].cons?`<p style="margin:4px 0 0"><b>Por que importa:</b> ${esc(TX[k].cons)}</p>`:""}${TX[k].dica?`<p style="margin:4px 0 0"><b>Dica:</b> ${esc(TX[k].dica)}</p>`:""}${TX[k].corr?`<p style="margin:4px 0 0"><b>Como corrigir:</b> ${esc(TX[k].corr)}</p>`:""}<p class="muted" style="margin:4px 0 0;font-size:12px">Referências: ${esc(avRefCurta(k))}</p></div>`).join("")}`:""}
    ${okK.length?`<h3 style="margin:18px 0 4px">Pontos dentro do ideal</h3><p style="margin:0">${okK.map(k=>esc(AV_TX[k].nome)).join(" · ")}</p>`:""}
    ${(a.blocos_rec||[]).length?`<h3 style="margin:18px 0 4px">Exercícios recomendados</h3>${a.blocos_rec.map(b=>`<div class="avIt"><b>${esc(b.nome)}</b> <span class="tag">${esc(b.categoria||"")}</span>${(b.itens||[]).length?`<ul class="mot">${itensTxt(b.itens)}</ul>`:""}${b.texto?`<p style="margin:4px 0 0;white-space:pre-line">${esc(b.texto)}</p>`:""}</div>`).join("")}`:""}
-   <p class="muted" style="font-size:12px;margin-top:14px">Medidas feitas a partir de vídeo de celular. São uma referência para o treino, não um diagnóstico.</p></div>
+   ${(()=>{const us=[...new Set([...badK,...okK].flatMap(k=>AV_REFK[k]||[]).concat(["dingenen"]))].filter(r=>AV_REF[r]).sort((x,y)=>AV_REF[x][1].localeCompare(AV_REF[y][1]));
+     return `<h3 style="margin:18px 0 4px">Referências científicas</h3><ol class="avRefs">${us.map(r=>`<li>${esc(AV_REF[r][1])}</li>`).join("")}</ol>`})()}
+   <p class="muted" style="font-size:12px;margin-top:14px">As faixas ideais são referências de treino baseadas nesses estudos: não existe um valor único "correto" para todo corredor. Medidas feitas com vídeo de celular (2D), cuja confiabilidade é boa quando se observa a média de vários passos (Dingenen et al., 2018). Não é um diagnóstico.</p></div>
    <div class="btns noprint">${urls.some(Boolean)?`<button class="btn b1" id="avZap">Compartilhar imagens</button>`:""}<button class="btn b2" id="avPr">Salvar PDF / imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
   $("avCl").onclick=closeDlg;$("avPr").onclick=()=>window.print();
   if(coach)$("avEd").onclick=()=>avAnalisar(a.id,after);
