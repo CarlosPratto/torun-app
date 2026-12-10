@@ -1136,14 +1136,17 @@ async function vMateriais(coach){
   <section class="card"><h2>Calculadora de ritmo</h2>
    <div class="g2"><div><label for="cK">Distância (km)</label><input id="cK" inputmode="decimal" value="10"></div><div><label for="cT_h">Tempo</label>${tempoInput("cT",true,{h:"",m:50,s:"00"})}</div></div>
    <div class="res" id="cR"></div></section>
-  <section class="card"><h2>Previsão de provas</h2><p class="muted" style="margin:0">A partir de uma prova recente (fórmula de Riegel)</p>
-   <div class="g2"><div><label for="vK">Distância feita (km)</label><input id="vK" inputmode="decimal" value="5"></div><div><label for="vT_h">Tempo</label>${tempoInput("vT",true,{h:"",m:25,s:"00"})}</div></div>
+  <section class="card"><h2>Previsão de provas</h2><p class="muted" style="margin:0">A partir do resultado de um teste</p>
+   <label for="vX">Teste feito</label><select id="vX"><option value="1">Teste de 1 km</option><option value="3">Teste de 3 km</option><option value="c">Teste de 12 minutos</option></select>
+   <div id="vTw"><label for="vT_m">Tempo do teste</label>${tempoInput("vT",false,{m:4,s:"30"})}</div>
+   <div id="vDw" style="display:none"><label for="vD">Distância percorrida em 12 minutos (metros)</label><input id="vD" inputmode="numeric" placeholder="Ex.: 2800"></div>
    <div id="vR"></div></section>${estHtml(coach)}`;
   const calc=()=>{let s=null;try{s=lerTempo("cT")}catch(e){}const k=num($("cK").value);
-    $("cR").innerHTML=k&&s?`<div><small>Ritmo</small><b>${pace(s,k)}</b></div><div><small>Velocidade</small><b>${String(Math.round(k/(s/3600)*10)/10).replace(".",",")} km/h</b></div><div><small>Ritmo por 400 m</small><b>${fmtT(s/k*0.4)}</b></div><div><small>Tempo nos 21 km</small><b>${fmtT(s/k*21.0975)}</b></div>`:`<div><small>Preencha distância e tempo</small><b>—</b></div>`};
-  const prev=()=>{let s=null;try{s=lerTempo("vT")}catch(e){}const k=num($("vK").value);
-    $("vR").innerHTML=k&&s?`<table style="margin-top:10px"><thead><tr><th>Prova</th><th class="n">Tempo previsto</th><th class="n">Ritmo</th></tr></thead><tbody>${[[5,"5 km"],[10,"10 km"],[21.0975,"21 km"],[42.195,"42 km"]].map(([d,n])=>{const t=s*Math.pow(d/k,1.06);return `<tr><td>${n}</td><td class="n"><b>${fmtT(t)}</b></td><td class="n">${pace(t,d)}</td></tr>`}).join("")}</tbody></table><p class="muted">É uma estimativa. Depende do treino específico para cada distância.</p>`:""};
-  ["cK","cT_h","cT_m","cT_s"].forEach(i=>$(i).oninput=calc);["vK","vT_h","vT_m","vT_s"].forEach(i=>$(i).oninput=prev);calc();prev();estBind(coach);
+    $("cR").innerHTML=k&&s?`<div><small>Ritmo</small><b>${pace(s,k)}</b></div><div><small>Velocidade</small><b>${String(Math.round(k/(s/3600)*10)/10).replace(".",",")} km/h</b></div>`:`<div><small>Preencha distância e tempo</small><b>—</b></div>`};
+  const prev=()=>{const x=$("vX").value,c=x==="c";$("vTw").style.display=c?"none":"";$("vDw").style.display=c?"":"none";
+    let s=null,k=null;if(c){const m=num($("vD").value);if(m>=800&&m<=6000){k=m/1000;s=720}}else{try{s=lerTempo("vT")}catch(e){}k=+x}
+    $("vR").innerHTML=k&&s?`<table style="margin-top:10px"><thead><tr><th>Prova</th><th class="n">Tempo previsto</th><th class="n">Ritmo</th></tr></thead><tbody>${[[5,"5 km"],[10,"10 km"],[21.0975,"21 km"],[42.195,"42 km"]].map(([d,n])=>{const t=s*Math.pow(d/k,1.06);return `<tr><td>${n}</td><td class="n"><b>${fmtT(t)}</b></td><td class="n">${pace(t,d)}</td></tr>`}).join("")}</tbody></table><p class="muted">É uma estimativa (fórmula de Riegel). Quanto mais curto o teste, mais otimista tende a ser a previsão para as provas longas: ela depende do treino específico para cada distância.</p>`:""};
+  ["cK","cT_h","cT_m","cT_s"].forEach(i=>$(i).oninput=calc);["vD","vT_m","vT_s"].forEach(i=>$(i).oninput=prev);$("vX").onchange=prev;calc();prev();estBind(coach);
   if(coach){
     $("mOk").onclick=async()=>{const t=$("mT").value.trim(),u=$("mU").value.trim();
       if(!t)return msg("Coloque o título.",1);if(!/^https:\/\//.test(u))return msg("O link precisa começar com https://",1);
