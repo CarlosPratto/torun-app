@@ -999,7 +999,7 @@ function openTreino(t,pl){
     $("blList").appendChild(c);return c};
   const addBloco=(b)=>{const c=mkCard(b.k),body=c.querySelector(".blBody");let api;
     if(b.k==="aq"||b.k==="dq")api=blTexto(body,b);else if(b.k==="fo")api=blForca(body,b);else api=blPrincipal(body,b,()=>marcas);
-    const reg={c,api};blocos.push(reg);
+    const reg={c,api};blocos.push(reg);if(marcas.length&&api.marcas)api.marcas();
     c.querySelector("[data-rm]").onclick=()=>{c.remove();blocos.splice(blocos.indexOf(reg),1)};
     c.querySelector("[data-up]").onclick=()=>{const i=blocos.indexOf(reg);if(i>0){blocos.splice(i,1);blocos.splice(i-1,0,reg);c.parentNode.insertBefore(c,blocos[i].c)}};
     c.querySelector("[data-dn]").onclick=()=>{const i=blocos.indexOf(reg);if(i<blocos.length-1){blocos.splice(i,1);blocos.splice(i+1,0,reg);c.parentNode.insertBefore(blocos[i].c,c)}};
@@ -1084,7 +1084,9 @@ function blPrincipal(el,b,getMarcas){
     const t=f("fk").value;S("fkd").style.display=t==="dist"?"":"none";S("fkt").style.display=t==="tempo"?"":"none";S("fkc").style.display=t==="fc"?"":"none";res()};
   // ligações de ritmo
   const alvo=()=>modo()==="rod"?"tm":"iv";
-  const fromRp=()=>{const d=dist("dist"),r=ms("rp");if(d&&r)setMs(alvo(),r*d/1000)};
+  const fromRp=()=>{const d=dist("dist"),r=ms("rp");if(!r)return;
+    if(d)setMs(alvo(),r*d/1000);
+    else if(modo()==="rod"&&hms("tm")){const km=hms("tm")/r;f("dist_u").value="km";f("dist").value=String(Math.round(km*100)/100).replace(".",",")}};
   const toRp=()=>{const d=dist("dist"),x=modo()==="rod"?hms("tm"):ms("iv");if(d&&x)setMs("rp",x/(d/1000))};
   const fromPct=()=>{const p=v("pct"),r=getMarcas()[+f("mr").value];if(!p||!r)return;setMs("rp",ritmoPct(r,p));fromRp()};
   el.querySelectorAll("input,select,textarea").forEach(x=>x.addEventListener("input",res));
@@ -1097,7 +1099,8 @@ function blPrincipal(el,b,getMarcas){
   f("met").onchange=()=>{const x=f("met").value;if(!x)return;const[gi,mi]=x.split("-").map(Number),m=METODOS[gi][1][mi];
     f("tipo").value=m[1];f("nome").value=m[0];if(m[1]==="Fartlek")f("fk").value=/FC/.test(m[0])?"fc":/tempo/.test(m[0])?"tempo":"dist";show()};
   const marcasUpd=()=>{const mk=getMarcas();if(!mk.length)return;f("mr").innerHTML=mk.map((r,i)=>`<option value="${i}">${esc(r.prova)} · ${fmtT(r.tempo_seg)}</option>`).join("");
-    if(b.marca){const i=mk.findIndex(r=>r.prova===b.marca);if(i>=0)f("mr").value=i}};
+    if(b.marca){const i=mk.findIndex(r=>r.prova===b.marca);if(i>=0)f("mr").value=i}
+    if(v("pct")&&!ms("rp")){fromPct();res()}};
   show();
   return{marcas:marcasUpd,get:()=>{
     for(const k of ["iv_s","pa_s","tm_m","tm_s","rp_s","ta_s","tb_s"])if(v(k)>59)throw new Error("Minutos e segundos vão até 59.");
