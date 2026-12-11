@@ -50,14 +50,11 @@ Cada caso tem uma fase:
 - `PHASE12`: so passa depois das fases 1 e 2. **Hoje e esperado falhar.** Com `-v strict=1`, falha vira erro.
 - `OPEN`: lacuna extra sem fase definida (defesa em profundidade).
 
-Resultado esperado contra o baseline: `NOW 60 ok / 0 falhas`, `PHASE12 0 ok / 13 falhas`, `OPEN 0 / 1`.
-Depois das fases 1 e 2 espera-se `PHASE12` tudo ok (os casos que passarem saem de "esperado falhar").
+Resultado esperado contra o baseline: `NOW 60 ok / 0 falhas` e `PHASE12` falhando.
+Depois das migracoes 20261211* (fases 1, 2 e 6) espera-se `NOW 60 ok` e `PHASE12 15 ok` (passa com `-v strict=1`).
 
-Casos PHASE12 atuais: GUC `torun.comprovante` forjavel pelo proprio aluno; `enviar_comprovante` aceita arquivo
-inexistente, avanca `proximo_venc` sem aprovacao e soma meses a cada chamada repetida; avaliacao com
-`comprovante_path` inexistente; registro com `treino_id` de outro aluno (insert e update);
-`anon` com EXECUTE em `e_treinador`/`em_dia`/funcoes SECURITY DEFINER; `em_dia(uid de outro)` revela o estado.
-Caso OPEN: `registros.recorde_id` de outro aluno.
+Casos PHASE12: GUC `torun.comprovante` forjavel; `enviar_comprovante` (arquivo inexistente, avanco sem aprovacao, soma de meses); avaliacao com `comprovante_path` inexistente ou so no bucket `comprovantes`; registro com `treino_id` ou `recorde_id` de outro aluno; `anon` com EXECUTE em funcoes SECURITY DEFINER; `em_dia(uid de outro)` revelando o estado.
+Nao ha mais casos `OPEN` (as lacunas `recorde_id` e `comprovante_path` foram fechadas pela fase 6).
 
 ## Observacoes
 - Os testes que "devem ser rejeitados" rodam em subtransacao e sao desfeitos se, indevidamente, tiverem sucesso, para nao contaminar os demais casos.
