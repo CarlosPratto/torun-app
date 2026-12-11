@@ -16,7 +16,7 @@ Dos 10 itens do primeiro relatório, **7 estão resolvidos, 2 parciais e 1 é in
 | A5 | Senhas vazadas desligado; mínimo de 6 caracteres | Média | ⚠️ Aberto |
 | A6 | Tabelas `bkp_*` em `public` | Baixa | ✅ Movidas para `backup_privado` |
 | A7 | `search_path` mutável | Baixa | ✅ Corrigido |
-| A8 | Políticas RLS a revisar | Baixa | ⚠️ Parcial |
+| A8 | Políticas RLS a revisar | Baixa | ✅ Resolvido (R2 era falso positivo; R3 corrigido no repo) |
 | A9 | Tipos de arquivo do bucket `avaliacoes` | Baixa | ✅ Corrigido |
 | A10 | `config.js` público | Info | ✅ Esperado (sem `service_role`) |
 
@@ -36,11 +36,11 @@ Dos 10 itens do primeiro relatório, **7 estão resolvidos, 2 parciais e 1 é in
 ### R1 – Proteção contra senhas vazadas desligada (Média)
 O *advisor* `auth_leaked_password_protection` continua ativo. Configuração no painel (Auth → Passwords); pode exigir plano Pro. Se indisponível, ao menos subir o mínimo de senha no servidor e no front (hoje 6 caracteres em `index.html`, fluxos de cadastro e redefinição). Recomenda-se também **MFA para a conta do treinador**, que enxerga todos os dados de saúde, vídeos e comprovantes.
 
-### R2 – Políticas de DELETE em `avaliacoes` sem checagem de dono (Baixa)
-`avaliacoes_del_pago` (`e_treinador() OR pag_status IN ('isento','recusado','pendente')`) e `avaliacoes_del_restrita` (`e_treinador() OR origem <> 'compra' OR pag_status = 'recusado'`) não incluem `aluno_id = auth.uid()` e, sendo permissivas, são combinadas com OR junto de `avaliacoes_aluno_del`. Hoje a política de SELECT limita as linhas visíveis, então o impacto prático é pequeno, mas a intenção fica ambígua. **Sugestão:** unificar em uma única política de DELETE com `aluno_id = auth.uid()` explícito (ou treinador) e a regra de pagamento dentro dela.
+### R2 – Políticas de DELETE em `avaliacoes` (Resolvido: era falso positivo)
+Revisão posterior mostrou que `avaliacoes_del_pago` e `avaliacoes_del_restrita` são políticas **RESTRICTIVE** (combinadas com AND) e, junto de `avaliacoes_aluno_del` (PERMISSIVE, com `aluno_id = auth.uid()`), já exigem dono. O relatório anterior as tratou como permissivas por engano. Nenhuma mudança necessária.
 
-### R3 – Permissões de coluna em `perfis` mais largas que o necessário (Baixa)
-`authenticated` tem UPDATE em `ativo`, `liberado`, `plano`, `proximo_venc` e `tipo` (além de `nome`, `nascimento`, `peso_kg`, `altura_cm`). Os triggers `protege_ativo`/`protege_tipo` neutralizam alterações de não-treinadores, então não há exploração conhecida, mas a proteção depende de uma única camada. **Sugestão:** `revoke update (ativo, liberado, plano, proximo_venc, tipo) on public.perfis from authenticated` e mover as alterações do treinador para RPC ou para um papel com permissão própria (cuidado: o treinador também usa o papel `authenticated`, então isso exige RPCs `SECURITY DEFINER` para essas edições).
+### R3 – Permissões de coluna em `perfis` (Corrigido no repositório; aplicar a migração)
+Migração `supabase/migrations/20261211050000_fase7_perfis_colunas.sql`: cria a RPC `treinador_atualizar_perfil` (SECURITY DEFINER, exige `e_treinador()`, aceita só `nome, plano, proximo_venc, liberado, tipo, ativo`) e revoga UPDATE de `ativo, liberado, plano, proximo_venc, tipo` para `authenticated`. O front passou a usar a RPC nas 7 chamadas do treinador. Testes novos (`PHASE7`) em `tests/rls/rls_tests.sql`. **Ordem de deploy:** publicar o front (merge) primeiro e aplicar a migração logo depois, senão as ações do treinador falham até o front novo entrar.
 
 ### R4 – Comprovantes: reuso de arquivo e repetição de prazo provisório (Baixa)
 Não há unicidade em `pagamentos.arquivo`: o mesmo arquivo pode ser reenviado em meses diferentes (a conferência é visual, pelo treinador). Se o treinador recusa, o aluno pode reenviar e ganhar novos 3 dias provisórios, repetidamente. **Sugestão:** índice único em `pagamentos(arquivo)` e limite de recusas/envios por período.
