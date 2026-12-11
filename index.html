@@ -162,9 +162,18 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <div id="app"><div class="loading">Carregando…</div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgBox"></div></div>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script>
 {
+/* ===== validação de upload (tipo e tamanho) — helper único ===== */
+const UP_MAX=50*1024*1024,UP_EXT={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",mp4:"video/mp4",mov:"video/quicktime",webm:"video/webm",pdf:"application/pdf"};
+function upErro(f,tipo){if(!f)return"Nenhum arquivo selecionado.";
+  let t=(tipo||f.type||"").split(";")[0].trim().toLowerCase();
+  if(!t){const m=((f.name||"").match(/\.([a-z0-9]+)$/i)||[])[1];t=UP_EXT[(m||"").toLowerCase()]||""}
+  const ok=["image/jpeg","image/png","image/webp","video/mp4","video/quicktime","video/webm","application/pdf"].includes(t)||(/^audio\/[a-z0-9.+-]+$/.test(t));
+  if(!ok)return"Tipo de arquivo não permitido. Envie JPG, PNG, WebP, MP4, MOV, WebM, áudio ou PDF.";
+  if(f.size>UP_MAX)return"O arquivo passou de 50 MB. Envie um arquivo menor.";
+  return null}
 /* ================= utilidades ================= */
 const cfg=window.TORUN_CONFIG||{};
 const $=id=>document.getElementById(id);
@@ -240,11 +249,11 @@ function renderAuth(){
   const m=authMode;
   $("app").innerHTML=`<div class="auth"><div class="box">
    <h1>To Run <em>RP10s</em></h1><p class="muted">Área do atleta</p>
-   ${m==="nova"?`<label for="aP">Nova senha</label><input id="aP" type="password" autocomplete="new-password" minlength="6">`:`
+   ${m==="nova"?`<label for="aP">Nova senha</label><input id="aP" type="password" autocomplete="new-password" minlength="10">`:`
    ${m==="cad"?`<label>O que você quer?</label><div class="seg" id="aT">${EXP_LINK?`<button type="button" data-t="experiencia" aria-pressed="${cadTipo==="experiencia"}">Período de experiência</button>`:""}<button type="button" data-t="consultoria" aria-pressed="${cadTipo==="consultoria"}">Consultoria de treino</button><button type="button" data-t="avaliacao" aria-pressed="${cadTipo==="avaliacao"}">Só avaliação da corrida</button></div>
    <label for="aN">Nome completo</label><input id="aN" autocomplete="name">`:""}
    <label for="aE">E-mail</label><input id="aE" type="email" autocomplete="email" inputmode="email">
-   ${m!=="esq"?`<label for="aP">Senha</label><input id="aP" type="password" autocomplete="${m==="cad"?"new-password":"current-password"}">`:""}
+   ${m!=="esq"?`<label for="aP">Senha</label><input id="aP" type="password" autocomplete="${m==="cad"?"new-password":"current-password"}"${m==="cad"?` minlength="10"`:""}>`:""}
    ${m==="cad"&&cadTipo!=="avaliacao"?`<h3 style="margin-top:18px;font-size:19px">Suas melhores marcas</h3><p class="muted" style="margin:4px 0 0">Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.</p>${marcasInputs()}`:""}`}
    <button class="btn b1 full" style="margin-top:16px" id="aGo">${{login:"Entrar",cad:"Criar conta",esq:"Enviar link",nova:"Salvar nova senha"}[m]}</button>
    <div class="msg" id="msg"></div>
@@ -260,12 +269,12 @@ function renderAuth(){
     $("aGo").disabled=true;
     try{
       if(m==="login"){const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error;start()}
-      else if(m==="cad"){const n=$("aN").value.trim();if(!n)throw new Error("Coloque seu nome.");if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");
+      else if(m==="cad"){const n=$("aN").value.trim();if(!n)throw new Error("Coloque seu nome.");if((p||"").length<10)throw new Error("A senha precisa ter pelo menos 10 caracteres.");
         const marcas=cadTipo!=="avaliacao"?lerMarcas():[];if(cadTipo!=="avaliacao"&&!marcas.length)throw new Error("Preencha pelo menos uma das suas melhores marcas.");
         const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n,marcas,tipo:cadTipo},emailRedirectTo:location.origin}});if(error)throw error;
         if(data.session){start()}else{msg("Conta criada! Confira seu e-mail (e a caixa de spam) para confirmar o cadastro e depois entre.");$("aGo").style.display="none"}}
       else if(m==="esq"){const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin});if(error)throw error;msg("Pronto! Enviamos um link para o seu e-mail.")}
-      else if(m==="nova"){if((p||"").length<6)throw new Error("A senha precisa ter pelo menos 6 caracteres.");const{error}=await sb.auth.updateUser({password:p});if(error)throw error;authMode="login";start()}
+      else if(m==="nova"){if((p||"").length<10)throw new Error("A senha precisa ter pelo menos 10 caracteres.");const{error}=await sb.auth.updateUser({password:p});if(error)throw error;authMode="login";start()}
     }catch(err){msg(trad(err.message),1)}
     if($("aGo"))$("aGo").disabled=false;
   };
@@ -581,7 +590,7 @@ function openCadastro(done){
   openDlg()}
 
 /* ================= comprovantes e bloqueio ================= */
-const bloqueado=p=>p&&p.papel==="aluno"&&!p.liberado&&p.proximo_venc&&hoje()>addMes(p.proximo_venc,1);
+const bloqueado=p=>p&&p.papel==="aluno"&&!p.liberado&&p.proximo_venc&&hoje()>addMes(p.proximo_venc,1)&&!(p.prazo_provisorio_ate&&hoje()<=p.prazo_provisorio_ate);
 const ST_PG={enviado:"Em conferência",aprovado:"Confirmado",recusado:"Recusado"};
 function enviarComprovante(done){
   const inp=document.createElement("input");inp.type="file";inp.accept="image/*,application/pdf";
@@ -594,12 +603,13 @@ function enviarComprovante(done){
     if(up.error){$("dlgBox").innerHTML=`<h2>Não foi possível enviar</h2><p>${esc(up.error.message)}</p><div class="btns"><button class="btn b3" id="x">Fechar</button></div>`;$("x").onclick=closeDlg;return}
     const{data,error}=await sb.rpc("enviar_comprovante",{p_arquivo:path});
     if(error){$("dlgBox").innerHTML=`<h2>Não foi possível registrar</h2><p>${esc(error.message)}</p><div class="btns"><button class="btn b3" id="x">Fechar</button></div>`;$("x").onclick=closeDlg;return}
-    me.proximo_venc=data;
-    $("dlgBox").innerHTML=`<h2>Comprovante enviado!</h2><p>Obrigado. Sua mensalidade foi registrada e o próximo vencimento agora é <b>${fmtDA(data)}</b>. O treinador vai conferir o comprovante.</p><div class="btns"><button class="btn b1" id="x">Ok</button></div>`;
+    me.prazo_provisorio_ate=data;
+    $("dlgBox").innerHTML=`<h2>Comprovante enviado!</h2><p>Comprovante enviado, aguardando confirmação do treinador (acesso provisório até <b>${fmtDA(data)}</b>). O vencimento só é atualizado depois da confirmação.</p><div class="btns"><button class="btn b1" id="x">Ok</button></div>`;
     $("x").onclick=()=>{closeDlg();done&&done()}};
   inp.click()}
 async function meusPagamentos(){const{data}=await sb.from("pagamentos").select("*").eq("aluno_id",me.id).order("criado_em",{ascending:false}).limit(5);
-  return (data||[]).length?`<p class="muted" style="margin:10px 0 2px"><b>Últimos pagamentos</b></p>${data.map(p=>`<p class="muted" style="margin:0">${fmtDA(p.criado_em.slice(0,10))} · ref. ${fmtDA(p.referencia)} · <span class="venc ${p.status==="aprovado"?"ok":p.status==="recusado"?"bad":"warn"}">${ST_PG[p.status]}</span></p>`).join("")}`:""}
+  const pend=(data||[]).some(p=>p.status==="enviado"),prov=pend&&me.prazo_provisorio_ate?`<p class="muted" style="margin:10px 0 0">Comprovante enviado, aguardando confirmação (acesso provisório até <b>${fmtDA(me.prazo_provisorio_ate)}</b>).</p>`:"";
+  return (data||[]).length?prov+`<p class="muted" style="margin:10px 0 2px"><b>Últimos pagamentos</b></p>${data.map(p=>`<p class="muted" style="margin:0">${fmtDA(p.criado_em.slice(0,10))} · ref. ${fmtDA(p.referencia)} · <span class="venc ${p.status==="aprovado"?"ok":p.status==="recusado"?"bad":"warn"}">${ST_PG[p.status]}</span></p>`).join("")}`:""}
 function renderBloqueado(){
   const w=cfg.whatsapp?`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(`Olá! Sou ${me.nome}, meu acesso ao app foi bloqueado pela mensalidade. Quero colocar em dia.`)}`:"";
   $("app").innerHTML=`<div class="auth"><div class="box"><h1>Acesso pausado</h1>
@@ -619,12 +629,11 @@ async function comprovantesCard(){
 function bindComprovantes(){
   document.querySelectorAll("[data-cv]").forEach(b=>b.onclick=async()=>{const w=window.open("","_blank");const{data,error}=await sb.storage.from("comprovantes").createSignedUrl(b.dataset.cv,600);
     if(error){w&&w.close();return alert(error.message)}if(w)w.location=data.signedUrl;else location.href=data.signedUrl});
-  document.querySelectorAll("[data-cok]").forEach(b=>b.onclick=async()=>{await sb.from("pagamentos").update({status:"aprovado"}).eq("id",+b.dataset.cok);renderCoach()});
+  document.querySelectorAll("[data-cok]").forEach(b=>b.onclick=async()=>{const{error}=await sb.rpc("aprovar_pagamento",{p_id:+b.dataset.cok});if(error)return alert(error.message);await loadAlunos();renderCoach()});
   document.querySelectorAll("[data-cno]").forEach(b=>b.onclick=async()=>{
     const{data:p}=await sb.from("pagamentos").select("*").eq("id",+b.dataset.cno).maybeSingle();if(!p)return;
-    if(!confirm(`Recusar este comprovante?\nO vencimento volta para ${fmtDA(p.referencia)} e o atleta vê como recusado.`))return;
-    await sb.from("pagamentos").update({status:"recusado"}).eq("id",p.id);
-    if(p.referencia)await sb.from("perfis").update({proximo_venc:p.referencia}).eq("id",p.aluno_id);
+    if(!confirm(`Recusar este comprovante?\nO acesso provisório é removido e o atleta vê como recusado.`))return;
+    const{error}=await sb.rpc("recusar_pagamento",{p_id:p.id});if(error)return alert(error.message);
     await loadAlunos();renderCoach()})}
 
 /* ================= planejamentos (blocos de treino) ================= */
@@ -1513,7 +1522,7 @@ async function avEnviar(aid,after){
       let alt=null;if($("avAlt")&&$("avAlt").value.trim()){alt=num($("avAlt").value);if(!alt||alt<100||alt>230)return msg("Coloque a altura em centímetros, por exemplo 172.",1)}
       const ext=x=>(x.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4",ts=Date.now(),feitos=[];
       $("avOk").disabled=true;msg("Enviando… pode levar até 1 minuto, não feche o app.");
-      const sobe=async(x,nome)=>{const p=`${aid}/${ts}_${nome}.${ext(x)}`;const{error}=await sb.storage.from("avaliacoes").upload(p,x,{contentType:x.type||undefined});if(error)throw new Error(error.message);feitos.push(p);return p};
+      const sobe=async(x,nome)=>{{const e=upErro(x);if(e)throw new Error(e)}const p=`${aid}/${ts}_${nome}.${ext(x)}`;const{error}=await sb.storage.from("avaliacoes").upload(p,x,{contentType:x.type||undefined});if(error)throw new Error(error.message);feitos.push(p);return p};
       try{
         if(alt)await sb.from("perfis").update({altura_cm:alt}).eq("id",aid);
         const comp=cp?await sobe(cp,"comprovante"):null,p1=await sobe(f,"lado"),p2=f2?await sobe(f2,"costas"):null,p3=f3?await sobe(f3,"frente"):null;
@@ -1779,11 +1788,11 @@ async function avAnalisar(id,after){
       rec.onstop=()=>{sm.getTracks().forEach(t=>t.stop());const ty=(rec.mimeType||"audio/webm").split(";")[0];st.audio=new Blob(chunks,{type:ty});rec=null;audUI()};
       rec.start();audUI()}catch(e){msg("Não foi possível usar o microfone. Libere o acesso ou envie um arquivo de áudio.",1)}};
     if($("avRecS"))$("avRecS").onclick=()=>rec&&rec.stop();
-    $("avAudF").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>52428800)return msg("O áudio passou de 50 MB.",1);st.audio=f;audUI()};
+    $("avAudF").onchange=e=>{const f=e.target.files[0];if(!f)return;{const e=upErro(f);if(e)return msg(e,1)}st.audio=f;audUI()};
     if($("avAudX"))$("avAudX").onclick=()=>{st.audio=null;st.audioDel=st.audioPath;st.audioPath=null;audUI()}};
   audUI();
   const salvaAudio=async()=>{if(st.audio){const ty=(st.audio.type||"audio/mp4").split(";")[0],ext=/mp4|m4a|aac/.test(ty)?"m4a":/mpeg|mp3/.test(ty)?"mp3":/ogg/.test(ty)?"ogg":/wav/.test(ty)?"wav":"webm";
-      const p=`${a.aluno_id}/audio_${a.id}_${Date.now()}.${ext}`,{error}=await sb.storage.from("avaliacoes").upload(p,st.audio,{contentType:ty});if(error)throw new Error("Áudio: "+error.message);
+      {const e=upErro(st.audio,ty);if(e)throw new Error("Áudio: "+e)}const p=`${a.aluno_id}/audio_${a.id}_${Date.now()}.${ext}`,{error}=await sb.storage.from("avaliacoes").upload(p,st.audio,{contentType:ty});if(error)throw new Error("Áudio: "+error.message);
       if(st.audioPath)st.audioDel=st.audioPath;st.audioPath=p;st.audio=null}
     if(st.audioDel&&st.audioDel!==st.audioPath){await sb.storage.from("avaliacoes").remove([st.audioDel]);st.audioDel=null}};
   const persist=async extra=>{tempUI();
@@ -1795,7 +1804,7 @@ async function avAnalisar(id,after){
     return sb.from("avaliacoes").update(upd).eq("id",a.id)};
   $("avConf").onclick=async()=>{const c=st.cur;if(!c)return;$("avConf").disabled=true;msg("Salvando o quadro…");desenha();
     const b=await blob();if(!b){$("avConf").disabled=false;return msg("Não foi possível gerar a imagem deste quadro.",1)}
-    const path=`${a.aluno_id}/q_${a.id}_${st.slot}_${Date.now()}.jpg`,up=await sb.storage.from("avaliacoes").upload(path,b,{contentType:"image/jpeg"});
+    {const e=upErro(b,"image/jpeg");if(e){$("avConf").disabled=false;return msg(e,1)}}const path=`${a.aluno_id}/q_${a.id}_${st.slot}_${Date.now()}.jpg`,up=await sb.storage.from("avaliacoes").upload(path,b,{contentType:"image/jpeg"});
     if(up.error){$("avConf").disabled=false;return msg("Erro ao salvar a imagem: "+up.error.message,1)}
     const old=Q[st.slot]&&Q[st.slot].frame_path;
     Q[st.slot]={slot:st.slot,fase:fase().f,perna:perna(),frame_path:path,pontos:{P:c.P,dir:c.dir},W:cv.width,H:cv.height,valores:c.valores,pontuacao:avScoreV(c.valores)};
