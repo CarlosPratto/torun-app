@@ -1,0 +1,14 @@
+# Config minima para `supabase start` / `supabase db reset` locais.
+# Nao contem segredos. project_id local, sem relacao com o projeto de producao.
+project_id = "torun-app"
+
+[api]
+enabled = true
+schemas = ["public", "storage"]
+
+[db]
+port = 54322
+major_version = 17
+
+[db.migrations]
+enabled = true
