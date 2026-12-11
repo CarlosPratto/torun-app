@@ -1,3 +1,4 @@
+-- ATENCAO: a fonte de verdade do banco agora e supabase/migrations/ (baseline + fases). Este arquivo e historico.
 -- =========================================================
 -- To Run RP10s – banco de dados do app
 -- Cole tudo no Supabase: SQL Editor → New query → Run
