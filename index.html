@@ -302,10 +302,11 @@ function renderPendente(){
 /* ================= estrutura ================= */
 function shell(title,sub,body,navItems){
   $("app").innerHTML=`<header class="top"><div class="wrap">
-    <div class="row"><div class="brand">To Run <em>RP10s</em></div><button class="lnk" id="out">Sair</button></div>
+    <div class="row"><div class="brand">To Run <em>RP10s</em></div><div style="display:flex;gap:16px"><button class="lnk" id="atu">Atualizar</button><button class="lnk" id="out">Sair</button></div></div>
     <h1>${title}</h1>${sub?`<small>${sub}</small>`:""}</div></header>
   <main><div class="wrap" id="main">${body}</div></main>
   ${navItems.length?`<nav class="nav"><div class="in">${navItems.map(([k,t,ic])=>`<button data-v="${k}" ${view===k?'aria-current="page"':""}>${ICON[ic]}${t}</button>`).join("")}</div></nav>`:""}`;
+  $("atu").onclick=()=>location.reload();
   $("out").onclick=()=>sb.auth.signOut();
   document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo(0,0)});
 }
