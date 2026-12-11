@@ -138,7 +138,10 @@ insert into storage.buckets(id, name, public) values ('comprovantes','comprovant
   on conflict (id) do nothing;
 insert into storage.objects(bucket_id, name) values
   ('comprovantes', 'aaaaaaaa-0000-0000-0000-00000000000a/real1.pdf'),
-  ('comprovantes', 'bbbbbbbb-0000-0000-0000-00000000000b/real.pdf');
+  ('comprovantes', 'bbbbbbbb-0000-0000-0000-00000000000b/real.pdf'),
+  ('comprovantes', 'aaaaaaaa-0000-0000-0000-00000000000a/so_em_comprovantes.pdf'),
+  -- o app envia o comprovante da avaliacao ao bucket 'avaliacoes' antes do insert
+  ('avaliacoes', 'aaaaaaaa-0000-0000-0000-00000000000a/real1.pdf');
 
 insert into public.treinos(id, aluno_id, data, titulo) overriding system value values
   (900001, 'aaaaaaaa-0000-0000-0000-00000000000a', current_date, 'treino A'),
@@ -257,7 +260,10 @@ select _t.throws('avaliacao compra sem comprovante e rejeitada',
   $q$insert into public.avaliacoes(aluno_id, origem, modelo) values ('aaaaaaaa-0000-0000-0000-00000000000a', 'compra', 'completa')$q$);
 select _t.throws('avaliacao com comprovante inexistente e rejeitada',
   $q$insert into public.avaliacoes(aluno_id, origem, modelo, comprovante_path)
-     values ('aaaaaaaa-0000-0000-0000-00000000000a', 'compra', 'completa', 'aaaaaaaa-0000-0000-0000-00000000000a/nao_existe.pdf')$q$, 'OPEN');
+     values ('aaaaaaaa-0000-0000-0000-00000000000a', 'compra', 'completa', 'aaaaaaaa-0000-0000-0000-00000000000a/nao_existe.pdf')$q$, 'PHASE12');
+select _t.throws('avaliacao com comprovante que so existe no bucket comprovantes e rejeitada',
+  $q$insert into public.avaliacoes(aluno_id, origem, modelo, comprovante_path)
+     values ('aaaaaaaa-0000-0000-0000-00000000000a', 'compra', 'completa', 'aaaaaaaa-0000-0000-0000-00000000000a/so_em_comprovantes.pdf')$q$, 'PHASE12');
 select _t.throws('avaliacao com comprovante da pasta de B e rejeitada',
   $q$insert into public.avaliacoes(aluno_id, origem, modelo, comprovante_path)
      values ('aaaaaaaa-0000-0000-0000-00000000000a', 'compra', 'completa', 'bbbbbbbb-0000-0000-0000-00000000000b/real.pdf')$q$);
@@ -329,7 +335,7 @@ select _t.throws('segundo registro para o mesmo treino e rejeitado (unique)',
 select _t.throws('update de registro para treino_id de OUTRO aluno e rejeitado',
   $q$update public.registros set treino_id = 900002 where aluno_id = 'aaaaaaaa-0000-0000-0000-00000000000a'$q$, 'PHASE12');
 select _t.throws('registro com recorde_id de OUTRO aluno e rejeitado',
-  $q$insert into public.registros(aluno_id, data, recorde_id) values ('aaaaaaaa-0000-0000-0000-00000000000a', current_date - 1, 900001)$q$, 'OPEN');
+  $q$insert into public.registros(aluno_id, data, recorde_id) values ('aaaaaaaa-0000-0000-0000-00000000000a', current_date - 1, 900001)$q$, 'PHASE12');
 select _t.throws('recorde com aluno_id de outro aluno e rejeitado',
   $q$insert into public.recordes(aluno_id, prova, distancia_km, tempo_seg, data) values ('bbbbbbbb-0000-0000-0000-00000000000b', '5 km', 5, 1000, current_date)$q$);
 select _t.throws('calendario com aluno_id de outro aluno e rejeitado',
