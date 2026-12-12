@@ -97,15 +97,29 @@
     },
     reservarEquipe: async function (id, d) {
       if (C.modoDemo) { var rows = demoLoad(), r = rows.filter(function (x) { return x.id === id; })[0];
-        r.status = "reservado"; r.cliente_nome = d.nome; r.cliente_whatsapp = digits(d.whatsapp); r.servico = d.servico; r.reservado_por = "equipe"; r.obs = d.obs || null; demoSave(rows); return; }
-      var q = await sb().from("recover_horarios").update({ status: "reservado", cliente_nome: d.nome, cliente_whatsapp: digits(d.whatsapp), servico: d.servico, obs: d.obs || null, reservado_por: "equipe", reservado_em: new Date().toISOString() }).eq("id", id).eq("status", "livre");
+        r.status = "reservado"; r.cliente_nome = d.nome; r.cliente_whatsapp = digits(d.whatsapp); r.servico = d.servico; r.reservado_por = "equipe"; r.colaborador = d.colaborador; r.obs = d.obs || null; demoSave(rows); return; }
+      var q = await sb().from("recover_horarios").update({ status: "reservado", cliente_nome: d.nome, cliente_whatsapp: digits(d.whatsapp), servico: d.servico, obs: d.obs || null, reservado_por: "equipe", colaborador: d.colaborador, reservado_em: new Date().toISOString() }).eq("id", id).eq("status", "livre");
       if (q.error) throw q.error;
     },
     desmarcar: async function (id) {      // libera o horário de novo
       if (C.modoDemo) { var rows = demoLoad(), r = rows.filter(function (x) { return x.id === id; })[0];
-        r.status = "livre"; r.cliente_nome = r.cliente_whatsapp = r.servico = r.reservado_por = r.obs = null; demoSave(rows); return; }
-      var q = await sb().from("recover_horarios").update({ status: "livre", cliente_nome: null, cliente_whatsapp: null, servico: null, triagem: null, obs: null, reservado_por: null, reservado_em: null }).eq("id", id);
+        r.status = "livre"; r.cliente_nome = r.cliente_whatsapp = r.servico = r.reservado_por = r.obs = r.colaborador = null; demoSave(rows); return; }
+      var q = await sb().from("recover_horarios").update({ status: "livre", cliente_nome: null, cliente_whatsapp: null, servico: null, triagem: null, obs: null, reservado_por: null, colaborador: null, reservado_em: null }).eq("id", id);
       if (q.error) throw q.error;
+    },
+    colaboradores: async function () {
+      if (C.modoDemo) return JSON.parse(localStorage.getItem("recover_demo_colabs") || "[]");
+      var q = await sb().from("recover_colaboradores").select("id,nome").order("nome"); if (q.error) throw q.error; return q.data;
+    },
+    addColaborador: async function (nome) {
+      nome = String(nome || "").trim(); if (nome.length < 2) throw new Error("Digite o nome do colaborador.");
+      if (C.modoDemo) { var l = JSON.parse(localStorage.getItem("recover_demo_colabs") || "[]"); l.push({ id: "c" + Date.now(), nome: nome }); localStorage.setItem("recover_demo_colabs", JSON.stringify(l)); return; }
+      var q = await sb().from("recover_colaboradores").insert({ nome: nome });
+      if (q.error) throw new Error(q.error.code === "23505" ? "Esse colaborador já está cadastrado." : q.error.message);
+    },
+    removerColaborador: async function (id) {
+      if (C.modoDemo) { localStorage.setItem("recover_demo_colabs", JSON.stringify(JSON.parse(localStorage.getItem("recover_demo_colabs") || "[]").filter(function (c) { return c.id !== id; }))); return; }
+      var q = await sb().from("recover_colaboradores").delete().eq("id", id); if (q.error) throw q.error;
     },
     excluir: async function (id) {
       if (C.modoDemo) { demoSave(demoLoad().filter(function (x) { return x.id !== id; })); return; }
