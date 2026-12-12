@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agendar sessão – UP Recovery</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="demo" class="demo hide">MODO DEMONSTRAÇÃO – agenda de teste, não é a agenda real</div>
+<header class="nav"><div class="wrap"><a class="logo" href="./">UP <b>RECOVERY</b></a><a class="btn sm sec" style="color:#eef3e6;border-color:#3a4630" href="./">Voltar ao site</a></div></header>
+<main class="wrap" style="padding:34px max(4vw,16px) 80px;max-width:720px">
+  <span class="tag">Agenda</span><h2>Agende sua sessão</h2>
+  <div id="app"><p class="mut">Carregando…</p></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  var A = RecoverAPI, C = A.cfg, e = A.esc, app = document.getElementById("app");
+  if (C.modoDemo) document.getElementById("demo").classList.remove("hide");
+  var tri = {}; try { tri = JSON.parse(sessionStorage.getItem("recover_triagem") || "{}"); } catch (x) {}
+  var S = A.servico(new URLSearchParams(location.search).get("servico"));
+  var slots = [], day = null, pick = null;
+  var dkey = function (d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+  var hhmm = function (d) { return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+  var zap = function (m) { return A.whats(m); };
+
+  function escolherServico() {
+    var item = function (s) { return '<button class="pick" data-id="' + e(s.id) + '"><span><b>' + e(s.nome) + '</b><br><span class="mut">' + e(s.comp || "Procedimento avulso") + "</span></span><b>" + A.brl(s.preco) + "</b></button>"; };
+    app.innerHTML = '<p class="mut">Escolha o que deseja agendar. Não sabe qual? <a href="./#avaliacao">Faça a avaliação</a>.</p>' +
+      "<h3>Protocolos</h3>" + C.servicos.map(item).join("") + '<h3 style="margin-top:20px">Avulsos</h3>' + C.avulsos.map(item).join("");
+    app.querySelectorAll(".pick").forEach(function (b) { b.onclick = function () { S = A.servico(b.dataset.id); carregar(); }; });
+  }
+  async function carregar() {
+    app.innerHTML = '<p class="mut">Carregando horários…</p>';
+    try { slots = await A.livres(A.dur(S)); }
+    catch (err) { app.innerHTML = '<div class="alert">Não foi possível carregar a agenda agora. <a href="' + zap("Olá! Quero agendar uma sessão.") + '">Chame no WhatsApp</a>.</div>'; return; }
+    day = null; pick = null; tela();
+  }
+  function head() {
+    return '<div class="card" style="margin-bottom:14px"><b>' + e(S.nome) + "</b>" + (S.comp ? ' <span class="mut">(' + e(S.comp) + ")</span>" : "") + " · <b>" + A.brl(S.preco) + '</b> <a href="#" id="troca" style="float:right">trocar</a></div>';
+  }
+  function tela() {
+    var byDay = {}; slots.forEach(function (s) { var k = dkey(new Date(s.inicio)); (byDay[k] = byDay[k] || []).push(s); });
+    var keys = Object.keys(byDay);
+    if (!keys.length) { app.innerHTML = head() + '<div class="alert">Sem horários livres no momento. <a href="' + zap("Olá! Quero agendar " + S.nome + " mas não há horários livres.") + '">Fale com a clínica no WhatsApp</a>.</div>'; bind(); return; }
+    if (!day || !byDay[day]) day = keys[0];
+    app.innerHTML = head() + "<label>Escolha o dia</label><div class=\"days\">" + keys.map(function (k) {
+      var d = new Date(byDay[k][0].inicio);
+      return '<button class="day' + (k === day ? " on" : "") + '" data-k="' + k + '"><small>' + d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "") + "</small><b>" + d.getDate() + "</b><small>" + d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "") + "</small></button>";
+    }).join("") + '</div><label>Horários livres</label><div class="slots">' + byDay[day].map(function (s) {
+      return '<button class="slot' + (pick && pick.id === s.id ? " on" : "") + '" data-id="' + e(s.id) + '">' + hhmm(new Date(s.inicio)) + "</button>"; }).join("") + "</div>" +
+      (pick ? '<div class="card" id="dados" style="margin-top:22px"><h3>Seus dados</h3><label for="n">Nome</label><input type="text" id="n" autocomplete="name" value="' + e(tri.nome || "") + '"><label for="w">WhatsApp (com DDD)</label><input type="tel" id="w" autocomplete="tel" value="' + e(tri.whatsapp || "") + '">' +
+        '<p id="err" class="bad-t" style="margin:12px 0 0"></p><button class="btn" id="ok" style="margin-top:14px;width:100%">Confirmar às ' + hhmm(new Date(pick.inicio)) + '</button>' +
+        '<p class="note" style="margin-top:12px">Para remarcar ou cancelar, fale com a clínica pelo WhatsApp.</p></div>' : "");
+    bind();
+    app.querySelectorAll(".day").forEach(function (b) { b.onclick = function () { day = b.dataset.k; pick = null; tela(); }; });
+    app.querySelectorAll(".slot").forEach(function (b) { b.onclick = function () { pick = slots.filter(function (s) { return s.id === b.dataset.id; })[0]; tela(); document.getElementById("dados").scrollIntoView({ behavior: "smooth", block: "center" }); }; });
+    if (pick) document.getElementById("ok").onclick = confirmar;
+  }
+  function bind() { var t = document.getElementById("troca"); if (t) t.onclick = function (ev) { ev.preventDefault(); escolherServico(); }; }
+  async function confirmar() {
+    var n = document.getElementById("n").value.trim(), w = document.getElementById("w").value, err = document.getElementById("err"), btn = document.getElementById("ok");
+    if (n.length < 2) { err.textContent = "Informe seu nome."; return; }
+    if (A.digits(w).length < 10) { err.textContent = "Informe o WhatsApp com DDD."; return; }
+    btn.disabled = true; err.textContent = "";
+    try {
+      var tr = tri.nome ? { pontos: tri.pontos, respostas: tri.respostas, esporte: tri.esporte, indicado: tri.indicado } : null;
+      var ok = await A.reservar(pick.id, { nome: n, whatsapp: w, servico: S.id, triagem: tr });
+      if (!ok) { err.textContent = "Esse horário acabou de ser reservado. Escolha outro."; await carregar(); return; }
+      var d = new Date(pick.inicio), quando = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + " às " + hhmm(d);
+      app.innerHTML = '<div class="res"><span class="tag" style="color:var(--lime)">Reserva confirmada</span><h2>' + e(S.nome) + '</h2><p style="font-size:1.2rem"><b>' + e(quando) + '</b></p><p class="mut">' + e(C.endereco) + "</p>" +
+        '<p>Valor: <b>' + A.brl(S.preco) + '</b></p><a class="btn" href="' + zap("Olá! Sou " + n + ". Agendei " + S.nome + " para " + quando + ".") + '">Avisar a clínica no WhatsApp</a>' +
+        '<p class="note" style="margin-top:16px">Para remarcar ou cancelar, fale com a clínica pelo WhatsApp.</p></div>';
+    } catch (x) { err.textContent = x.message || "Erro ao reservar. Tente novamente."; btn.disabled = false; }
+  }
+  S ? carregar() : escolherServico();
+})();
+</script>
+</body>
+</html>
