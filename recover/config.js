@@ -7,7 +7,7 @@ window.RECOVER_CONFIG = {
   nome: "UP Recovery",
   slogan: "Recovery esportivo para atletas",
   whatsapp: "5547988740659",
-  endereco: "Anexo à Tutti Capelli – Brusque/SC",   // ⚠️ acrescentar rua e número
+  endereco: "R. Alexandre Athanasio Gevaerd, 45 – Sala 3 – Centro 1, Brusque – SC, 88350-070 (anexo à Tutti Capelli)",
   mapsUrl: "https://maps.google.com/maps/place//data=!4m2!3m1!1s0x94df47de145fabc7:0xe0cd200a01cd1298?hl=pt",
   // true = agenda de demonstração (salva só no navegador). Mude para false depois de aplicar
   // a migração supabase/migrations/20261212000000_recover_agenda.sql no Supabase.
