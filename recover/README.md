@@ -6,8 +6,8 @@
 - `config.js` – marca, protocolos, preços, pacotes, perguntas e faixas de pontos (edite aqui)
 - `api.js` – dados (modo demo no navegador ou Supabase)
 
-## Colocar no ar (modo real)
-1. Rodar `supabase/migrations/20261212000000_recover_agenda.sql` no Supabase (SQL Editor).
-2. Criar o usuário de cada pessoa da equipe em Authentication → Users e cadastrar com o `insert` comentado no fim do SQL.
-3. Em `config.js`: `modoDemo: false`, preencher `endereco` e conferir `duracaoPadrao`.
-Acesso: `/recover/` (venda), `/recover/agenda.html`, `/recover/equipe.html`.
+## Estado
+- Migração `20261212000000_recover_agenda.sql` **já aplicada** no Supabase; `modoDemo: false`.
+- Falta cadastrar a equipe: criar o usuário em Authentication → Users e rodar
+  `insert into public.recover_equipe (user_id, nome) select id, 'Nome' from auth.users where email = 'email@exemplo.com';`
+- Depois, entrar em `/recover/equipe.html` e criar os horários.

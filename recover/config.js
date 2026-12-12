@@ -11,7 +11,7 @@ window.RECOVER_CONFIG = {
   mapsUrl: "https://maps.google.com/maps/place//data=!4m2!3m1!1s0x94df47de145fabc7:0xe0cd200a01cd1298?hl=pt",
   // true = agenda de demonstração (salva só no navegador). Mude para false depois de aplicar
   // a migração supabase/migrations/20261212000000_recover_agenda.sql no Supabase.
-  modoDemo: true,
+  modoDemo: false,
   supabaseUrl: "https://ukvzjjvljnlgsckdawzn.supabase.co",
   supabaseAnonKey: "sb_publishable_C2YjEBjGQsc9oMCwIXK7TA_tYdC_lQ2",
   duracaoPadrao: 60,   // sessões duram de 30 a 60 min. Cada serviço pode ter "duracao" própria (min); o horário livre precisa ter pelo menos isso
