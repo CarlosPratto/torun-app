@@ -14,7 +14,7 @@ window.RECOVER_CONFIG = {
   modoDemo: false,
   supabaseUrl: "https://ukvzjjvljnlgsckdawzn.supabase.co",
   supabaseAnonKey: "sb_publishable_C2YjEBjGQsc9oMCwIXK7TA_tYdC_lQ2",
-  duracaoPadrao: 60,   // sessões duram de 30 a 60 min. Cada serviço pode ter "duracao" própria (min); o horário livre precisa ter pelo menos isso
+  duracaoPadrao: 50,   // cada horário dura 50 min; protocolos usam esse padrão e os avulsos (30 min) cabem nele
 
   // Pacotes: desconto por quantidade de sessões
   pacotes: [{ sessoes: 4, desc: 10 }, { sessoes: 8, desc: 15 }, { sessoes: 12, desc: 20 }],
