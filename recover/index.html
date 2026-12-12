@@ -65,8 +65,9 @@
   // ----- vitrine -----
   $("#lista").innerHTML = C.servicos.map(function (s) {
     return '<article class="card"><h3>' + e(s.nome) + '</h3><div class="comp">' + e(s.comp) + "</div>" +
-      '<ul class="chips">' + s.perfil.map(function (p) { return "<li>" + e(p) + "</li>"; }).join("") + "</ul>" +
-      '<div class="price">' + A.brl(s.preco) + " <small>por sessão</small></div>" +
+      '<p class="note" style="margin:10px 0 0"><b>Indicação:</b> ' + e(s.indicacao) + "</p>" +
+      '<ul class="pk" style="margin:10px 0 0;padding-left:18px">' + s.beneficios.map(function (b) { return "<li>" + e(b) + "</li>"; }).join("") + "</ul>" +
+      '<div class="price">' + A.brl(s.preco) + " <small>avulso</small></div>" +
       (s.avaliar ? '<p class="note" style="margin-top:8px">Aplicado após validação da equipe.</p>' : "") + "</article>";
   }).join("");
   $("#avulsos").innerHTML = C.avulsos.map(function (s) { return '<article class="card"><h3>' + e(s.nome) + '</h3><div class="price">' + A.brl(s.preco) + " <small>por sessão</small></div></article>"; }).join("");
@@ -111,7 +112,7 @@
   }
   function bloco(s) {
     return (s.intro ? '<p style="margin-top:14px">' + e(s.intro) + "</p>" : "") +
-      '<ul class="chips">' + s.perfil.map(function (x) { return "<li>" + e(x) + "</li>"; }).join("") + "</ul>" +
+      '<p class="mut" style="margin:10px 0 0"><b>Indicação:</b> ' + e(s.indicacao) + "</p>" +
       (s.beneficios.length ? '<ul style="margin:14px 0 0;padding-left:18px;color:#d9e4c8">' + s.beneficios.map(function (x) { return "<li>" + e(x) + "</li>"; }).join("") + "</ul>" : "");
   }
   function resultado() {
