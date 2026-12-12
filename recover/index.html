@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UP Recovery – Recovery esportivo para atletas</title>
+<meta name="description" content="Sauna, bota de compressão, TENS e liberação miofascial. Responda a avaliação, descubra o protocolo ideal e agende seu horário online.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="demo" class="demo hide">MODO DEMONSTRAÇÃO – agenda de teste, não é a agenda real</div>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="./">UP <b>RECOVERY</b></a>
+  <a class="btn sm" href="#avaliacao">Fazer avaliação</a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <span class="tag" id="slogan" style="color:var(--lime)"></span>
+  <h1>Treine mais.<br>Recupere <b>melhor</b>.</h1>
+  <p class="lead">Protocolos de recuperação para quem leva o esporte a sério: menos dor, pernas leves e mais constância nos treinos e nas provas.</p>
+  <div class="cta"><a class="btn" href="#avaliacao">Descobrir meu protocolo</a><a class="btn sec" href="#servicos">Ver serviços e valores</a></div>
+</div></section>
+
+<section id="servicos"><div class="wrap">
+  <span class="tag">Serviços</span><h2>Protocolos de recuperação</h2>
+  <p class="mut">Cada protocolo combina técnicas para um tipo de necessidade. Na dúvida, faça a avaliação.</p>
+  <div class="grid" id="lista"></div>
+  <h3 style="margin-top:40px">Procedimentos avulsos</h3>
+  <div class="grid" id="avulsos"></div>
+  <div class="card" style="margin-top:26px"><h3>Pacotes com desconto</h3>
+    <p class="mut" style="margin-bottom:6px">Quanto mais sessões, maior o desconto sobre o valor do protocolo:</p>
+    <div id="pacotes" class="chips"></div></div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <span class="tag">Como funciona</span><h2>Da avaliação à sessão</h2>
+  <div class="steps">
+    <div><b>1</b>Responda 10 perguntas sobre seu treino e como você está hoje.</div>
+    <div><b>2</b>Veja o protocolo mais indicado e o valor.</div>
+    <div><b>3</b>Escolha um horário livre na agenda e reserve na hora.</div>
+    <div><b>4</b>Chegue na clínica e recupere.</div>
+  </div>
+</div></section>
+
+<section id="avaliacao"><div class="wrap">
+  <span class="tag">Avaliação</span><h2>Qual protocolo é ideal para você?</h2>
+  <div class="quiz" id="quiz"></div>
+</div></section>
+
+<footer><div class="wrap">
+  <p><b id="f-nome"></b> · <span id="f-end"></span> (<a id="f-map" target="_blank" rel="noopener">como chegar</a>) · WhatsApp (47) 9 8874-0659</p>
+  <p class="note">A indicação é orientativa e não substitui avaliação médica ou fisioterapêutica. <a href="equipe.html">Acesso da equipe</a></p>
+</div></footer>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  var A = RecoverAPI, C = A.cfg, e = A.esc, $ = function (s) { return document.querySelector(s); };
+  $("#slogan").textContent = C.slogan; $("#f-nome").textContent = C.nome; $("#f-end").textContent = C.endereco; $("#f-map").href = C.mapsUrl;
+  if (C.modoDemo) $("#demo").classList.remove("hide");
+
+  // ----- vitrine -----
+  $("#lista").innerHTML = C.servicos.map(function (s) {
+    return '<article class="card"><h3>' + e(s.nome) + '</h3><div class="comp">' + e(s.comp) + "</div>" +
+      '<p class="note" style="margin:10px 0 0"><b>Indicação:</b> ' + e(s.indicacao) + "</p>" +
+      '<ul class="pk" style="margin:10px 0 0;padding-left:18px">' + s.beneficios.map(function (b) { return "<li>" + e(b) + "</li>"; }).join("") + "</ul>" +
+      '<div class="price">' + A.brl(s.preco) + " <small>avulso</small></div>" +
+      (s.avaliar ? '<p class="note" style="margin-top:8px">Aplicado após validação da equipe.</p>' : "") + "</article>";
+  }).join("");
+  $("#avulsos").innerHTML = C.avulsos.map(function (s) { return '<article class="card"><h3>' + e(s.nome) + '</h3><div class="price">' + A.brl(s.preco) + " <small>por sessão</small></div></article>"; }).join("");
+  $("#pacotes").innerHTML = C.pacotes.map(function (p) { return "<li><b>" + p.sessoes + " sessões</b> · " + p.desc + "% de desconto</li>"; }).join("");
+
+  // ----- avaliação -----
+  var Q = C.perguntas, ans = Q.map(function () { return null; }), dados = { nome: "", esporte: "", whatsapp: "" }, step = 0; // step 0 = dados
+  var total = function () { return ans.reduce(function (s, a, i) { return s + (a == null ? 0 : Q[i].o[a][1]); }, 0); };
+  var faixa = function (t) { return C.faixas.filter(function (f) { return t >= f.min && t <= f.max; })[0]; };
+
+  function render() {
+    var q = $("#quiz"), n = ans.filter(function (a) { return a != null; }).length;
+    var h = '<div class="prog"><i style="width:' + (step / (Q.length + 1) * 100) + '%"></i></div><div class="pt">' + (step === 0 ? "Seus dados" : "Pergunta " + step + " de " + Q.length) + "</div>";
+    if (step === 0) {
+      h += '<h3>Para começar</h3><label for="d-nome">Nome completo</label><input type="text" id="d-nome" autocomplete="name" value="' + e(dados.nome) + '">' +
+        '<label for="d-esp">Esporte ou prática principal</label><input type="text" id="d-esp" placeholder="Ex.: corrida de rua" value="' + e(dados.esporte) + '">' +
+        '<label for="d-w">WhatsApp (com DDD)</label><input type="tel" id="d-w" autocomplete="tel" value="' + e(dados.whatsapp) + '">' +
+        '<div class="nav2"><span></span><button class="btn" id="prox">Começar</button></div>';
+    } else {
+      var p = Q[step - 1];
+      h += "<h3>" + e(p.t) + '</h3><div class="opts">' + p.o.map(function (o, j) { return '<button class="opt' + (ans[step - 1] === j ? " on" : "") + '" data-j="' + j + '">' + e(o[0]) + "</button>"; }).join("") + "</div>" +
+        '<div class="nav2"><button class="btn sec" id="voltar">Voltar</button><button class="btn" id="prox">' + (step === Q.length ? "Ver minha indicação" : "Continuar") + "</button></div>";
+    }
+    q.innerHTML = h;
+    var prox = $("#prox");
+    if (step === 0) {
+      var chk = function () { dados.nome = $("#d-nome").value; dados.esporte = $("#d-esp").value; dados.whatsapp = $("#d-w").value; prox.disabled = dados.nome.trim().length < 2 || A.digits(dados.whatsapp).length < 10; };
+      ["#d-nome", "#d-esp", "#d-w"].forEach(function (s) { $(s).oninput = chk; }); chk();
+    } else {
+      prox.disabled = ans[step - 1] == null;
+      q.querySelectorAll(".opt").forEach(function (b) { b.onclick = function () { ans[step - 1] = +b.dataset.j; render(); }; });
+      $("#voltar").onclick = function () { step--; render(); };
+    }
+    prox.onclick = function () { if (step < Q.length) { step++; render(); } else resultado(); };
+  }
+
+  function precosPacote(s) {
+    return C.pacotes.map(function (p) { return "<li><b>" + p.sessoes + "×</b> " + A.brl(Math.round(s.preco * p.sessoes * (1 - p.desc / 100))) + " (−" + p.desc + "%)</li>"; }).join("");
+  }
+  function cardSvc(s) {
+    return '<div style="flex:1 1 240px"><h2>' + e(s.nome) + '</h2><div class="comp">' + e(s.comp) + '</div><div class="price">' + A.brl(s.preco) + ' <small>por sessão</small></div></div>';
+  }
+  function bloco(s) {
+    return (s.intro ? '<p style="margin-top:14px">' + e(s.intro) + "</p>" : "") +
+      '<p class="mut" style="margin:10px 0 0"><b>Indicação:</b> ' + e(s.indicacao) + "</p>" +
+      (s.beneficios.length ? '<ul style="margin:14px 0 0;padding-left:18px;color:#d9e4c8">' + s.beneficios.map(function (x) { return "<li>" + e(x) + "</li>"; }).join("") + "</ul>" : "");
+  }
+  function resultado() {
+    var t = total(), f = faixa(t), q = $("#quiz"), dupla = f.servico === "motion-max";
+    var s = dupla ? null : A.servico(f.servico);
+    var respostas = Q.map(function (p, i) { return p.t + " " + p.o[ans[i]][0]; });
+    sessionStorage.setItem("recover_triagem", JSON.stringify({ nome: dados.nome.trim(), whatsapp: A.digits(dados.whatsapp), esporte: dados.esporte.trim(), pontos: t, respostas: respostas, indicado: dupla ? "recovery-motion" : f.servico }));
+    var html = '<div class="res"><div class="row"><div class="score"><div><span class="big">' + t + "</span><small>pontos</small></div></div>";
+    if (!dupla) {
+      html += cardSvc(s) + "</div>" + bloco(s) +
+        '<p class="pk" style="margin-top:14px">Pacotes: </p><ul class="chips" style="margin-top:0">' + precosPacote(s) + "</ul>" +
+        '<div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="agenda.html?servico=' + encodeURIComponent(s.id) + '">Agendar meu horário</a><button class="btn sec" id="nv" style="color:#eef3e6;border-color:#3a4630">Refazer avaliação</button></div>';
+    } else {
+      var m = A.servico("recovery-motion"), x = A.servico("recovery-max");
+      html += '<div style="flex:1 1 240px"><div class="mut">Indicação para ' + e(dados.nome.trim().split(" ")[0]) + '</div><h2>Motion ou Max</h2><div class="comp">A equipe define na avaliação, conforme sua dor</div></div></div>' +
+        '<div class="grid" style="margin-top:16px">' + [m, x].map(function (v) {
+          return '<div style="border:1px solid #2a3322;border-radius:12px;padding:16px"><h3 style="color:#fff">' + e(v.nome) + '</h3><div class="comp">' + e(v.comp) + "</div>" + bloco(v) +
+            '<div class="price">' + A.brl(v.preco) + '</div><a class="btn sm" style="margin-top:10px" href="agenda.html?servico=' + encodeURIComponent(v.id) + '">Agendar</a></div>'; }).join("") + "</div>" +
+        '<div style="margin-top:18px"><button class="btn sec" id="nv" style="color:#eef3e6;border-color:#3a4630">Refazer avaliação</button></div>';
+    }
+    html += '<p class="note" style="margin-top:14px">' + e(C.avisoAvaliacao) + ' Dúvidas? <a style="color:var(--lime)" href="' + A.whats("Olá! Fiz a avaliação no site (" + t + " pontos) e quero tirar uma dúvida.") + '">WhatsApp</a>.</p></div>';
+    q.innerHTML = '<div class="prog"><i style="width:100%"></i></div>' + html;
+    $("#nv").onclick = function () { ans = Q.map(function () { return null; }); step = 0; render(); };
+    q.scrollIntoView({ behavior: "smooth" });
+  }
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+// Camada de dados da agenda. Dois modos:
+//  - demo: salva no localStorage do navegador (só para testar o visual)
+//  - supabase: banco real; o cliente só enxerga horários livres e só reserva (nunca desmarca)
+(function () {
+  var C = window.RECOVER_CONFIG, KEY = "recover_demo_v1", SB = null;
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var digits = function (s) { return String(s || "").replace(/\D/g, ""); };
+
+  function sb() {
+    if (!SB) SB = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey);
+    return SB;
+  }
+  // ---------- DEMO ----------
+  function demoLoad() {
+    var raw = localStorage.getItem(KEY);
+    if (raw) return JSON.parse(raw);
+    var rows = [], now = new Date(), id = 1;
+    for (var d = 0; d < 12; d++) {
+      var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d);
+      if (day.getDay() === 0) continue;
+      [9, 10, 11, 14, 15, 16, 17].forEach(function (h) {
+        var t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, 0);
+        var booked = (d + h) % 5 === 0;
+        rows.push({ id: "d" + id++, inicio: t.toISOString(), duracao_min: 60, status: booked ? "reservado" : "livre",
+          cliente_nome: booked ? "Cliente exemplo" : null, cliente_whatsapp: booked ? "47999990000" : null,
+          servico: booked ? "massagem" : null, reservado_por: booked ? "equipe" : null, obs: null });
+      });
+    }
+    demoSave(rows); return rows;
+  }
+  function demoSave(r) { localStorage.setItem(KEY, JSON.stringify(r)); }
+
+  var api = {
+    esc: esc, digits: digits, cfg: C,
+    servico: function (id) { return C.servicos.concat(C.avulsos).filter(function (s) { return s.id === id; })[0]; },
+    dur: function (s) { return s.duracao || C.duracaoPadrao; },
+    brl: function (v) { return "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }); },
+    whats: function (msg) { return "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(msg); },
+
+    // ----- cliente -----
+    livres: async function (minDur) {
+      var de = new Date(), ate = new Date(Date.now() + 45 * 864e5), rows;
+      if (C.modoDemo) {
+        rows = demoLoad().filter(function (r) { return r.status === "livre" && new Date(r.inicio) > de; });
+      } else {
+        var res = await sb().rpc("recover_horarios_livres", { p_de: de.toISOString(), p_ate: ate.toISOString() });
+        if (res.error) throw res.error; rows = res.data || [];
+      }
+      return rows.filter(function (r) { return r.duracao_min >= (minDur || 0); })
+        .sort(function (a, b) { return new Date(a.inicio) - new Date(b.inicio); });
+    },
+    reservar: async function (id, d) {
+      if (C.modoDemo) {
+        var rows = demoLoad(), r = rows.filter(function (x) { return x.id === id; })[0];
+        if (!r || r.status !== "livre") return false;
+        r.status = "reservado"; r.cliente_nome = d.nome; r.cliente_whatsapp = digits(d.whatsapp); r.servico = d.servico; r.reservado_por = "cliente";
+        demoSave(rows); return true;
+      }
+      var res = await sb().rpc("recover_reservar", { p_id: id, p_nome: d.nome, p_whatsapp: d.whatsapp, p_servico: d.servico, p_triagem: d.triagem || null });
+      if (res.error) {
+        var m = res.error.message || "";
+        if (m.indexOf("limite_reservas") > -1) throw new Error("Você já tem 2 sessões futuras agendadas. Fale com a clínica para mudar.");
+        if (m.indexOf("whatsapp_invalido") > -1) throw new Error("WhatsApp inválido. Use DDD + número.");
+        if (m.indexOf("nome_invalido") > -1) throw new Error("Informe seu nome.");
+        throw res.error;
+      }
+      return res.data === true;
+    },
+
+    // ----- equipe -----
+    sessao: async function () {
+      if (C.modoDemo) return localStorage.getItem("recover_demo_staff") ? { demo: true } : null;
+      var s = await sb().auth.getSession(); if (!s.data.session) return null;
+      var q = await sb().from("recover_equipe").select("user_id").limit(1);
+      return q.data && q.data.length ? s.data.session : null;
+    },
+    entrar: async function (email, senha) {
+      if (C.modoDemo) { if (senha !== "demo") throw new Error("No modo demonstração a senha é: demo"); localStorage.setItem("recover_demo_staff", "1"); return; }
+      var r = await sb().auth.signInWithPassword({ email: email, password: senha });
+      if (r.error) throw new Error("E-mail ou senha incorretos.");
+      if (!(await api.sessao())) { await sb().auth.signOut(); throw new Error("Este usuário não faz parte da equipe."); }
+    },
+    sair: async function () { if (C.modoDemo) localStorage.removeItem("recover_demo_staff"); else await sb().auth.signOut(); },
+    listar: async function (de, ate) {
+      if (C.modoDemo) return demoLoad().filter(function (r) { var t = new Date(r.inicio); return t >= de && t < ate; })
+        .sort(function (a, b) { return new Date(a.inicio) - new Date(b.inicio); });
+      var q = await sb().from("recover_horarios").select("*").gte("inicio", de.toISOString()).lt("inicio", ate.toISOString()).order("inicio").limit(1000);
+      if (q.error) throw q.error; return q.data;
+    },
+    gerar: async function (inicios, dur) {   // inicios: array de Date
+      if (C.modoDemo) {
+        var rows = demoLoad(); inicios.forEach(function (t) { rows.push({ id: "d" + Date.now() + Math.random().toString(36).slice(2, 6), inicio: t.toISOString(), duracao_min: dur, status: "livre" }); });
+        demoSave(rows); return;
+      }
+      var q = await sb().from("recover_horarios").insert(inicios.map(function (t) { return { inicio: t.toISOString(), duracao_min: dur }; }));
+      if (q.error) throw q.error;
+    },
+    reservarEquipe: async function (id, d) {
+      if (C.modoDemo) { var rows = demoLoad(), r = rows.filter(function (x) { return x.id === id; })[0];
+        r.status = "reservado"; r.cliente_nome = d.nome; r.cliente_whatsapp = digits(d.whatsapp); r.servico = d.servico; r.reservado_por = "equipe"; r.obs = d.obs || null; demoSave(rows); return; }
+      var q = await sb().from("recover_horarios").update({ status: "reservado", cliente_nome: d.nome, cliente_whatsapp: digits(d.whatsapp), servico: d.servico, obs: d.obs || null, reservado_por: "equipe", reservado_em: new Date().toISOString() }).eq("id", id).eq("status", "livre");
+      if (q.error) throw q.error;
+    },
+    desmarcar: async function (id) {      // libera o horário de novo
+      if (C.modoDemo) { var rows = demoLoad(), r = rows.filter(function (x) { return x.id === id; })[0];
+        r.status = "livre"; r.cliente_nome = r.cliente_whatsapp = r.servico = r.reservado_por = r.obs = null; demoSave(rows); return; }
+      var q = await sb().from("recover_horarios").update({ status: "livre", cliente_nome: null, cliente_whatsapp: null, servico: null, triagem: null, obs: null, reservado_por: null, reservado_em: null }).eq("id", id);
+      if (q.error) throw q.error;
+    },
+    excluir: async function (id) {
+      if (C.modoDemo) { demoSave(demoLoad().filter(function (x) { return x.id !== id; })); return; }
+      var q = await sb().from("recover_horarios").delete().eq("id", id).eq("status", "livre"); if (q.error) throw q.error;
+    }
+  };
+  window.RecoverAPI = api;
+})();

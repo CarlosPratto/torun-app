@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Agenda – Equipe UP Recovery</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="demo" class="demo hide">MODO DEMONSTRAÇÃO – dados de teste salvos só neste navegador (senha: demo)</div>
+<header class="nav"><div class="wrap"><a class="logo" href="./">UP <b>RECOVERY</b> · Equipe</a><button class="btn sm sec hide" id="sair" style="color:#eef3e6;border-color:#3a4630">Sair</button></div></header>
+<main class="wrap" style="padding:28px max(4vw,16px) 80px">
+  <div id="login" class="card hide" style="max-width:380px;margin:30px auto">
+    <h3>Entrar</h3>
+    <label for="em">E-mail</label><input type="email" id="em" autocomplete="username">
+    <label for="se">Senha</label><input type="password" id="se" autocomplete="current-password">
+    <p id="lerr" class="bad-t"></p><button class="btn" id="entrar" style="width:100%">Entrar</button>
+  </div>
+
+  <div id="painel" class="hide">
+    <div class="row" style="align-items:flex-end;margin-bottom:14px">
+      <div><h2 style="margin:0">Agenda</h2><p class="mut" style="margin:0">Só a equipe desmarca. O cliente só reserva horários livres.</p></div>
+      <div style="flex:none;display:flex;gap:8px"><button class="btn sm sec" id="prev">‹ Semana</button><button class="btn sm sec" id="hoje">Hoje</button><button class="btn sm sec" id="next">Semana ›</button></div>
+    </div>
+    <details class="card" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:700">+ Criar horários</summary>
+      <div class="row"><div><label for="g-ini">De</label><input type="date" id="g-ini"></div><div><label for="g-fim">Até</label><input type="date" id="g-fim"></div></div>
+      <div class="row"><div><label for="g-h1">Primeiro horário</label><input type="time" id="g-h1" value="08:00"></div><div><label for="g-h2">Último horário</label><input type="time" id="g-h2" value="18:00"></div>
+        <div><label for="g-dur">Duração de cada (min)</label><input type="number" id="g-dur" value="60" min="15" step="5"></div>
+        <div><label for="g-vagas">Vagas simultâneas</label><input type="number" id="g-vagas" value="1" min="1" max="10"></div></div>
+      <label>Dias da semana</label><div id="g-dias"></div>
+      <p class="note">Ex.: das 08:00 às 18:00 com 60 min cria horários às 08:00, 09:00 … 17:00. "Vagas simultâneas" = quantos clientes podem ao mesmo tempo.</p>
+      <p id="gerr" class="bad-t"></p><button class="btn" id="gerar">Criar horários</button></details>
+    <div id="semana"></div>
+  </div>
+</main>
+
+<div class="modal" id="md"><div class="card"><h3 id="md-t">Reservar</h3>
+  <label for="r-n">Nome do cliente</label><input type="text" id="r-n">
+  <label for="r-w">WhatsApp</label><input type="tel" id="r-w">
+  <label for="r-s">Serviço</label><select id="r-s"></select>
+  <label for="r-o">Observação (opcional)</label><input type="text" id="r-o">
+  <p id="rerr" class="bad-t"></p>
+  <div class="row" style="margin-top:8px"><button class="btn" id="r-ok">Reservar</button><button class="btn sec" id="r-no">Fechar</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  var A = RecoverAPI, C = A.cfg, e = A.esc, $ = function (s) { return document.querySelector(s); };
+  if (C.modoDemo) $("#demo").classList.remove("hide");
+  var DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"], ini = segunda(new Date()), rows = [], alvo = null;
+  function segunda(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+  var iso = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  var hhmm = function (d) { return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+
+  $("#g-dias").innerHTML = [1, 2, 3, 4, 5, 6, 0].map(function (n) { return '<label class="chk"><input type="checkbox" value="' + n + '"' + (n >= 1 && n <= 5 ? " checked" : "") + "> " + DIAS[n] + "</label>"; }).join("");
+  $("#r-s").innerHTML = '<option value="">—</option>' + C.servicos.concat(C.avulsos).map(function (s) { return '<option value="' + e(s.id) + '">' + e(s.nome) + "</option>"; }).join("");
+  $("#g-dur").value = C.duracaoPadrao;
+  $("#g-ini").value = iso(new Date()); $("#g-fim").value = iso(new Date(Date.now() + 13 * 864e5));
+
+  async function iniciar() {
+    var s = null; try { s = await A.sessao(); } catch (x) {}
+    $("#login").classList.toggle("hide", !!s); $("#painel").classList.toggle("hide", !s); $("#sair").classList.toggle("hide", !s);
+    if (s) carregar();
+  }
+  $("#entrar").onclick = async function () {
+    $("#lerr").textContent = "";
+    try { await A.entrar($("#em").value.trim(), $("#se").value); iniciar(); } catch (x) { $("#lerr").textContent = x.message; }
+  };
+  $("#sair").onclick = async function () { await A.sair(); iniciar(); };
+
+  async function carregar() {
+    var fim = new Date(ini); fim.setDate(fim.getDate() + 7);
+    try { rows = await A.listar(ini, fim); } catch (x) { $("#semana").innerHTML = '<div class="alert">Erro ao carregar: ' + e(x.message) + "</div>"; return; }
+    var h = "";
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(ini); d.setDate(d.getDate() + i);
+      var dia = rows.filter(function (r) { return iso(new Date(r.inicio)) === iso(d); });
+      h += '<div class="card" style="margin-bottom:12px"><h3>' + DIAS[d.getDay()] + " " + String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + ' <span class="mut" style="font:500 .85rem Inter">' + dia.filter(function (r) { return r.status === "livre"; }).length + " livres · " + dia.filter(function (r) { return r.status === "reservado"; }).length + " reservados</span></h3>";
+      if (!dia.length) h += '<p class="note" style="margin:0">Sem horários criados.</p>';
+      else h += '<table class="tbl"><tbody>' + dia.map(function (r) {
+        var t = new Date(r.inicio), sv = A.servico(r.servico);
+        return "<tr><td><b>" + hhmm(t) + '</b><div class="note">' + r.duracao_min + " min</div></td><td>" +
+          (r.status === "livre" ? '<span class="pill l">Livre</span>' : '<span class="pill r">Reservado</span> <b>' + e(r.cliente_nome) + '</b><div class="note">' + e(sv ? sv.nome : r.servico) + " · " + e(r.cliente_whatsapp) + " · por " + (r.reservado_por === "cliente" ? "cliente" : "equipe") + (r.obs ? " · " + e(r.obs) : "") + "</div>") +
+          '</td><td style="text-align:right;white-space:nowrap">' + (r.status === "livre"
+            ? '<button class="btn sm" data-res="' + e(r.id) + '">Reservar</button> <button class="btn sm sec" data-exc="' + e(r.id) + '" title="Excluir horário">✕</button>'
+            : '<a class="btn sm sec" href="' + A.whats("").replace(/\?text=.*/, "").replace(C.whatsapp, r.cliente_whatsapp.indexOf("55") === 0 ? r.cliente_whatsapp : "55" + r.cliente_whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a> <button class="btn sm bad" data-des="' + e(r.id) + '">Desmarcar</button>') + "</td></tr>";
+      }).join("") + "</tbody></table>";
+      h += "</div>";
+    }
+    $("#semana").innerHTML = h;
+    $("#semana").querySelectorAll("[data-res]").forEach(function (b) { b.onclick = function () { alvo = b.dataset.res; $("#r-n").value = $("#r-w").value = $("#r-o").value = ""; $("#r-s").value = ""; $("#rerr").textContent = ""; $("#md").classList.add("on"); }; });
+    $("#semana").querySelectorAll("[data-des]").forEach(function (b) { b.onclick = async function () { if (confirm("Desmarcar esta reserva? O horário volta a ficar livre para os clientes.")) { await A.desmarcar(b.dataset.des); carregar(); } }; });
+    $("#semana").querySelectorAll("[data-exc]").forEach(function (b) { b.onclick = async function () { if (confirm("Excluir este horário livre?")) { await A.excluir(b.dataset.exc); carregar(); } }; });
+  }
+  $("#r-no").onclick = function () { $("#md").classList.remove("on"); };
+  $("#r-ok").onclick = async function () {
+    var n = $("#r-n").value.trim(), w = $("#r-w").value, s = $("#r-s").value;
+    if (n.length < 2 || A.digits(w).length < 10 || !s) { $("#rerr").textContent = "Preencha nome, WhatsApp com DDD e serviço."; return; }
+    try { await A.reservarEquipe(alvo, { nome: n, whatsapp: w, servico: s, obs: $("#r-o").value.trim() }); $("#md").classList.remove("on"); carregar(); } catch (x) { $("#rerr").textContent = x.message; }
+  };
+  $("#prev").onclick = function () { ini.setDate(ini.getDate() - 7); carregar(); };
+  $("#next").onclick = function () { ini.setDate(ini.getDate() + 7); carregar(); };
+  $("#hoje").onclick = function () { ini = segunda(new Date()); carregar(); };
+  $("#gerar").onclick = async function () {
+    var err = $("#gerr"); err.textContent = "";
+    var d1 = new Date($("#g-ini").value + "T00:00"), d2 = new Date($("#g-fim").value + "T00:00"), dur = +$("#g-dur").value, vagas = Math.max(1, +$("#g-vagas").value || 1);
+    var h1 = $("#g-h1").value.split(":").map(Number), h2 = $("#g-h2").value.split(":").map(Number);
+    var dias = [].slice.call(document.querySelectorAll("#g-dias input:checked")).map(function (c) { return +c.value; });
+    if (isNaN(d1) || isNaN(d2) || d2 < d1 || !dur || dur < 10 || !dias.length) { err.textContent = "Confira as datas, a duração e os dias da semana."; return; }
+    if ((d2 - d1) / 864e5 > 92) { err.textContent = "Crie no máximo ~3 meses por vez."; return; }
+    var out = [], existentes = await A.listar(d1, new Date(d2.getTime() + 864e5)), ja = {};
+    existentes.forEach(function (r) { var k = new Date(r.inicio).getTime(); ja[k] = (ja[k] || 0) + 1; });
+    for (var d = new Date(d1); d <= d2; d.setDate(d.getDate() + 1)) {
+      if (dias.indexOf(d.getDay()) < 0) continue;
+      var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h1[0], h1[1]), fim = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h2[0], h2[1]);
+      for (; t < fim; t = new Date(t.getTime() + dur * 60000)) { for (var v = (ja[t.getTime()] || 0); v < vagas; v++) out.push(new Date(t)); }
+    }
+    if (!out.length) { err.textContent = "Nenhum horário novo para criar (já existem)."; return; }
+    try { await A.gerar(out, dur); ini = segunda(d1); await carregar(); err.textContent = ""; alert(out.length + " horários criados."); } catch (x) { err.textContent = x.message; }
+  };
+  iniciar();
+})();
+</script>
+</body>
+</html>
