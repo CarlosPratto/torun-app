@@ -7,13 +7,14 @@ window.RECOVER_CONFIG = {
   nome: "UP Recovery",
   slogan: "Recovery esportivo para atletas",
   whatsapp: "5547988740659",
-  endereco: "Endereço da clínica – Cidade/UF",   // ⚠️ preencher
+  endereco: "Anexo à Tutti Capelli – Brusque/SC",   // ⚠️ acrescentar rua e número
+  mapsUrl: "https://maps.google.com/maps/place//data=!4m2!3m1!1s0x94df47de145fabc7:0xe0cd200a01cd1298?hl=pt",
   // true = agenda de demonstração (salva só no navegador). Mude para false depois de aplicar
   // a migração supabase/migrations/20261212000000_recover_agenda.sql no Supabase.
   modoDemo: true,
   supabaseUrl: "https://ukvzjjvljnlgsckdawzn.supabase.co",
   supabaseAnonKey: "sb_publishable_C2YjEBjGQsc9oMCwIXK7TA_tYdC_lQ2",
-  duracaoPadrao: 60,   // ⚠️ minutos por sessão (confirmar); o horário livre precisa ter pelo menos isso
+  duracaoPadrao: 60,   // sessões duram de 30 a 60 min. Cada serviço pode ter "duracao" própria (min); o horário livre precisa ter pelo menos isso
 
   // Pacotes: desconto por quantidade de sessões
   pacotes: [{ sessoes: 4, desc: 10 }, { sessoes: 8, desc: 15 }, { sessoes: 12, desc: 20 }],
@@ -48,10 +49,10 @@ window.RECOVER_CONFIG = {
     { id: "full-recovery",   nome: "Full Recovery",   comp: "Sauna + bota + TENS + liberação miofascial", preco: 200, indicacao: "Recuperação completa, atletas de alto rendimento e pré/pós-competição.", intro: "", beneficios: ["Recuperação global", "Redução da inflamação", "Melhora da circulação", "Mais performance e prevenção de lesões"] }
   ],
   avulsos: [
-    { id: "sauna",       nome: "Sauna",                  comp: "", preco: 50 },
-    { id: "bota",        nome: "Bota de compressão",     comp: "", preco: 60 },
-    { id: "tens",        nome: "TENS",                   comp: "", preco: 60 },
-    { id: "liberacao",   nome: "Liberação miofascial",   comp: "", preco: 150 }
+    { id: "sauna",       nome: "Sauna",                  comp: "", preco: 50, duracao: 30 },
+    { id: "bota",        nome: "Bota de compressão",     comp: "", preco: 60, duracao: 30 },
+    { id: "tens",        nome: "TENS",                   comp: "", preco: 60, duracao: 30 },
+    { id: "liberacao",   nome: "Liberação miofascial",   comp: "", preco: 150, duracao: 30 }
   ],
 
   // Avaliação (documento "Pontuação"): 10 perguntas, cada resposta soma pontos [texto, pontos]

@@ -50,7 +50,7 @@
 </div></section>
 
 <footer><div class="wrap">
-  <p><b id="f-nome"></b> · <span id="f-end"></span> · WhatsApp (47) 9 8874-0659</p>
+  <p><b id="f-nome"></b> · <span id="f-end"></span> (<a id="f-map" target="_blank" rel="noopener">como chegar</a>) · WhatsApp (47) 9 8874-0659</p>
   <p class="note">A indicação é orientativa e não substitui avaliação médica ou fisioterapêutica. <a href="equipe.html">Acesso da equipe</a></p>
 </div></footer>
 
@@ -59,7 +59,7 @@
 <script>
 (function () {
   var A = RecoverAPI, C = A.cfg, e = A.esc, $ = function (s) { return document.querySelector(s); };
-  $("#slogan").textContent = C.slogan; $("#f-nome").textContent = C.nome; $("#f-end").textContent = C.endereco;
+  $("#slogan").textContent = C.slogan; $("#f-nome").textContent = C.nome; $("#f-end").textContent = C.endereco; $("#f-map").href = C.mapsUrl;
   if (C.modoDemo) $("#demo").classList.remove("hide");
 
   // ----- vitrine -----

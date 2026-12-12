@@ -72,7 +72,7 @@
       var ok = await A.reservar(pick.id, { nome: n, whatsapp: w, servico: S.id, triagem: tr });
       if (!ok) { err.textContent = "Esse horário acabou de ser reservado. Escolha outro."; await carregar(); return; }
       var d = new Date(pick.inicio), quando = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + " às " + hhmm(d);
-      app.innerHTML = '<div class="res"><span class="tag" style="color:var(--lime)">Reserva confirmada</span><h2>' + e(S.nome) + '</h2><p style="font-size:1.2rem"><b>' + e(quando) + '</b></p><p class="mut">' + e(C.endereco) + "</p>" +
+      app.innerHTML = '<div class="res"><span class="tag" style="color:var(--lime)">Reserva confirmada</span><h2>' + e(S.nome) + '</h2><p style="font-size:1.2rem"><b>' + e(quando) + '</b></p><p class="mut">' + e(C.endereco) + ' · <a style="color:var(--lime)" href="' + e(C.mapsUrl) + '" target="_blank" rel="noopener">Como chegar</a></p>' +
         '<p>Valor: <b>' + A.brl(S.preco) + '</b></p><a class="btn" href="' + zap("Olá! Sou " + n + ". Agendei " + S.nome + " para " + quando + ".") + '">Avisar a clínica no WhatsApp</a>' +
         '<p class="note" style="margin-top:16px">Para remarcar ou cancelar, fale com a clínica pelo WhatsApp.</p></div>';
     } catch (x) { err.textContent = x.message || "Erro ao reservar. Tente novamente."; btn.disabled = false; }
