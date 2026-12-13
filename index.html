@@ -161,7 +161,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <body>
 <div id="app"><div class="loading">Carregando…</div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgBox"></div></div>
-<script src="config.js"></script>
+<script>if(location.pathname!=="/"&&!/^\/recover(\/|$)/.test(location.pathname))history.replaceState(null,"","/"+location.search+location.hash)</script>
+<script src="/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script>
 {
