@@ -20,7 +20,7 @@ window.RECOVER_CONFIG = {
   comissao: { colaborador: 70, clinica: 50 },
 
   // Pacotes: desconto por quantidade de sessões
-  pacotes: [{ sessoes: 4, desc: 10 }, { sessoes: 8, desc: 15 }, { sessoes: 12, desc: 20 }],
+  pacotes: [{ sessoes: 4, desc: 5 }, { sessoes: 8, desc: 10 }, { sessoes: 12, desc: 15 }],
 
   // Protocolos: tabela oficial da clínica (indicação, benefícios, preço avulso). Plus e Full não têm faixa na pontuação.
   servicos: [
