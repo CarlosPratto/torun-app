@@ -16,6 +16,9 @@ window.RECOVER_CONFIG = {
   supabaseAnonKey: "sb_publishable_C2YjEBjGQsc9oMCwIXK7TA_tYdC_lQ2",
   duracaoPadrao: 50,   // cada horário dura 50 min; protocolos usam esse padrão e os avulsos (30 min) cabem nele
 
+  // Comissão do colaborador (% sobre o valor pago): cliente que ele trouxe x cliente da clínica (veio à clínica, marcado pela gestão ou pelo site)
+  comissao: { colaborador: 70, clinica: 50 },
+
   // Pacotes: desconto por quantidade de sessões
   pacotes: [{ sessoes: 4, desc: 10 }, { sessoes: 8, desc: 15 }, { sessoes: 12, desc: 20 }],
 
