@@ -56,7 +56,7 @@
         var html = '<div class="res"><div class="row"><div class="score"><div><span class="big">' + t + "</span><small>pontos</small></div></div>";
         if (!dupla) {
           html += cardSvc(s) + "</div>" + bloco(s) +
-            '<p class="pk" style="margin-top:14px">Pacotes: </p><ul class="chips" style="margin-top:0">' + precosPacote(s) + "</ul>" +
+            '<p class="pk" style="margin-top:14px"><b>Pacotes com desconto</b> – quanto mais sessões, maior o desconto:</p><ul class="chips" style="margin-top:0">' + precosPacote(s) + "</ul>" +
             '<div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-pick="' + e(s.id) + '">Agendar meu horário</button><button class="btn sec" id="nv" style="color:#eef3e6;border-color:#3a4630">Refazer avaliação</button></div>';
         } else {
           var m = A.servico("recovery-motion"), x = A.servico("recovery-max");
