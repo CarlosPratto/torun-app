@@ -36,7 +36,9 @@
     servico: function (id) { return C.servicos.concat(C.avulsos).filter(function (s) { return s.id === id; })[0]; },
     dur: function (s) { return s.duracao || C.duracaoPadrao; },
     brl: function (v) { return "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }); },
-    whats: function (msg) { return "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(msg); },
+    whats: function (msg, numero) { return "https://wa.me/" + (numero || C.whatsapp) + "?text=" + encodeURIComponent(msg); },
+    // normaliza para DDI+DDD+número (só dígitos); devolve "" se inválido
+    fone: function (s) { var d = digits(s); if (d.length === 10 || d.length === 11) d = "55" + d; return /^[0-9]{12,13}$/.test(d) ? d : ""; },
 
     // ----- cliente -----
     livres: async function (minDur, colabId) {
@@ -137,13 +139,19 @@
     },
     colaboradores: async function () {
       if (C.modoDemo) return JSON.parse(localStorage.getItem("recover_demo_colabs") || "[]");
-      var q = await sb().from("recover_colaboradores").select("id,nome").order("nome"); if (q.error) throw q.error; return q.data;
+      var q = await sb().from("recover_colaboradores").select("id,nome,whatsapp").order("nome"); if (q.error) throw q.error; return q.data;
     },
-    addColaborador: async function (nome) {
+    addColaborador: async function (nome, whats) {
       nome = String(nome || "").trim(); if (nome.length < 2) throw new Error("Digite o nome do colaborador.");
-      if (C.modoDemo) { var l = JSON.parse(localStorage.getItem("recover_demo_colabs") || "[]"); l.push({ id: "c" + Date.now(), nome: nome }); localStorage.setItem("recover_demo_colabs", JSON.stringify(l)); return; }
-      var q = await sb().from("recover_colaboradores").insert({ nome: nome });
+      var f = whats ? api.fone(whats) : ""; if (whats && !f) throw new Error("WhatsApp inválido. Use DDD + número.");
+      if (C.modoDemo) { var l = JSON.parse(localStorage.getItem("recover_demo_colabs") || "[]"); l.push({ id: "c" + Date.now(), nome: nome, whatsapp: f || null }); localStorage.setItem("recover_demo_colabs", JSON.stringify(l)); return; }
+      var q = await sb().from("recover_colaboradores").insert({ nome: nome, whatsapp: f || null });
       if (q.error) throw new Error(q.error.code === "23505" ? "Esse colaborador já está cadastrado." : q.error.message);
+    },
+    setWhatsColaborador: async function (id, whats) {
+      var f = whats ? api.fone(whats) : ""; if (whats && !f) throw new Error("WhatsApp inválido. Use DDD + número.");
+      if (C.modoDemo) { localStorage.setItem("recover_demo_colabs", JSON.stringify(JSON.parse(localStorage.getItem("recover_demo_colabs") || "[]").map(function (c) { if (c.id === id) c.whatsapp = f || null; return c; }))); return; }
+      var q = await sb().from("recover_colaboradores").update({ whatsapp: f || null }).eq("id", id); if (q.error) throw q.error;
     },
     removerColaborador: async function (id) {
       if (C.modoDemo) { localStorage.setItem("recover_demo_colabs", JSON.stringify(JSON.parse(localStorage.getItem("recover_demo_colabs") || "[]").filter(function (c) { return c.id !== id; }))); return; }

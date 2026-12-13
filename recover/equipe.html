@@ -27,7 +27,7 @@
     <details class="card" style="margin-bottom:16px" id="colabBox"><summary style="cursor:pointer;font-weight:700">Colaboradores</summary>
       <p class="note">Cadastre quem trabalha na clínica. Ao reservar um horário, a equipe escolhe quem está reservando, e isso aparece na agenda.</p>
       <div id="colabLista" style="margin:8px 0"></div>
-      <div class="row"><div style="flex:2"><input type="text" id="c-nome" placeholder="Nome do colaborador"></div><div style="flex:none"><button class="btn" id="c-add">Adicionar</button></div></div>
+      <div class="row"><div style="flex:2"><input type="text" id="c-nome" placeholder="Nome do colaborador"></div><div style="flex:2"><input type="tel" id="c-whats" placeholder="WhatsApp com DDD (para o cliente falar com ele)"></div><div style="flex:none"><button class="btn" id="c-add">Adicionar</button></div></div>
       <p id="cerr" class="bad-t"></p></details>
     <details class="card" style="margin-bottom:16px" id="relBox"><summary style="cursor:pointer;font-weight:700">Relatório do mês (origem e comissão)</summary>
       <p class="note">Lista as sessões reservadas no mês, com quem atendeu e a origem do cliente. Use para lançar no Caixa. A comissão é <b id="pctTxt"></b> sobre o valor pago.</p>
@@ -154,7 +154,10 @@
   $("#rel-copy").onclick = async function () { try { await navigator.clipboard.writeText(relTxt); $("#rel-msg").textContent = "Lista copiada."; } catch (x) { $("#rel-msg").textContent = "Não foi possível copiar neste aparelho."; } };
   async function carregaColabs() {
     try { colabs = await A.colaboradores(); } catch (x) { colabs = []; }
-    $("#colabLista").innerHTML = colabs.length ? colabs.map(function (c) { return '<span class="chk" style="border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px">' + e(c.nome) + ' <button class="btn sm sec" data-rc="' + e(c.id) + '" title="Remover" style="min-height:28px;padding:2px 10px">✕</button></span>'; }).join("") : '<p class="note">Nenhum colaborador cadastrado ainda.</p>';
+    $("#colabLista").innerHTML = colabs.length ? colabs.map(function (c) { return '<span class="chk" style="border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px">' + e(c.nome) + ' <span class="note">' + (c.whatsapp ? "· " + e(c.whatsapp) : "· sem WhatsApp") + '</span> <button class="btn sm sec" data-wc="' + e(c.id) + '" title="Editar WhatsApp" style="min-height:28px;padding:2px 10px">WhatsApp</button> <button class="btn sm sec" data-rc="' + e(c.id) + '" title="Remover" style="min-height:28px;padding:2px 10px">✕</button></span>'; }).join("") : '<p class="note">Nenhum colaborador cadastrado ainda.</p>';
+    $("#colabLista").querySelectorAll("[data-wc]").forEach(function (b) { b.onclick = async function () {
+      var c = colabs.filter(function (x) { return x.id === b.dataset.wc; })[0], v = prompt("WhatsApp de " + c.nome + " (DDD + número). Deixe vazio para remover:", c.whatsapp ? c.whatsapp.replace(/^55/, "") : "");
+      if (v === null) return; try { await A.setWhatsColaborador(c.id, v); await carregaColabs(); } catch (x) { alert(x.message); } }; });
     $("#colabLista").querySelectorAll("[data-rc]").forEach(function (b) { b.onclick = async function () { if (confirm("Remover este colaborador da lista? As reservas já feitas continuam com o nome dele.")) { await A.removerColaborador(b.dataset.rc); carregaColabs(); } }; });
     $("#r-a").innerHTML = '<option value="">Sem preferência</option>' + colabs.map(function (c) { return '<option value="' + e(c.id) + '">' + e(c.nome) + "</option>"; }).join("");
     var antes = $("#i-colab").value;
@@ -164,7 +167,7 @@
   }
   $("#c-add").onclick = async function () {
     $("#cerr").textContent = "";
-    try { await A.addColaborador($("#c-nome").value); $("#c-nome").value = ""; await carregaColabs(); } catch (x) { $("#cerr").textContent = x.message; }
+    try { await A.addColaborador($("#c-nome").value, $("#c-whats").value); $("#c-nome").value = ""; $("#c-whats").value = ""; await carregaColabs(); } catch (x) { $("#cerr").textContent = x.message; }
   };
   async function carregar() {
     var fim = new Date(ini); fim.setDate(fim.getDate() + 7);
