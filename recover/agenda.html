@@ -23,7 +23,8 @@
   if (C.modoDemo) document.getElementById("demo").classList.remove("hide");
   var tri = {}; try { tri = JSON.parse(sessionStorage.getItem("recover_triagem") || "{}"); } catch (x) {}
   var S = A.servico(new URLSearchParams(location.search).get("servico"));
-  var slots = [], day = null, pick = null;
+  var slots = [], day = null, pick = null, colabs = [], colab = null; // colab = id do colaborador escolhido (null = sem preferência)
+  var colabNome = function () { var c = colabs.filter(function (x) { return x.id === colab; })[0]; return c ? c.nome : null; };
   var dkey = function (d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
   var hhmm = function (d) { return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
   var zap = function (m) { return A.whats(m); };
@@ -36,19 +37,24 @@
   }
   async function carregar() {
     app.innerHTML = '<p class="mut">Carregando horários…</p>';
-    try { slots = await A.livres(A.dur(S)); }
+    try { if (!colabs.length) colabs = await A.colaboradoresPublico(); slots = await A.livres(A.dur(S), colab); }
     catch (err) { app.innerHTML = '<div class="alert">Não foi possível carregar a agenda agora. <a href="' + zap("Olá! Quero agendar uma sessão.") + '">Chame no WhatsApp</a>.</div>'; return; }
     day = null; pick = null; tela();
   }
   function head() {
     return '<div class="card" style="margin-bottom:14px"><b>' + e(S.nome) + "</b>" + (S.comp ? ' <span class="mut">(' + e(S.comp) + ")</span>" : "") + " · <b>" + A.brl(S.preco) + '</b> <a href="#" id="troca" style="float:right">trocar</a></div>';
   }
+  function quem() {
+    if (!colabs.length) return "";
+    var chip = function (id, nome) { return '<button class="day' + (colab === id ? " on" : "") + '" data-colab="' + e(id || "") + '" style="min-width:0;padding:10px 14px"><b style="font:600 .95rem Inter,sans-serif">' + e(nome) + "</b></button>"; };
+    return '<label>Com quem você quer atender?</label><div class="days">' + chip(null, "Sem preferência") + colabs.map(function (c) { return chip(c.id, c.nome); }).join("") + "</div>";
+  }
   function tela() {
     var byDay = {}; slots.forEach(function (s) { var k = dkey(new Date(s.inicio)); (byDay[k] = byDay[k] || []).push(s); });
     var keys = Object.keys(byDay);
-    if (!keys.length) { app.innerHTML = head() + '<div class="alert">Sem horários livres no momento. <a href="' + zap("Olá! Quero agendar " + S.nome + " mas não há horários livres.") + '">Fale com a clínica no WhatsApp</a>.</div>'; bind(); return; }
+    if (!keys.length) { app.innerHTML = head() + quem() + '<div class="alert">Sem horários livres no momento <a href="' + zap("Olá! Quero agendar " + S.nome + " mas não há horários livres.") + '">Fale com a clínica no WhatsApp</a>.</div>'; bind(); app.querySelectorAll("[data-colab]").forEach(function (b) { b.onclick = function () { colab = b.dataset.colab || null; carregar(); }; }); return; }
     if (!day || !byDay[day]) day = keys[0];
-    app.innerHTML = head() + "<label>Escolha o dia</label><div class=\"days\">" + keys.map(function (k) {
+    app.innerHTML = head() + quem() + "<label>Escolha o dia</label><div class=\"days\">" + keys.map(function (k) {
       var d = new Date(byDay[k][0].inicio);
       return '<button class="day' + (k === day ? " on" : "") + '" data-k="' + k + '"><small>' + d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "") + "</small><b>" + d.getDate() + "</b><small>" + d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "") + "</small></button>";
     }).join("") + '</div><label>Horários livres</label><div class="slots">' + byDay[day].map(function (s) {
@@ -57,7 +63,8 @@
         '<p id="err" class="bad-t" style="margin:12px 0 0"></p><button class="btn" id="ok" style="margin-top:14px;width:100%">Confirmar às ' + hhmm(new Date(pick.inicio)) + '</button>' +
         '<p class="note" style="margin-top:12px">Para remarcar ou cancelar, fale com a clínica pelo WhatsApp.</p></div>' : "");
     bind();
-    app.querySelectorAll(".day").forEach(function (b) { b.onclick = function () { day = b.dataset.k; pick = null; tela(); }; });
+    app.querySelectorAll("[data-colab]").forEach(function (b) { b.onclick = function () { colab = b.dataset.colab || null; carregar(); }; });
+    app.querySelectorAll(".day:not([data-colab])").forEach(function (b) { b.onclick = function () { day = b.dataset.k; pick = null; tela(); }; });
     app.querySelectorAll(".slot").forEach(function (b) { b.onclick = function () { pick = slots.filter(function (s) { return s.id === b.dataset.id; })[0]; tela(); document.getElementById("dados").scrollIntoView({ behavior: "smooth", block: "center" }); }; });
     if (pick) document.getElementById("ok").onclick = confirmar;
   }
@@ -69,11 +76,11 @@
     btn.disabled = true; err.textContent = "";
     try {
       var tr = tri.nome ? { pontos: tri.pontos, respostas: tri.respostas, esporte: tri.esporte, indicado: tri.indicado } : null;
-      var ok = await A.reservar(pick.id, { nome: n, whatsapp: w, servico: S.id, triagem: tr });
+      var ok = await A.reservar(pick.id, { nome: n, whatsapp: w, servico: S.id, triagem: tr, colab: colab });
       if (!ok) { err.textContent = "Esse horário acabou de ser reservado. Escolha outro."; await carregar(); return; }
       var d = new Date(pick.inicio), quando = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + " às " + hhmm(d);
-      app.innerHTML = '<div class="res"><span class="tag" style="color:var(--lime)">Reserva confirmada</span><h2>' + e(S.nome) + '</h2><p style="font-size:1.2rem"><b>' + e(quando) + '</b></p><p class="mut">' + e(C.endereco) + ' · <a style="color:var(--lime)" href="' + e(C.mapsUrl) + '" target="_blank" rel="noopener">Como chegar</a></p>' +
-        '<p>Valor: <b>' + A.brl(S.preco) + '</b></p><a class="btn" href="' + zap("Olá! Sou " + n + ". Agendei " + S.nome + " para " + quando + ".") + '">Avisar a clínica no WhatsApp</a>' +
+      app.innerHTML = '<div class="res"><span class="tag" style="color:var(--lime)">Reserva confirmada</span><h2>' + e(S.nome) + '</h2><p style="font-size:1.2rem"><b>' + e(quando) + '</b></p>' + (colabNome() ? '<p>Atendimento com <b>' + e(colabNome()) + "</b></p>" : "") + '<p class="mut">' + e(C.endereco) + ' · <a style="color:var(--lime)" href="' + e(C.mapsUrl) + '" target="_blank" rel="noopener">Como chegar</a></p>' +
+        '<p>Valor: <b>' + A.brl(S.preco) + '</b></p><a class="btn" href="' + zap("Olá! Sou " + n + ". Agendei " + S.nome + (colabNome() ? " com " + colabNome() : "") + " para " + quando + ".") + '">Avisar a clínica no WhatsApp</a>' +
         '<p class="note" style="margin-top:16px">Para remarcar ou cancelar, fale com a clínica pelo WhatsApp.</p></div>';
     } catch (x) { err.textContent = x.message || "Erro ao reservar. Tente novamente."; btn.disabled = false; }
   }
