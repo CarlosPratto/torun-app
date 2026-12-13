@@ -24,6 +24,7 @@
   var tri = {}; try { tri = JSON.parse(sessionStorage.getItem("recover_triagem") || "{}"); } catch (x) {}
   var S = A.servico(new URLSearchParams(location.search).get("servico"));
   var slots = [], day = null, pick = null, colabs = [], colab = null; // colab = id do colaborador escolhido (null = sem preferência)
+  var colabFone = function () { var c = colabs.filter(function (x) { return x.id === colab; })[0]; return c && c.whatsapp ? c.whatsapp : ""; };
   var colabNome = function () { var c = colabs.filter(function (x) { return x.id === colab; })[0]; return c ? c.nome : null; };
   var dkey = function (d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
   var hhmm = function (d) { return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
@@ -80,7 +81,7 @@
       if (!ok) { err.textContent = "Esse horário acabou de ser reservado. Escolha outro."; await carregar(); return; }
       var d = new Date(pick.inicio), quando = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + " às " + hhmm(d);
       app.innerHTML = '<div class="res"><span class="tag" style="color:var(--lime)">Reserva confirmada</span><h2>' + e(S.nome) + '</h2><p style="font-size:1.2rem"><b>' + e(quando) + '</b></p>' + (colabNome() ? '<p>Atendimento com <b>' + e(colabNome()) + "</b></p>" : "") + '<p class="mut">' + e(C.endereco) + ' · <a style="color:var(--lime)" href="' + e(C.mapsUrl) + '" target="_blank" rel="noopener">Como chegar</a></p>' +
-        '<p>Valor: <b>' + A.brl(S.preco) + '</b></p><a class="btn" href="' + zap("Olá! Sou " + n + ". Agendei " + S.nome + (colabNome() ? " com " + colabNome() : "") + " para " + quando + ".") + '">Avisar a clínica no WhatsApp</a>' +
+        '<p>Valor: <b>' + A.brl(S.preco) + '</b></p><a class="btn" href="' + A.whats("Olá" + (colabNome() ? ", " + colabNome().split(" ")[0] : "") + "! Sou " + n + ". Agendei " + S.nome + " para " + quando + ".", colabFone()) + '">' + (colabFone() ? "Avisar " + e(colabNome().split(" ")[0]) + " no WhatsApp" : "Avisar a clínica no WhatsApp") + '</a>' +
         '<p class="note" style="margin-top:16px">Para remarcar ou cancelar, fale com a clínica pelo WhatsApp.</p></div>';
     } catch (x) { err.textContent = x.message || "Erro ao reservar. Tente novamente."; btn.disabled = false; }
   }
