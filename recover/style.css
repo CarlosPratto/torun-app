@@ -45,7 +45,7 @@ label{display:block;font-size:14px;font-weight:600;margin:14px 0 4px}
 .nav2{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
 .res{background:#0b0d0a;color:#eef3e6;border-radius:18px;padding:22px;border:2px solid var(--lime)}
 .res .row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.score{flex:none;width:108px;height:108px;border-radius:50%;border:5px solid var(--lime);display:grid;place-items:center;text-align:center}
+.score{flex:none;width:108px;min-width:108px;max-width:108px;height:108px;box-sizing:border-box;border-radius:50%;border:5px solid var(--lime);display:grid;place-items:center;text-align:center}
 .score .big{font-size:50px;line-height:.9;color:var(--lime)}.score small{display:block;font-size:12px;color:#b9c4aa}
 .res h2{color:#fff;margin:2px 0 4px}.res .comp{color:var(--lime);font-weight:600}.res .mut{color:#b9c4aa}
 .res .price{color:#fff}.res .pk{color:#b9c4aa}
