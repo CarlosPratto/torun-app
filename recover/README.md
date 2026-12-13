@@ -1,6 +1,6 @@
 # UP Recovery – página de venda + avaliação + agenda
 
-- `index.html` – página de venda, serviços/preços e avaliação de 10 perguntas (pontuação → protocolo indicado)
+- `index.html` – página única: avaliação (10 perguntas) ou escolha direta do procedimento, horário, dados e confirmação (`agenda.html` só redireciona para ela)
 - `agenda.html` – o cliente vê **só horários livres** e reserva. Não consegue desmarcar.
 - `equipe.html` – login da equipe: cria horários, reserva para clientes, desmarca, exclui.
 - `config.js` – marca, protocolos, preços, pacotes, perguntas e faixas de pontos (edite aqui)
