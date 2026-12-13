@@ -101,14 +101,14 @@
     },
     reservarEquipe: async function (id, d) {
       if (C.modoDemo) { var rows = demoLoad(), r = rows.filter(function (x) { return x.id === id; })[0];
-        r.status = "reservado"; r.cliente_nome = d.nome; r.cliente_whatsapp = digits(d.whatsapp); r.servico = d.servico; r.reservado_por = "equipe"; r.colaborador = d.colaborador; r.atendente_id = d.atendente_id || null; r.atendente = d.atendente || null; r.obs = d.obs || null; demoSave(rows); return; }
-      var q = await sb().from("recover_horarios").update({ status: "reservado", cliente_nome: d.nome, cliente_whatsapp: digits(d.whatsapp), servico: d.servico, obs: d.obs || null, reservado_por: "equipe", colaborador: d.colaborador, atendente_id: d.atendente_id || null, atendente: d.atendente || null, reservado_em: new Date().toISOString() }).eq("id", id).eq("status", "livre");
+        r.status = "reservado"; r.cliente_nome = d.nome; r.cliente_whatsapp = digits(d.whatsapp); r.servico = d.servico; r.reservado_por = "equipe"; r.colaborador = d.colaborador; r.atendente_id = d.atendente_id || null; r.atendente = d.atendente || null; r.origem = d.origem || 'clinica'; r.obs = d.obs || null; demoSave(rows); return; }
+      var q = await sb().from("recover_horarios").update({ status: "reservado", cliente_nome: d.nome, cliente_whatsapp: digits(d.whatsapp), servico: d.servico, obs: d.obs || null, reservado_por: "equipe", colaborador: d.colaborador, atendente_id: d.atendente_id || null, atendente: d.atendente || null, origem: d.origem || 'clinica', reservado_em: new Date().toISOString() }).eq("id", id).eq("status", "livre");
       if (q.error) throw q.error;
     },
     desmarcar: async function (id) {      // libera o horário de novo
       if (C.modoDemo) { var rows = demoLoad(), r = rows.filter(function (x) { return x.id === id; })[0];
-        r.status = "livre"; r.cliente_nome = r.cliente_whatsapp = r.servico = r.reservado_por = r.obs = r.colaborador = r.atendente = r.atendente_id = null; demoSave(rows); return; }
-      var q = await sb().from("recover_horarios").update({ status: "livre", cliente_nome: null, cliente_whatsapp: null, servico: null, triagem: null, obs: null, reservado_por: null, colaborador: null, atendente_id: null, atendente: null, reservado_em: null }).eq("id", id);
+        r.status = "livre"; r.cliente_nome = r.cliente_whatsapp = r.servico = r.reservado_por = r.obs = r.colaborador = r.atendente = r.atendente_id = null; r.origem = 'clinica'; demoSave(rows); return; }
+      var q = await sb().from("recover_horarios").update({ status: "livre", cliente_nome: null, cliente_whatsapp: null, servico: null, triagem: null, obs: null, reservado_por: null, colaborador: null, atendente_id: null, atendente: null, origem: 'clinica', reservado_em: null }).eq("id", id);
       if (q.error) throw q.error;
     },
     colaboradoresPublico: async function () {
