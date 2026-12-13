@@ -76,3 +76,24 @@ footer{padding:34px 0;border-top:1px solid var(--line);color:var(--mut);font-siz
 .modal .card{max-width:440px;width:100%}
 .hide{display:none!important}
 @media(max-width:600px){section{padding:42px 0}.tbl .hm{display:none}}
+/* agenda: fluxo em uma página */
+.hero-sm{background:#0b0d0a;color:#eef3e6;padding:38px 0 30px;border-bottom:4px solid var(--lime);background-image:radial-gradient(700px 260px at 85% -20%,rgba(155,226,45,.18),transparent)}
+.hero-sm h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 6px}.hero-sm h1 b{color:var(--lime)}.hero-sm p{color:#b9c4aa;margin:0;max-width:520px}
+.stepper{display:flex;gap:8px;margin:22px 0 26px}
+.stepper div{flex:1;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:.82rem;color:var(--mut);line-height:1.25}
+.stepper div b{display:block;font:800 italic 1.35rem "Barlow Condensed",sans-serif;color:var(--mut)}
+.stepper div.on{border-color:var(--lime);background:rgba(155,226,45,.12);color:var(--ink)}.stepper div.on b{color:var(--limeInk)}
+.stepper div.ok{border-color:var(--limeInk)}.stepper div.ok b{color:var(--limeInk)}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
+.mode button{text-align:left;padding:16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.mode button b{display:block;font:800 italic 1.35rem "Barlow Condensed",sans-serif;margin-bottom:2px}
+.mode button span{font-size:.85rem;color:var(--mut)}
+.mode button.on{border-color:var(--lime);background:rgba(155,226,45,.12)}
+.mode button .rec{display:inline-block;font:700 .68rem Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:var(--lime);color:#0b0d0a;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.svcpick{display:flex;flex-direction:column;gap:10px}
+.svcpick .card{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.svcpick h3{margin:0;font-size:1.3rem}.svcpick .price{margin:0;font-size:1.6rem}
+.selsvc{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#0b0d0a;color:#eef3e6;border:2px solid var(--lime);border-radius:16px;padding:16px 18px;margin-bottom:18px}
+.selsvc h3{color:#fff;margin:0}.selsvc .mut{color:#b9c4aa}
+.selsvc a{color:var(--lime)}
+@media(max-width:520px){.mode{grid-template-columns:1fr}.stepper div{padding:8px}}
