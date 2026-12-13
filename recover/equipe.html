@@ -29,6 +29,14 @@
       <div id="colabLista" style="margin:8px 0"></div>
       <div class="row"><div style="flex:2"><input type="text" id="c-nome" placeholder="Nome do colaborador"></div><div style="flex:none"><button class="btn" id="c-add">Adicionar</button></div></div>
       <p id="cerr" class="bad-t"></p></details>
+    <details class="card" style="margin-bottom:16px" id="indBox"><summary style="cursor:pointer;font-weight:700">Disponibilidade do colaborador (bloquear horários)</summary>
+      <p class="note">Todos ficam disponíveis em todos os horários. Aqui cada colaborador marca os horários em que <b>não pode</b> atender. O cliente que escolher esse colaborador não vê esses horários.</p>
+      <label for="i-colab">Colaborador</label><select id="i-colab"></select>
+      <div class="row"><div><label for="i-ini">Do dia</label><input type="date" id="i-ini"></div><div><label for="i-fim">Até o dia</label><input type="date" id="i-fim"></div></div>
+      <div class="row"><div><label for="i-h1">Das</label><input type="time" id="i-h1" value="07:00"></div><div><label for="i-h2">Até (início do último horário bloqueado)</label><input type="time" id="i-h2" value="21:59"></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="i-bloq">Bloquear esses horários</button><button class="btn sec" id="i-lib">Liberar esses horários</button></div>
+      <p id="ierr" class="bad-t"></p>
+      <div id="i-lista"></div></details>
     <details class="card" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:700">+ Criar horários</summary>
       <div class="row"><div><label for="g-ini">De</label><input type="date" id="g-ini"></div><div><label for="g-fim">Até</label><input type="date" id="g-fim"></div></div>
       <div class="row"><div><label for="g-h1">Primeiro horário</label><input type="time" id="g-h1" value="08:00"></div><div><label for="g-h2">Último horário</label><input type="time" id="g-h2" value="18:00"></div>
@@ -45,6 +53,7 @@
   <label for="r-c">Quem está reservando (colaborador)</label><select id="r-c"></select>
   <label for="r-n">Nome do cliente</label><input type="text" id="r-n">
   <label for="r-w">WhatsApp</label><input type="tel" id="r-w">
+  <label for="r-a">Quem vai atender</label><select id="r-a"></select>
   <label for="r-s">Serviço</label><select id="r-s"></select>
   <label for="r-o">Observação (opcional)</label><input type="text" id="r-o">
   <p id="rerr" class="bad-t"></p>
@@ -57,7 +66,7 @@
 (function () {
   var A = RecoverAPI, C = A.cfg, e = A.esc, $ = function (s) { return document.querySelector(s); };
   if (C.modoDemo) $("#demo").classList.remove("hide");
-  var colabs = [], DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"], ini = segunda(new Date()), rows = [], alvo = null;
+  var slotAlvo = null, colabs = [], bloq = [], DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"], ini = segunda(new Date()), rows = [], alvo = null;
   function segunda(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
   var iso = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   var hhmm = function (d) { return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
@@ -78,10 +87,51 @@
   };
   $("#sair").onclick = async function () { await A.sair(); iniciar(); };
 
+  function indisp(r) {
+    var t = new Date(r.inicio).getTime(), nomes = bloq.filter(function (b) { return new Date(b.inicio).getTime() === t; }).map(function (b) { var c = colabs.filter(function (x) { return x.id === b.colaborador_id; })[0]; return c ? c.nome.split(" ")[0] : "?"; });
+    return nomes.length ? '<div class="note" style="color:var(--warn)">Indisponível: ' + e(nomes.join(", ")) + "</div>" : "";
+  }
+  async function listaBloqueios() {
+    var id = $("#i-colab").value, box = $("#i-lista");
+    if (!id) { box.innerHTML = ""; return; }
+    var now = new Date(), fim = new Date(Date.now() + 120 * 864e5), todos = [];
+    try { todos = (await A.bloqueios(now, fim)).filter(function (b) { return b.colaborador_id === id; }); } catch (x) { box.innerHTML = '<p class="bad-t">' + e(x.message) + "</p>"; return; }
+    if (!todos.length) { box.innerHTML = '<p class="note">Nenhum horário bloqueado para este colaborador.</p>'; return; }
+    var porDia = {}; todos.forEach(function (b) { var d = new Date(b.inicio), k = iso(d); (porDia[k] = porDia[k] || []).push(d); });
+    box.innerHTML = '<p class="note" style="margin-top:12px"><b>Horários bloqueados:</b></p>' + Object.keys(porDia).sort().map(function (k) {
+      var ds = porDia[k].sort(function (a, b) { return a - b; }), d0 = ds[0];
+      return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>' + DIAS[d0.getDay()] + " " + String(d0.getDate()).padStart(2, "0") + "/" + String(d0.getMonth() + 1).padStart(2, "0") + ' · <span class="mut">' + ds.length + " horário(s), " + hhmm(ds[0]) + " a " + hhmm(ds[ds.length - 1]) + '</span></span><button class="btn sm sec" data-libdia="' + k + '">Liberar dia</button></div>';
+    }).join("");
+    box.querySelectorAll("[data-libdia]").forEach(function (b) { b.onclick = async function () { await A.desbloquear(id, porDia[b.dataset.libdia]); await listaBloqueios(); carregar(); }; });
+  }
+  async function aplicaBloqueio(bloquear) {
+    var err = $("#ierr"); err.textContent = "";
+    var id = $("#i-colab").value, d1 = $("#i-ini").value, d2 = $("#i-fim").value || $("#i-ini").value, h1 = $("#i-h1").value, h2 = $("#i-h2").value;
+    if (!id) { err.textContent = "Escolha o colaborador."; return; }
+    if (!d1 || !h1 || !h2) { err.textContent = "Preencha o dia e o intervalo de horas."; return; }
+    var a = new Date(d1 + "T00:00"), b = new Date(d2 + "T00:00"); b.setDate(b.getDate() + 1);
+    if (isNaN(a) || b <= a) { err.textContent = "Confira as datas."; return; }
+    if ((b - a) / 864e5 > 93) { err.textContent = "Use no máximo ~3 meses por vez."; return; }
+    var min = function (t) { var p = t.split(":").map(Number); return p[0] * 60 + p[1]; };
+    try {
+      var ls = await A.listar(a, b), alvos = ls.map(function (r) { return new Date(r.inicio); }).filter(function (t) { var m = t.getHours() * 60 + t.getMinutes(); return m >= min(h1) && m <= min(h2) && t > new Date(); });
+      if (!alvos.length) { err.textContent = "Nenhum horário futuro nesse intervalo."; return; }
+      if (bloquear) await A.bloquear(id, alvos); else await A.desbloquear(id, alvos);
+      err.style.color = "var(--limeInk)"; err.textContent = alvos.length + " horário(s) " + (bloquear ? "bloqueado(s)." : "liberado(s).");
+      await listaBloqueios(); carregar();
+    } catch (x) { err.style.color = ""; err.textContent = x.message; }
+  }
+  $("#i-bloq").onclick = function () { aplicaBloqueio(true); };
+  $("#i-lib").onclick = function () { aplicaBloqueio(false); };
+  $("#i-colab").onchange = listaBloqueios;
+  $("#i-ini").value = iso(new Date());
   async function carregaColabs() {
     try { colabs = await A.colaboradores(); } catch (x) { colabs = []; }
     $("#colabLista").innerHTML = colabs.length ? colabs.map(function (c) { return '<span class="chk" style="border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px">' + e(c.nome) + ' <button class="btn sm sec" data-rc="' + e(c.id) + '" title="Remover" style="min-height:28px;padding:2px 10px">✕</button></span>'; }).join("") : '<p class="note">Nenhum colaborador cadastrado ainda.</p>';
     $("#colabLista").querySelectorAll("[data-rc]").forEach(function (b) { b.onclick = async function () { if (confirm("Remover este colaborador da lista? As reservas já feitas continuam com o nome dele.")) { await A.removerColaborador(b.dataset.rc); carregaColabs(); } }; });
+    $("#r-a").innerHTML = '<option value="">Sem preferência</option>' + colabs.map(function (c) { return '<option value="' + e(c.id) + '">' + e(c.nome) + "</option>"; }).join("");
+    var antes = $("#i-colab").value;
+    $("#i-colab").innerHTML = '<option value="">Escolha…</option>' + colabs.map(function (c) { return '<option value="' + e(c.id) + '"' + (c.id === antes ? " selected" : "") + ">" + e(c.nome) + "</option>"; }).join("");
     var last = localStorage.getItem("recover_ultimo_colab") || "";
     $("#r-c").innerHTML = '<option value="">Escolha…</option>' + colabs.map(function (c) { return '<option' + (c.nome === last ? " selected" : "") + ' value="' + e(c.nome) + '">' + e(c.nome) + "</option>"; }).join("");
   }
@@ -91,7 +141,7 @@
   };
   async function carregar() {
     var fim = new Date(ini); fim.setDate(fim.getDate() + 7);
-    try { rows = await A.listar(ini, fim); } catch (x) { $("#semana").innerHTML = '<div class="alert">Erro ao carregar: ' + e(x.message) + "</div>"; return; }
+    try { rows = await A.listar(ini, fim); bloq = await A.bloqueios(ini, fim); } catch (x) { $("#semana").innerHTML = '<div class="alert">Erro ao carregar: ' + e(x.message) + "</div>"; return; }
     var h = "";
     for (var i = 0; i < 7; i++) {
       var d = new Date(ini); d.setDate(d.getDate() + i);
@@ -101,7 +151,7 @@
       else h += '<table class="tbl"><tbody>' + dia.map(function (r) {
         var t = new Date(r.inicio), sv = A.servico(r.servico);
         return "<tr><td><b>" + hhmm(t) + '</b><div class="note">' + r.duracao_min + " min</div></td><td>" +
-          (r.status === "livre" ? '<span class="pill l">Livre</span>' : '<span class="pill r">Reservado</span> <b>' + e(r.cliente_nome) + '</b><div class="note">' + e(sv ? sv.nome : r.servico) + " · " + e(r.cliente_whatsapp) + " · reservado por " + (r.reservado_por === "cliente" ? "o próprio cliente (site)" : "<b>" + e(r.colaborador || "equipe") + "</b>") + (r.obs ? " · " + e(r.obs) : "") + "</div>") +
+          (r.status === "livre" ? '<span class="pill l">Livre</span>' + indisp(r) : '<span class="pill r">Reservado</span> <b>' + e(r.cliente_nome) + '</b><div class="note">' + e(sv ? sv.nome : r.servico) + " · " + e(r.cliente_whatsapp) + " · atende: <b>" + e(r.atendente || "sem preferência") + "</b> · reservado por " + (r.reservado_por === "cliente" ? "o próprio cliente (site)" : "<b>" + e(r.colaborador || "equipe") + "</b>") + (r.obs ? " · " + e(r.obs) : "") + "</div>") +
           '</td><td style="text-align:right;white-space:nowrap">' + (r.status === "livre"
             ? '<button class="btn sm" data-res="' + e(r.id) + '">Reservar</button> <button class="btn sm sec" data-exc="' + e(r.id) + '" title="Excluir horário">✕</button>'
             : '<a class="btn sm sec" href="' + A.whats("").replace(/\?text=.*/, "").replace(C.whatsapp, r.cliente_whatsapp.indexOf("55") === 0 ? r.cliente_whatsapp : "55" + r.cliente_whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a> <button class="btn sm bad" data-des="' + e(r.id) + '">Desmarcar</button>') + "</td></tr>";
@@ -109,7 +159,7 @@
       h += "</div>";
     }
     $("#semana").innerHTML = h;
-    $("#semana").querySelectorAll("[data-res]").forEach(function (b) { b.onclick = function () { alvo = b.dataset.res; $("#r-n").value = $("#r-w").value = $("#r-o").value = ""; $("#r-s").value = ""; $("#rerr").textContent = ""; $("#md").classList.add("on"); }; });
+    $("#semana").querySelectorAll("[data-res]").forEach(function (b) { b.onclick = function () { alvo = b.dataset.res; $("#r-n").value = $("#r-w").value = $("#r-o").value = ""; $("#r-s").value = ""; $("#r-a").value = ""; $("#rerr").textContent = ""; slotAlvo = rows.filter(function (r) { return r.id === alvo; })[0]; $("#md").classList.add("on"); }; });
     $("#semana").querySelectorAll("[data-des]").forEach(function (b) { b.onclick = async function () { if (confirm("Desmarcar esta reserva? O horário volta a ficar livre para os clientes.")) { await A.desmarcar(b.dataset.des); carregar(); } }; });
     $("#semana").querySelectorAll("[data-exc]").forEach(function (b) { b.onclick = async function () { if (confirm("Excluir este horário livre?")) { await A.excluir(b.dataset.exc); carregar(); } }; });
   }
@@ -118,8 +168,10 @@
     var n = $("#r-n").value.trim(), w = $("#r-w").value, s = $("#r-s").value, col = $("#r-c").value;
     if (!col) { $("#rerr").textContent = colabs.length ? "Escolha quem está reservando." : "Cadastre ao menos um colaborador (aba Colaboradores) antes de reservar."; return; }
     if (n.length < 2 || A.digits(w).length < 10 || !s) { $("#rerr").textContent = "Preencha nome, WhatsApp com DDD e serviço."; return; }
+    var aid = $("#r-a").value, anome = aid ? (colabs.filter(function (c) { return c.id === aid; })[0] || {}).nome : null;
+    if (aid && slotAlvo && bloq.some(function (b) { return b.colaborador_id === aid && new Date(b.inicio).getTime() === new Date(slotAlvo.inicio).getTime(); }) && !confirm(anome + " marcou que NÃO está disponível nesse horário. Reservar mesmo assim?")) return;
     localStorage.setItem("recover_ultimo_colab", col);
-    try { await A.reservarEquipe(alvo, { nome: n, whatsapp: w, servico: s, colaborador: col, obs: $("#r-o").value.trim() }); $("#md").classList.remove("on"); carregar(); } catch (x) { $("#rerr").textContent = x.message; }
+    try { await A.reservarEquipe(alvo, { nome: n, whatsapp: w, servico: s, colaborador: col, atendente_id: aid || null, atendente: anome || null, obs: $("#r-o").value.trim() }); $("#md").classList.remove("on"); carregar(); } catch (x) { $("#rerr").textContent = x.message; }
   };
   $("#prev").onclick = function () { ini.setDate(ini.getDate() - 7); carregar(); };
   $("#next").onclick = function () { ini.setDate(ini.getDate() + 7); carregar(); };

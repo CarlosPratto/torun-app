@@ -28,6 +28,7 @@
     }
     demoSave(rows); return rows;
   }
+  function demoBlocks() { return JSON.parse(localStorage.getItem('recover_demo_block') || '[]'); }
   function demoSave(r) { localStorage.setItem(KEY, JSON.stringify(r)); }
 
   var api = {
@@ -38,12 +39,13 @@
     whats: function (msg) { return "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(msg); },
 
     // ----- cliente -----
-    livres: async function (minDur) {
+    livres: async function (minDur, colabId) {
       var de = new Date(), ate = new Date(Date.now() + 45 * 864e5), rows;
       if (C.modoDemo) {
-        rows = demoLoad().filter(function (r) { return r.status === "livre" && new Date(r.inicio) > de; });
+        var bl = demoBlocks().filter(function (b) { return b.colaborador_id === colabId; }).map(function (b) { return new Date(b.inicio).getTime(); });
+        rows = demoLoad().filter(function (r) { return r.status === "livre" && new Date(r.inicio) > de && bl.indexOf(new Date(r.inicio).getTime()) < 0; });
       } else {
-        var res = await sb().rpc("recover_horarios_livres", { p_de: de.toISOString(), p_ate: ate.toISOString() });
+        var res = await sb().rpc("recover_horarios_livres", { p_de: de.toISOString(), p_ate: ate.toISOString(), p_colab: colabId || null });
         if (res.error) throw res.error; rows = res.data || [];
       }
       return rows.filter(function (r) { return r.duracao_min >= (minDur || 0); })
@@ -53,12 +55,14 @@
       if (C.modoDemo) {
         var rows = demoLoad(), r = rows.filter(function (x) { return x.id === id; })[0];
         if (!r || r.status !== "livre") return false;
-        r.status = "reservado"; r.cliente_nome = d.nome; r.cliente_whatsapp = digits(d.whatsapp); r.servico = d.servico; r.reservado_por = "cliente";
+        var cs = JSON.parse(localStorage.getItem("recover_demo_colabs") || "[]"), c = cs.filter(function (x) { return x.id === d.colab; })[0];
+        r.status = "reservado"; r.cliente_nome = d.nome; r.cliente_whatsapp = digits(d.whatsapp); r.servico = d.servico; r.reservado_por = "cliente"; r.atendente_id = c ? c.id : null; r.atendente = c ? c.nome : null;
         demoSave(rows); return true;
       }
-      var res = await sb().rpc("recover_reservar", { p_id: id, p_nome: d.nome, p_whatsapp: d.whatsapp, p_servico: d.servico, p_triagem: d.triagem || null });
+      var res = await sb().rpc("recover_reservar", { p_id: id, p_nome: d.nome, p_whatsapp: d.whatsapp, p_servico: d.servico, p_triagem: d.triagem || null, p_colab: d.colab || null });
       if (res.error) {
         var m = res.error.message || "";
+        if (m.indexOf("colaborador_indisponivel") > -1) throw new Error("Esse colaborador não está disponível nesse horário. Escolha outro horário.");
         if (m.indexOf("limite_reservas") > -1) throw new Error("Você já tem 2 sessões futuras agendadas. Fale com a clínica para mudar.");
         if (m.indexOf("whatsapp_invalido") > -1) throw new Error("WhatsApp inválido. Use DDD + número.");
         if (m.indexOf("nome_invalido") > -1) throw new Error("Informe seu nome.");
@@ -97,14 +101,38 @@
     },
     reservarEquipe: async function (id, d) {
       if (C.modoDemo) { var rows = demoLoad(), r = rows.filter(function (x) { return x.id === id; })[0];
-        r.status = "reservado"; r.cliente_nome = d.nome; r.cliente_whatsapp = digits(d.whatsapp); r.servico = d.servico; r.reservado_por = "equipe"; r.colaborador = d.colaborador; r.obs = d.obs || null; demoSave(rows); return; }
-      var q = await sb().from("recover_horarios").update({ status: "reservado", cliente_nome: d.nome, cliente_whatsapp: digits(d.whatsapp), servico: d.servico, obs: d.obs || null, reservado_por: "equipe", colaborador: d.colaborador, reservado_em: new Date().toISOString() }).eq("id", id).eq("status", "livre");
+        r.status = "reservado"; r.cliente_nome = d.nome; r.cliente_whatsapp = digits(d.whatsapp); r.servico = d.servico; r.reservado_por = "equipe"; r.colaborador = d.colaborador; r.atendente_id = d.atendente_id || null; r.atendente = d.atendente || null; r.obs = d.obs || null; demoSave(rows); return; }
+      var q = await sb().from("recover_horarios").update({ status: "reservado", cliente_nome: d.nome, cliente_whatsapp: digits(d.whatsapp), servico: d.servico, obs: d.obs || null, reservado_por: "equipe", colaborador: d.colaborador, atendente_id: d.atendente_id || null, atendente: d.atendente || null, reservado_em: new Date().toISOString() }).eq("id", id).eq("status", "livre");
       if (q.error) throw q.error;
     },
     desmarcar: async function (id) {      // libera o horário de novo
       if (C.modoDemo) { var rows = demoLoad(), r = rows.filter(function (x) { return x.id === id; })[0];
-        r.status = "livre"; r.cliente_nome = r.cliente_whatsapp = r.servico = r.reservado_por = r.obs = r.colaborador = null; demoSave(rows); return; }
-      var q = await sb().from("recover_horarios").update({ status: "livre", cliente_nome: null, cliente_whatsapp: null, servico: null, triagem: null, obs: null, reservado_por: null, colaborador: null, reservado_em: null }).eq("id", id);
+        r.status = "livre"; r.cliente_nome = r.cliente_whatsapp = r.servico = r.reservado_por = r.obs = r.colaborador = r.atendente = r.atendente_id = null; demoSave(rows); return; }
+      var q = await sb().from("recover_horarios").update({ status: "livre", cliente_nome: null, cliente_whatsapp: null, servico: null, triagem: null, obs: null, reservado_por: null, colaborador: null, atendente_id: null, atendente: null, reservado_em: null }).eq("id", id);
+      if (q.error) throw q.error;
+    },
+    colaboradoresPublico: async function () {
+      if (C.modoDemo) return JSON.parse(localStorage.getItem("recover_demo_colabs") || "[]");
+      var q = await sb().rpc("recover_colaboradores_publico"); if (q.error) throw q.error; return q.data || [];
+    },
+    bloqueios: async function (de, ate) {
+      if (C.modoDemo) return demoBlocks().filter(function (b) { var t = new Date(b.inicio); return t >= de && t < ate; });
+      var q = await sb().from("recover_indisponibilidades").select("colaborador_id,inicio").gte("inicio", de.toISOString()).lt("inicio", ate.toISOString()).limit(5000);
+      if (q.error) throw q.error; return q.data;
+    },
+    bloquear: async function (colabId, inicios) {
+      if (!inicios.length) return;
+      if (C.modoDemo) { var l = demoBlocks(), has = l.map(function (b) { return b.colaborador_id + "|" + new Date(b.inicio).getTime(); });
+        inicios.forEach(function (t) { var k = colabId + "|" + t.getTime(); if (has.indexOf(k) < 0) l.push({ colaborador_id: colabId, inicio: t.toISOString() }); });
+        localStorage.setItem("recover_demo_block", JSON.stringify(l)); return; }
+      var q = await sb().from("recover_indisponibilidades").upsert(inicios.map(function (t) { return { colaborador_id: colabId, inicio: t.toISOString() }; }), { onConflict: "colaborador_id,inicio", ignoreDuplicates: true });
+      if (q.error) throw q.error;
+    },
+    desbloquear: async function (colabId, inicios) {
+      if (!inicios.length) return;
+      if (C.modoDemo) { var ks = inicios.map(function (t) { return t.getTime(); });
+        localStorage.setItem("recover_demo_block", JSON.stringify(demoBlocks().filter(function (b) { return !(b.colaborador_id === colabId && ks.indexOf(new Date(b.inicio).getTime()) > -1); }))); return; }
+      var q = await sb().from("recover_indisponibilidades").delete().eq("colaborador_id", colabId).in("inicio", inicios.map(function (t) { return t.toISOString(); }));
       if (q.error) throw q.error;
     },
     colaboradores: async function () {
