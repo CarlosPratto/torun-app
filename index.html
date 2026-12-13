@@ -235,6 +235,10 @@ async function start(){
       if(!count)await sb.from("recordes").insert(mk.filter(m=>m&&m.km>0&&m.seg>0).map(m=>({aluno_id:me.id,prova:String(m.prova).slice(0,40),distancia_km:m.km,tempo_seg:Math.round(m.seg),data:hoje(),local:"Melhor marca (cadastro)"})));
     }
   }
+  if(me.papel!=="treinador"&&!(me.dias_treino||[]).length){
+    const dm=session.user.user_metadata&&session.user.user_metadata.dias;
+    if(Array.isArray(dm)){const d=[...new Set(dm.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].sort();
+      if(d.length){const{error:e2}=await sb.from("perfis").update({dias_treino:d}).eq("id",me.id);if(!e2)me.dias_treino=d}}}
   if(me.papel==="treinador"){view="alunos";await loadAlunos()}
   else if(me.tipo==="avaliacao"){view="aval"}
   else if(me.tipo==="experiencia"&&me.ativo&&me.exp_fim&&hoje()>me.exp_fim){return renderExpFim()}
@@ -254,7 +258,7 @@ function renderAuth(){
    <label for="aN">Nome completo</label><input id="aN" autocomplete="name">`:""}
    <label for="aE">E-mail</label><input id="aE" type="email" autocomplete="email" inputmode="email">
    ${m!=="esq"?`<label for="aP">Senha</label><input id="aP" type="password" autocomplete="${m==="cad"?"new-password":"current-password"}"${m==="cad"?` minlength="10"`:""}>`:""}
-   ${m==="cad"&&cadTipo!=="avaliacao"?`<h3 style="margin-top:18px;font-size:19px">Suas melhores marcas</h3><p class="muted" style="margin:4px 0 0">Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.</p>${marcasInputs()}`:""}`}
+   ${m==="cad"&&cadTipo!=="avaliacao"?`<h3 style="margin-top:18px;font-size:19px">Suas melhores marcas</h3><p class="muted" style="margin:4px 0 0">Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.</p>${marcasInputs()}<h3 style="margin-top:18px;font-size:19px">Dias que você pode treinar</h3><p class="muted" style="margin:4px 0 0">Marque todos os dias da semana em que você consegue correr. Os treinos serão montados só nesses dias.</p>${diasInputs([])}`:""}`}
    <button class="btn b1 full" style="margin-top:16px" id="aGo">${{login:"Entrar",cad:"Criar conta",esq:"Enviar link",nova:"Salvar nova senha"}[m]}</button>
    <div class="msg" id="msg"></div>
    <div class="btns" style="justify-content:space-between">
@@ -271,7 +275,8 @@ function renderAuth(){
       if(m==="login"){const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error;start()}
       else if(m==="cad"){const n=$("aN").value.trim();if(!n)throw new Error("Coloque seu nome.");if((p||"").length<10)throw new Error("A senha precisa ter pelo menos 10 caracteres.");
         const marcas=cadTipo!=="avaliacao"?lerMarcas():[];if(cadTipo!=="avaliacao"&&!marcas.length)throw new Error("Preencha pelo menos uma das suas melhores marcas.");
-        const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n,marcas,tipo:cadTipo},emailRedirectTo:location.origin}});if(error)throw error;
+        const dias=cadTipo!=="avaliacao"?lerDias():[];if(cadTipo!=="avaliacao"&&!dias.length)throw new Error("Marque pelo menos um dia da semana em que você pode treinar.");
+        const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n,marcas,dias,tipo:cadTipo},emailRedirectTo:location.origin}});if(error)throw error;
         if(data.session){start()}else{msg("Conta criada! Confira seu e-mail (e a caixa de spam) para confirmar o cadastro e depois entre.");$("aGo").style.display="none"}}
       else if(m==="esq"){const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin});if(error)throw error;msg("Pronto! Enviamos um link para o seu e-mail.")}
       else if(m==="nova"){if((p||"").length<10)throw new Error("A senha precisa ter pelo menos 10 caracteres.");const{error}=await sb.auth.updateUser({password:p});if(error)throw error;authMode="login";start()}
@@ -577,6 +582,7 @@ function openCadastro(done){
    <label for="cdN">Data de nascimento</label><input id="cdN" type="date" value="${me.nascimento||""}">
    <div class="g2"><div><label for="cdP">Peso (kg)</label><input id="cdP" inputmode="decimal" placeholder="Ex.: 70,5" value="${me.peso_kg!=null?String(me.peso_kg).replace(".",","):""}"></div>
    <div><label for="cdA">Altura (cm)</label><input id="cdA" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 175" value="${me.altura_cm??""}"></div></div>
+   <label>Dias que você pode treinar</label>${diasInputs(me.dias_treino)}
    <p class="muted" style="font-size:13px">Plano e vencimento são definidos pelo treinador.</p>
    <div class="btns"><button class="btn b1" id="cdOk">Salvar</button><button class="btn b3" id="cdNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
   $("cdNo").onclick=closeDlg;
@@ -585,9 +591,10 @@ function openCadastro(done){
     if(nasc&&(idade(nasc)<5||idade(nasc)>100))return msg("Confira a data de nascimento.",1);
     if(peso!=null&&(peso<20||peso>250))return msg("Peso: use um valor entre 20 e 250 kg.",1);
     if(alt!=null&&(alt<100||alt>250))return msg("Altura em centímetros, entre 100 e 250 (ex.: 175).",1);
-    const{error}=await sb.from("perfis").update({nascimento:nasc,peso_kg:peso,altura_cm:alt}).eq("id",me.id);
+    const dias=lerDias();if(!dias.length)return msg("Marque pelo menos um dia em que você pode treinar.",1);
+    const{error}=await sb.from("perfis").update({nascimento:nasc,peso_kg:peso,altura_cm:alt,dias_treino:dias}).eq("id",me.id);
     if(error)return msg(error.message,1);
-    Object.assign(me,{nascimento:nasc,peso_kg:peso,altura_cm:alt});closeDlg();done&&done()};
+    Object.assign(me,{nascimento:nasc,peso_kg:peso,altura_cm:alt,dias_treino:dias});closeDlg();done&&done()};
   openDlg()}
 
 /* ================= comprovantes e bloqueio ================= */
@@ -713,16 +720,27 @@ function openAplicar(p){
   $("dlgBox").innerHTML=`<h2>Aplicar planejamento</h2><p class="muted" style="margin:0">${esc(p.nome)} · ${p.semanas} semanas</p>
    <label for="aA">Atleta</label><select id="aA">${at.map(a=>`<option value="${a.id}" ${a.id===alunoSel?"selected":""}>${esc(a.nome)}</option>`).join("")}</select>
    <label for="aI">Começar na semana de</label><input id="aI" type="date" value="${prox}">
+   <label class="chk" id="aEncL" style="display:none"><input type="checkbox" id="aEnc" checked> <span id="aEncT"></span></label>
+   <p class="muted" id="aEncI" style="font-size:13px;margin:4px 0 0"></p>
    <p class="muted" id="aInfo" style="font-size:13px"></p>
    <div class="btns"><button class="btn b1" id="aOk">Aplicar</button><button class="btn b3" id="aNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
   const info=()=>{const s=segunda($("aI").value||prox);$("aInfo").textContent=`Semana 1 começa na segunda ${fmtDA(s)} e o plano vai até ${fmtDA(addD(s,p.semanas*7-1))}. Os treinos entram junto com os que o atleta já tiver nessas datas.`};
   $("aI").onchange=info;info();$("aNo").onclick=closeDlg;
+  let TS=null;sb.from("plano_treinos").select("*").eq("plano_id",p.id).then(({data})=>{TS=data||[];enc()});
+  const diasA=()=>((cache.alunos.find(a=>a.id===$("aA").value)||{}).dias_treino)||[];
+  const enc=()=>{const d=diasA();$("aEncL").style.display=d.length?"flex":"none";$("aEncI").textContent=d.length?"":"";
+    if(!d.length){$("aEncI").textContent="Este atleta ainda não informou os dias de treino. Os treinos entram nos dias do planejamento.";return}
+    $("aEncT").textContent=`Encaixar nos dias do atleta (${diasTxt(d)})`;
+    const ex=TS&&$("aEnc").checked?encaixar(TS,d).excesso:[];
+    $("aEncI").textContent=ex.length?`Atenção: na(s) semana(s) ${ex.join(", ")} o planejamento tem mais dias de treino do que o atleta tem disponível. Nessas semanas os treinos ficam nos dias originais.`:""};
+  $("aA").onchange=enc;$("aEnc").onchange=enc;enc();
   $("aOk").onclick=async()=>{const aid=$("aA").value,ini=segunda($("aI").value||prox);if(!aid)return msg("Escolha o atleta.",1);
     $("aOk").disabled=true;
     const{data:ts,error:e1}=await sb.from("plano_treinos").select("*").eq("plano_id",p.id);if(e1){$("aOk").disabled=false;return msg(e1.message,1)}
     if(!(ts||[]).length){$("aOk").disabled=false;return msg("Esse planejamento ainda não tem treinos.",1)}
     const fase=faseDe(p.nome),cd=VOL_IDEAL[p.categoria]?p.categoria:null;
-    const rows=ts.map(t=>({aluno_id:aid,data:addD(ini,(t.semana-1)*7+t.dia),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao||"",distancia_km:t.distancia_km,duracao_min:t.duracao_min,blocos:t.blocos,ciclo_dist:fase&&cd?cd:null,ciclo_fase:fase&&cd?fase:null}));
+    const dA=diasA(),E=dA.length&&$("aEnc").checked?encaixar(ts,dA):null;
+    const rows=ts.filter(t=>!E||t.tipo!=="Descanso").map(t=>({aluno_id:aid,data:addD(ini,(t.semana-1)*7+(E&&E.diaDe(t)!=null?E.diaDe(t):t.dia)),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao||"",distancia_km:t.distancia_km,duracao_min:t.duracao_min,blocos:t.blocos,ciclo_dist:fase&&cd?cd:null,ciclo_fase:fase&&cd?fase:null}));
     const{error}=await sb.from("treinos").insert(rows);if(error){$("aOk").disabled=false;return msg(error.message,1)}
     closeDlg();alunoSel=aid;semana=ini;view="treinos";coachSub="treinos";renderCoach()};
   openDlg()}
@@ -1074,6 +1092,17 @@ function lerTempo(id){const g=k=>{const e=$(id+"_"+k);return e&&e.value.trim()!=
   const h=g("h"),m=g("m"),x=g("s");if([h,m,x].some(n=>isNaN(n)||n<0))throw new Error("Use só números no tempo.");
   if(x>59)throw new Error("Os segundos vão até 59.");if(m>59&&$(id+"_h"))throw new Error("Os minutos vão até 59 (use o campo de horas).");
   const t=h*3600+m*60+x;return t>0?t:null}
+const DIAS_C=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+function diasInputs(sel){const S=new Set(sel||[]);return `<div class="diasSel" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${DIAS_C.map((d,i)=>`<label style="display:flex;align-items:center;gap:6px;font-weight:600;margin:0"><input type="checkbox" id="dt${i}" ${S.has(i)?"checked":""} style="width:20px;height:20px;min-height:0">${d}</label>`).join("")}</div>`}
+const lerDias=()=>DIAS_C.map((_,i)=>i).filter(i=>$("dt"+i)&&$("dt"+i).checked);
+const diasTxt=a=>(a||[]).slice().sort((x,y)=>x-y).map(i=>DIAS_C[i]).join(", ");
+/* encaixa os treinos do planejamento nos dias do atleta, mantendo a sequência da semana */
+function encaixar(ts,dias){const D=[...dias].sort((a,b)=>a-b),m=D.length,novo={},excesso=[];
+  const sems=[...new Set(ts.map(t=>t.semana))].sort((a,b)=>a-b);
+  sems.forEach(sm=>{const slots=[...new Set(ts.filter(t=>t.semana===sm&&t.tipo!=="Descanso").map(t=>t.dia))].sort((a,b)=>a-b),n=slots.length;
+    if(n>m){excesso.push(sm);slots.forEach(d=>novo[sm+"_"+d]=d)}
+    else slots.forEach((d,i)=>novo[sm+"_"+d]=D[n===1?0:Math.round(i*(m-1)/(n-1))])});
+  return{diaDe:t=>novo[t.semana+"_"+t.dia],excesso}}
 const MARCAS=[["5 km",5],["10 km",10],["Meia maratona",21.0975],["Maratona",42.195]];
 const PCTS=[60,65,70,75,80,85,90,95,100,105,110];
 function bestOf(recs){const b={};(recs||[]).forEach(r=>{if(!b[r.prova]||r.tempo_seg<b[r.prova].tempo_seg)b[r.prova]=r});return Object.values(b).sort((a,c)=>a.distancia_km-c.distancia_km)}
@@ -2084,6 +2113,7 @@ async function vAlunos(){
   <section class="card"><h2>Alunos ativos</h2>
   ${ativos.length?ativos.map(a=>{const s=st[a.id];return `<div class="pill"><div><b>${esc(a.nome)}</b>${a.tipo==="experiencia"?` <span class="tag">Experiência até ${fmtD(a.exp_fim||hoje())}</span>`:a.plano?` <span class="tag">${esc(a.plano)}</span>`:""}${s.ot.n?` <span class="dot ${NIVEL[s.ot.nivel][0]}" title="${NIVEL[s.ot.nivel][1]}">${["Verde","Amarelo","Vermelho"][s.ot.nivel]}</span>`:""}<br>
     <span class="muted">${[idade(a.nascimento)!=null?idade(a.nascimento)+" anos":"",a.peso_kg?n1(+a.peso_kg)+" kg":"",a.altura_cm?n1(+a.altura_cm)+" cm":""].filter(Boolean).join(" · ")||"Cadastro incompleto"}</span><br>
+    ${(a.dias_treino||[]).length?`<span class="muted">Treina: ${diasTxt(a.dias_treino)}</span><br>`:`<span class="muted">Dias de treino não informados</span><br>`}
     ${bloqueado(a)?`<span class="venc bad">Acesso bloqueado</span> `:a.liberado&&vencInfo(a)&&vencInfo(a).dias<0?`<span class="venc warn">Liberado por você</span> `:""}${(v=>v?`<span class="venc ${v.c}">${v.t} · ${fmtDA(a.proximo_venc)}</span> <button class="lnk" style="padding:0" data-pg="${a.id}">Registrar pagamento</button><br>`:"")(vencInfo(a))}
     <span class="muted">Semana: ${s.f}/${s.p} treinos feitos</span>${s.rel?` <button class="lnk" style="padding:0;color:var(--verde);font-weight:700" data-rel="${a.id}">Relatório disponível</button>`:""}${s.last?`<br><span class="muted">"${esc(s.last.comentario)}"</span>`:""}</div>
     <div class="btns" style="margin:0;flex-wrap:nowrap"><button class="btn b2" data-ver="${a.id}">Treinos</button><button class="btn b3" data-ea="${a.id}">Editar</button></div></div>`}).join(""):`<div class="empty">Nenhum aluno ativo. Peça para o aluno criar a conta no app e libere aqui.</div>`}
@@ -2107,10 +2137,11 @@ async function vAlunos(){
      <label for="eV">Próximo vencimento da mensalidade</label><input id="eV" type="date" value="${a.proximo_venc||""}">
      <label class="chk"><input type="checkbox" id="eL" ${a.liberado?"checked":""}> Liberar acesso mesmo com mensalidade atrasada</label>
      <label for="eT">Tipo de cliente</label><select id="eT"><option value="consultoria" ${a.tipo!=="avaliacao"?"selected":""}>Consultoria (vê os treinos)</option><option value="avaliacao" ${a.tipo==="avaliacao"?"selected":""}>Só avaliação da corrida</option>${a.tipo==="experiencia"?`<option value="experiencia" selected>Experiência (até ${fmtDA(a.exp_fim)})</option>`:""}</select>
+     <label>Dias que o atleta pode treinar</label>${diasInputs(a.dias_treino)}
      <p class="muted" style="font-size:13px">${[idade(a.nascimento)!=null?idade(a.nascimento)+" anos (nasc. "+fmtDA(a.nascimento)+")":"Sem data de nascimento",a.peso_kg?n1(+a.peso_kg)+" kg":"",a.altura_cm?n1(+a.altura_cm)+" cm":""].filter(Boolean).join(" · ")}</p>
      <div class="btns"><button class="btn b1" id="eOk">Salvar</button><button class="btn bd" id="eOff">Desativar acesso</button><button class="btn b3" id="eNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
     $("eNo").onclick=closeDlg;
-    $("eOk").onclick=async()=>{const{error}=await sb.from("perfis").update({nome:$("eN").value.trim()||a.nome,plano:$("eP").value,proximo_venc:$("eV").value||null,liberado:$("eL").checked,tipo:$("eT").value}).eq("id",a.id);if(error)return msg(error.message,1);closeDlg();await loadAlunos();renderCoach()};
+    $("eOk").onclick=async()=>{const{error}=await sb.from("perfis").update({nome:$("eN").value.trim()||a.nome,plano:$("eP").value,proximo_venc:$("eV").value||null,liberado:$("eL").checked,tipo:$("eT").value,dias_treino:lerDias()}).eq("id",a.id);if(error)return msg(error.message,1);closeDlg();await loadAlunos();renderCoach()};
     $("eOff").onclick=async()=>{await sb.from("perfis").update({ativo:false}).eq("id",a.id);closeDlg();await loadAlunos();renderCoach()};
     openDlg()});
 }
