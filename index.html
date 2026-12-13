@@ -724,23 +724,25 @@ function openAplicar(p){
    <p class="muted" id="aEncI" style="font-size:13px;margin:4px 0 0"></p>
    <p class="muted" id="aInfo" style="font-size:13px"></p>
    <div class="btns"><button class="btn b1" id="aOk">Aplicar</button><button class="btn b3" id="aNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
-  const info=()=>{const s=segunda($("aI").value||prox);$("aInfo").textContent=`Semana 1 começa na segunda ${fmtDA(s)} e o plano vai até ${fmtDA(addD(s,p.semanas*7-1))}. Os treinos entram junto com os que o atleta já tiver nessas datas.`};
+  let nSem=p.semanas;
+  const info=()=>{const s=segunda($("aI").value||prox);$("aInfo").textContent=`Semana 1 começa na segunda ${fmtDA(s)} e o plano vai até ${fmtDA(addD(s,nSem*7-1))}. Os treinos entram junto com os que o atleta já tiver nessas datas.`};
   $("aI").onchange=info;info();$("aNo").onclick=closeDlg;
   let TS=null;sb.from("plano_treinos").select("*").eq("plano_id",p.id).then(({data})=>{TS=data||[];enc()});
   const diasA=()=>((cache.alunos.find(a=>a.id===$("aA").value)||{}).dias_treino)||[];
-  const enc=()=>{const d=diasA();$("aEncL").style.display=d.length?"flex":"none";$("aEncI").textContent=d.length?"":"";
+  let enc=()=>{const d=diasA();$("aEncL").style.display=d.length?"flex":"none";$("aEncI").textContent=d.length?"":"";
     if(!d.length){$("aEncI").textContent="Este atleta ainda não informou os dias de treino. Os treinos entram nos dias do planejamento.";return}
     $("aEncT").textContent=`Encaixar nos dias do atleta (${diasTxt(d)})`;
-    const ex=TS&&$("aEnc").checked?encaixar(TS,d).excesso:[];
-    $("aEncI").textContent=ex.length?`Atenção: na(s) semana(s) ${ex.join(", ")} o planejamento tem mais dias de treino do que o atleta tem disponível. Nessas semanas os treinos ficam nos dias originais.`:""};
+    const E=TS&&$("aEnc").checked?encaixar(TS,d,p.semanas):null;
+    $("aEncI").textContent=E&&E.estendido?`O atleta tem menos dias do que o planejamento pede. Para manter a sequência, o planejamento passa de ${p.semanas} para ${E.semanas} semanas.`:""}
+  const enc0=enc;enc=()=>{enc0();const d=diasA(),E=TS&&d.length&&$("aEnc").checked?encaixar(TS,d,p.semanas):null;nSem=E?E.semanas:p.semanas;info()};
   $("aA").onchange=enc;$("aEnc").onchange=enc;enc();
   $("aOk").onclick=async()=>{const aid=$("aA").value,ini=segunda($("aI").value||prox);if(!aid)return msg("Escolha o atleta.",1);
     $("aOk").disabled=true;
     const{data:ts,error:e1}=await sb.from("plano_treinos").select("*").eq("plano_id",p.id);if(e1){$("aOk").disabled=false;return msg(e1.message,1)}
     if(!(ts||[]).length){$("aOk").disabled=false;return msg("Esse planejamento ainda não tem treinos.",1)}
     const fase=faseDe(p.nome),cd=VOL_IDEAL[p.categoria]?p.categoria:null;
-    const dA=diasA(),E=dA.length&&$("aEnc").checked?encaixar(ts,dA):null;
-    const rows=ts.filter(t=>!E||t.tipo!=="Descanso").map(t=>({aluno_id:aid,data:addD(ini,(t.semana-1)*7+(E&&E.diaDe(t)!=null?E.diaDe(t):t.dia)),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao||"",distancia_km:t.distancia_km,duracao_min:t.duracao_min,blocos:t.blocos,ciclo_dist:fase&&cd?cd:null,ciclo_fase:fase&&cd?fase:null}));
+    const dA=diasA(),E=dA.length&&$("aEnc").checked?encaixar(ts,dA,p.semanas):null;
+    const rows=ts.filter(t=>!E||t.tipo!=="Descanso").map(t=>({aluno_id:aid,data:addD(ini,...(E&&E.pos(t)?(q=>[q[0]*7+q[1]])(E.pos(t)):[(t.semana-1)*7+t.dia])),tipo:t.tipo,titulo:t.titulo,descricao:t.descricao||"",distancia_km:t.distancia_km,duracao_min:t.duracao_min,blocos:t.blocos,ciclo_dist:fase&&cd?cd:null,ciclo_fase:fase&&cd?fase:null}));
     const{error}=await sb.from("treinos").insert(rows);if(error){$("aOk").disabled=false;return msg(error.message,1)}
     closeDlg();alunoSel=aid;semana=ini;view="treinos";coachSub="treinos";renderCoach()};
   openDlg()}
@@ -1096,13 +1098,21 @@ const DIAS_C=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 function diasInputs(sel){const S=new Set(sel||[]);return `<div class="diasSel" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${DIAS_C.map((d,i)=>`<label style="display:flex;align-items:center;gap:6px;font-weight:600;margin:0"><input type="checkbox" id="dt${i}" ${S.has(i)?"checked":""} style="width:20px;height:20px;min-height:0">${d}</label>`).join("")}</div>`}
 const lerDias=()=>DIAS_C.map((_,i)=>i).filter(i=>$("dt"+i)&&$("dt"+i).checked);
 const diasTxt=a=>(a||[]).slice().sort((x,y)=>x-y).map(i=>DIAS_C[i]).join(", ");
-/* encaixa os treinos do planejamento nos dias do atleta, mantendo a sequência da semana */
-function encaixar(ts,dias){const D=[...dias].sort((a,b)=>a-b),m=D.length,novo={},excesso=[];
-  const sems=[...new Set(ts.map(t=>t.semana))].sort((a,b)=>a-b);
-  sems.forEach(sm=>{const slots=[...new Set(ts.filter(t=>t.semana===sm&&t.tipo!=="Descanso").map(t=>t.dia))].sort((a,b)=>a-b),n=slots.length;
-    if(n>m){excesso.push(sm);slots.forEach(d=>novo[sm+"_"+d]=d)}
-    else slots.forEach((d,i)=>novo[sm+"_"+d]=D[n===1?0:Math.round(i*(m-1)/(n-1))])});
-  return{diaDe:t=>novo[t.semana+"_"+t.dia],excesso}}
+/* encaixa os treinos do planejamento nos dias do atleta, mantendo a sequência.
+   Se alguma semana tem mais dias de treino do que o atleta tem disponível, o planejamento é
+   distribuído em sequência e ganha semanas extras. Devolve {pos:t=>[semana (0 = 1ª), dia], semanas, estendido}. */
+function encaixar(ts,dias,semPlano){const D=[...dias].sort((a,b)=>a-b),m=D.length;
+  const ativos=ts.filter(t=>t.tipo!=="Descanso");
+  const slotsDe=sm=>[...new Set(ativos.filter(t=>t.semana===sm).map(t=>t.dia))].sort((a,b)=>a-b);
+  const sems=[...new Set(ativos.map(t=>t.semana))].sort((a,b)=>a-b);
+  const espalha=(n,i)=>D[n===1?0:Math.round(i*(m-1)/(n-1))];
+  const estendido=sems.some(sm=>slotsDe(sm).length>m),mapa={};
+  let semanas=semPlano||Math.max(0,...sems);
+  if(!estendido)sems.forEach(sm=>{const sl=slotsDe(sm),n=sl.length;sl.forEach((d,i)=>mapa[sm+"_"+d]=[sm-1,espalha(n,i)])});
+  else{const seq=[];sems.forEach(sm=>slotsDe(sm).forEach(d=>seq.push(sm+"_"+d)));
+    semanas=Math.ceil(seq.length/m);
+    for(let w=0;w<semanas;w++){const grp=seq.slice(w*m,w*m+m);grp.forEach((k,i)=>mapa[k]=[w,grp.length===m?D[i]:espalha(grp.length,i)])}}
+  return{pos:t=>mapa[t.semana+"_"+t.dia],semanas,estendido}}
 const MARCAS=[["5 km",5],["10 km",10],["Meia maratona",21.0975],["Maratona",42.195]];
 const PCTS=[60,65,70,75,80,85,90,95,100,105,110];
 function bestOf(recs){const b={};(recs||[]).forEach(r=>{if(!b[r.prova]||r.tempo_seg<b[r.prova].tempo_seg)b[r.prova]=r});return Object.values(b).sort((a,c)=>a.distancia_km-c.distancia_km)}
