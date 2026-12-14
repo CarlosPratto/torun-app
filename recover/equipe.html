@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Agenda – Equipe UP Recovery</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="demo" class="demo hide">MODO DEMONSTRAÇÃO – dados de teste salvos só neste navegador (senha: demo)</div>
+<header class="nav"><div class="wrap"><a class="logo" href="./">UP <b>RECOVERY</b> · Equipe</a><button class="btn sm sec hide" id="sair" style="color:#eef3e6;border-color:#3a4630">Sair</button></div></header>
+<main class="wrap" style="padding:28px max(4vw,16px) 80px">
+  <div id="login" class="card hide" style="max-width:380px;margin:30px auto">
+    <h3>Entrar</h3>
+    <label for="em">E-mail</label><input type="email" id="em" autocomplete="username">
+    <label for="se">Senha</label><input type="password" id="se" autocomplete="current-password">
+    <p id="lerr" class="bad-t"></p><button class="btn" id="entrar" style="width:100%">Entrar</button>
+  </div>
+
+  <div id="painel" class="hide">
+    <div class="row" style="align-items:flex-end;margin-bottom:14px">
+      <div><h2 style="margin:0">Agenda</h2><p class="mut" style="margin:0">Só a equipe desmarca. O cliente só reserva horários livres.</p></div>
+      <div style="flex:none;display:flex;gap:8px"><button class="btn sm sec" id="prev">‹ Semana</button><button class="btn sm sec" id="hoje">Hoje</button><button class="btn sm sec" id="next">Semana ›</button></div>
+    </div>
+    <details class="card" style="margin-bottom:16px" id="colabBox"><summary style="cursor:pointer;font-weight:700">Colaboradores</summary>
+      <p class="note">Cadastre quem trabalha na clínica. Ao reservar um horário, a equipe escolhe quem está reservando, e isso aparece na agenda.</p>
+      <div id="colabLista" style="margin:8px 0"></div>
+      <div class="row"><div style="flex:2"><input type="text" id="c-nome" placeholder="Nome do colaborador"></div><div style="flex:2"><input type="tel" id="c-whats" placeholder="WhatsApp com DDD (para o cliente falar com ele)"></div><div style="flex:none"><button class="btn" id="c-add">Adicionar</button></div></div>
+      <p id="cerr" class="bad-t"></p></details>
+    <details class="card" style="margin-bottom:16px" id="relBox"><summary style="cursor:pointer;font-weight:700">Relatório do mês (origem e comissão)</summary>
+      <p class="note">Lista as sessões reservadas no mês, com quem atendeu e a origem do cliente. Use para lançar no Caixa. A comissão é <b id="pctTxt"></b> sobre o valor pago.</p>
+      <label for="rel-mes">Mês</label><input type="month" id="rel-mes">
+      <div id="rel-res" style="margin-top:12px"></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm sec" id="rel-copy">Copiar lista para o Caixa</button></div><p id="rel-msg" class="note"></p></details>
+    <details class="card" style="margin-bottom:16px" id="indBox"><summary style="cursor:pointer;font-weight:700">Disponibilidade do colaborador (bloquear horários)</summary>
+      <p class="note">Todos ficam disponíveis em todos os horários. Aqui cada colaborador marca os horários em que <b>não pode</b> atender. O cliente que escolher esse colaborador não vê esses horários.</p>
+      <label for="i-colab">Colaborador</label><select id="i-colab"></select>
+      <div class="row"><div><label for="i-ini">Do dia</label><input type="date" id="i-ini"></div><div><label for="i-fim">Até o dia</label><input type="date" id="i-fim"></div></div>
+      <div class="row"><div><label for="i-h1">Das</label><input type="time" id="i-h1" value="07:00"></div><div><label for="i-h2">Até (início do último horário bloqueado)</label><input type="time" id="i-h2" value="21:59"></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="i-bloq">Bloquear esses horários</button><button class="btn sec" id="i-lib">Liberar esses horários</button></div>
+      <p id="ierr" class="bad-t"></p>
+      <div id="i-lista"></div></details>
+    <details class="card" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:700">+ Criar horários</summary>
+      <div class="row"><div><label for="g-ini">De</label><input type="date" id="g-ini"></div><div><label for="g-fim">Até</label><input type="date" id="g-fim"></div></div>
+      <div class="row"><div><label for="g-h1">Primeiro horário</label><input type="time" id="g-h1" value="08:00"></div><div><label for="g-h2">Último horário</label><input type="time" id="g-h2" value="18:00"></div>
+        <div><label for="g-dur">Duração de cada (min)</label><input type="number" id="g-dur" value="60" min="15" step="5"></div>
+        <div><label for="g-vagas">Vagas simultâneas</label><input type="number" id="g-vagas" value="1" min="1" max="10"></div></div>
+      <label>Dias da semana</label><div id="g-dias"></div>
+      <p class="note">Ex.: das 08:00 às 18:00 com 60 min cria horários às 08:00, 09:00 … 17:00. "Vagas simultâneas" = quantos clientes podem ao mesmo tempo.</p>
+      <p id="gerr" class="bad-t"></p><button class="btn" id="gerar">Criar horários</button></details>
+    <div id="semana"></div>
+  </div>
+</main>
+
+<div class="modal" id="md"><div class="card"><h3 id="md-t">Reservar</h3>
+  <label for="r-c">Quem está reservando (colaborador)</label><select id="r-c"></select>
+  <label for="r-n">Nome do cliente</label><input type="text" id="r-n">
+  <label for="r-w">WhatsApp</label><input type="tel" id="r-w">
+  <label for="r-a">Quem vai atender</label><select id="r-a"></select>
+  <label for="r-g">Origem do cliente (comissão)</label><select id="r-g"><option value="clinica">Cliente da clínica (veio à clínica ou marcado pela gestão) – 50%</option><option value="colaborador">Cliente do colaborador (ele trouxe) – 70%</option></select>
+  <label for="r-s">Serviço</label><select id="r-s"></select>
+  <label for="r-o">Observação (opcional)</label><input type="text" id="r-o">
+  <p id="rerr" class="bad-t"></p>
+  <div class="row" style="margin-top:8px"><button class="btn" id="r-ok">Reservar</button><button class="btn sec" id="r-no">Fechar</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  var A = RecoverAPI, C = A.cfg, e = A.esc, $ = function (s) { return document.querySelector(s); };
+  if (C.modoDemo) $("#demo").classList.remove("hide");
+  var PCT = C.comissao, slotAlvo = null, colabs = [], bloq = [], DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"], ini = segunda(new Date()), rows = [], alvo = null;
+  function segunda(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+  var iso = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  var hhmm = function (d) { return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+
+  $("#g-dias").innerHTML = [1, 2, 3, 4, 5, 6, 0].map(function (n) { return '<label class="chk"><input type="checkbox" value="' + n + '"' + (n >= 1 && n <= 5 ? " checked" : "") + "> " + DIAS[n] + "</label>"; }).join("");
+  $("#r-s").innerHTML = '<option value="">—</option>' + C.servicos.concat(C.avulsos).map(function (s) { return '<option value="' + e(s.id) + '">' + e(s.nome) + "</option>"; }).join("");
+  $("#g-dur").value = C.duracaoPadrao;
+  $("#g-ini").value = iso(new Date()); $("#g-fim").value = iso(new Date(Date.now() + 13 * 864e5));
+
+  async function iniciar() {
+    var s = null; try { s = await A.sessao(); } catch (x) {}
+    $("#login").classList.toggle("hide", !!s); $("#painel").classList.toggle("hide", !s); $("#sair").classList.toggle("hide", !s);
+    if (s) { await carregaColabs(); carregar(); }
+  }
+  $("#entrar").onclick = async function () {
+    $("#lerr").textContent = "";
+    try { await A.entrar($("#em").value.trim(), $("#se").value); iniciar(); } catch (x) { $("#lerr").textContent = x.message; }
+  };
+  $("#sair").onclick = async function () { await A.sair(); iniciar(); };
+
+  function indisp(r) {
+    var t = new Date(r.inicio).getTime(), nomes = bloq.filter(function (b) { return new Date(b.inicio).getTime() === t; }).map(function (b) { var c = colabs.filter(function (x) { return x.id === b.colaborador_id; })[0]; return c ? c.nome.split(" ")[0] : "?"; });
+    return nomes.length ? '<div class="note" style="color:var(--warn)">Indisponível: ' + e(nomes.join(", ")) + "</div>" : "";
+  }
+  async function listaBloqueios() {
+    var id = $("#i-colab").value, box = $("#i-lista");
+    if (!id) { box.innerHTML = ""; return; }
+    var now = new Date(), fim = new Date(Date.now() + 120 * 864e5), todos = [];
+    try { todos = (await A.bloqueios(now, fim)).filter(function (b) { return b.colaborador_id === id; }); } catch (x) { box.innerHTML = '<p class="bad-t">' + e(x.message) + "</p>"; return; }
+    if (!todos.length) { box.innerHTML = '<p class="note">Nenhum horário bloqueado para este colaborador.</p>'; return; }
+    var porDia = {}; todos.forEach(function (b) { var d = new Date(b.inicio), k = iso(d); (porDia[k] = porDia[k] || []).push(d); });
+    box.innerHTML = '<p class="note" style="margin-top:12px"><b>Horários bloqueados:</b></p>' + Object.keys(porDia).sort().map(function (k) {
+      var ds = porDia[k].sort(function (a, b) { return a - b; }), d0 = ds[0];
+      return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>' + DIAS[d0.getDay()] + " " + String(d0.getDate()).padStart(2, "0") + "/" + String(d0.getMonth() + 1).padStart(2, "0") + ' · <span class="mut">' + ds.length + " horário(s), " + hhmm(ds[0]) + " a " + hhmm(ds[ds.length - 1]) + '</span></span><button class="btn sm sec" data-libdia="' + k + '">Liberar dia</button></div>';
+    }).join("");
+    box.querySelectorAll("[data-libdia]").forEach(function (b) { b.onclick = async function () { await A.desbloquear(id, porDia[b.dataset.libdia]); await listaBloqueios(); carregar(); }; });
+  }
+  async function aplicaBloqueio(bloquear) {
+    var err = $("#ierr"); err.textContent = "";
+    var id = $("#i-colab").value, d1 = $("#i-ini").value, d2 = $("#i-fim").value || $("#i-ini").value, h1 = $("#i-h1").value, h2 = $("#i-h2").value;
+    if (!id) { err.textContent = "Escolha o colaborador."; return; }
+    if (!d1 || !h1 || !h2) { err.textContent = "Preencha o dia e o intervalo de horas."; return; }
+    var a = new Date(d1 + "T00:00"), b = new Date(d2 + "T00:00"); b.setDate(b.getDate() + 1);
+    if (isNaN(a) || b <= a) { err.textContent = "Confira as datas."; return; }
+    if ((b - a) / 864e5 > 93) { err.textContent = "Use no máximo ~3 meses por vez."; return; }
+    var min = function (t) { var p = t.split(":").map(Number); return p[0] * 60 + p[1]; };
+    try {
+      var ls = await A.listar(a, b), alvos = ls.map(function (r) { return new Date(r.inicio); }).filter(function (t) { var m = t.getHours() * 60 + t.getMinutes(); return m >= min(h1) && m <= min(h2) && t > new Date(); });
+      if (!alvos.length) { err.textContent = "Nenhum horário futuro nesse intervalo."; return; }
+      if (bloquear) await A.bloquear(id, alvos); else await A.desbloquear(id, alvos);
+      err.style.color = "var(--limeInk)"; err.textContent = alvos.length + " horário(s) " + (bloquear ? "bloqueado(s)." : "liberado(s).");
+      await listaBloqueios(); carregar();
+    } catch (x) { err.style.color = ""; err.textContent = x.message; }
+  }
+  $("#i-bloq").onclick = function () { aplicaBloqueio(true); };
+  $("#i-lib").onclick = function () { aplicaBloqueio(false); };
+  $("#i-colab").onchange = listaBloqueios;
+  $("#i-ini").value = iso(new Date());
+  var relTxt = "";
+  async function relatorio() {
+    var v = $("#rel-mes").value; if (!v) return;
+    var p = v.split("-").map(Number), a = new Date(p[0], p[1] - 1, 1), b = new Date(p[0], p[1], 1), ls = [];
+    try { ls = (await A.listar(a, b)).filter(function (r) { return r.status === "reservado"; }); } catch (x) { $("#rel-res").innerHTML = '<p class="bad-t">' + e(x.message) + "</p>"; return; }
+    if (!ls.length) { $("#rel-res").innerHTML = '<p class="note">Nenhuma sessão reservada nesse mês.</p>'; relTxt = ""; return; }
+    var porC = {}, linhas = [];
+    ls.forEach(function (r) {
+      var sv = A.servico(r.servico), nome = r.atendente || "(sem atendente)", o = r.origem === "colaborador" ? "colaborador" : "clinica";
+      var k = porC[nome] = porC[nome] || { colaborador: 0, clinica: 0 }; k[o]++;
+      var t = new Date(r.inicio);
+      linhas.push(String(t.getDate()).padStart(2, "0") + "/" + String(t.getMonth() + 1).padStart(2, "0") + " " + hhmm(t) + " | " + r.cliente_nome + " | " + (sv ? sv.nome : r.servico) + " | " + (sv ? "tabela " + A.brl(sv.preco) : "") + " | atendeu: " + nome + " | origem: " + (o === "colaborador" ? "colaborador (" + PCT.colaborador + "%)" : "clínica (" + PCT.clinica + "%)"));
+    });
+    relTxt = "Sessões " + v + "\n" + linhas.join("\n");
+    $("#rel-res").innerHTML = '<table class="tbl"><thead><tr><th>Colaborador</th><th>Do colaborador (' + PCT.colaborador + '%)</th><th>Da clínica (' + PCT.clinica + '%)</th><th>Total</th></tr></thead><tbody>' + Object.keys(porC).sort().map(function (n) { var k = porC[n]; return "<tr><td><b>" + e(n) + "</b></td><td>" + k.colaborador + "</td><td>" + k.clinica + "</td><td>" + (k.colaborador + k.clinica) + "</td></tr>"; }).join("") + "</tbody></table>" +
+      '<div style="margin-top:10px">' + linhas.map(function (l) { return '<div class="note" style="padding:3px 0;border-bottom:1px solid var(--line)">' + e(l) + "</div>"; }).join("") + "</div>";
+  }
+  $("#pctTxt").textContent = PCT.colaborador + "% (cliente do colaborador) ou " + PCT.clinica + "% (cliente da clínica)";
+  $("#rel-mes").value = new Date().getFullYear() + "-" + String(new Date().getMonth() + 1).padStart(2, "0");
+  $("#rel-mes").onchange = relatorio; $("#relBox").addEventListener("toggle", relatorio);
+  $("#rel-copy").onclick = async function () { try { await navigator.clipboard.writeText(relTxt); $("#rel-msg").textContent = "Lista copiada."; } catch (x) { $("#rel-msg").textContent = "Não foi possível copiar neste aparelho."; } };
+  async function carregaColabs() {
+    try { colabs = await A.colaboradores(); } catch (x) { colabs = []; }
+    $("#colabLista").innerHTML = colabs.length ? colabs.map(function (c) { return '<span class="chk" style="border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px">' + e(c.nome) + ' <span class="note">' + (c.whatsapp ? "· " + e(c.whatsapp) : "· sem WhatsApp") + '</span> <button class="btn sm sec" data-wc="' + e(c.id) + '" title="Editar WhatsApp" style="min-height:28px;padding:2px 10px">WhatsApp</button> <button class="btn sm sec" data-rc="' + e(c.id) + '" title="Remover" style="min-height:28px;padding:2px 10px">✕</button></span>'; }).join("") : '<p class="note">Nenhum colaborador cadastrado ainda.</p>';
+    $("#colabLista").querySelectorAll("[data-wc]").forEach(function (b) { b.onclick = async function () {
+      var c = colabs.filter(function (x) { return x.id === b.dataset.wc; })[0], v = prompt("WhatsApp de " + c.nome + " (DDD + número). Deixe vazio para remover:", c.whatsapp ? c.whatsapp.replace(/^55/, "") : "");
+      if (v === null) return; try { await A.setWhatsColaborador(c.id, v); await carregaColabs(); } catch (x) { alert(x.message); } }; });
+    $("#colabLista").querySelectorAll("[data-rc]").forEach(function (b) { b.onclick = async function () { if (confirm("Remover este colaborador da lista? As reservas já feitas continuam com o nome dele.")) { await A.removerColaborador(b.dataset.rc); carregaColabs(); } }; });
+    $("#r-a").innerHTML = '<option value="">Sem preferência</option>' + colabs.map(function (c) { return '<option value="' + e(c.id) + '">' + e(c.nome) + "</option>"; }).join("");
+    var antes = $("#i-colab").value;
+    $("#i-colab").innerHTML = '<option value="">Escolha…</option>' + colabs.map(function (c) { return '<option value="' + e(c.id) + '"' + (c.id === antes ? " selected" : "") + ">" + e(c.nome) + "</option>"; }).join("");
+    var last = localStorage.getItem("recover_ultimo_colab") || "";
+    $("#r-c").innerHTML = '<option value="">Escolha…</option>' + colabs.map(function (c) { return '<option' + (c.nome === last ? " selected" : "") + ' value="' + e(c.nome) + '">' + e(c.nome) + "</option>"; }).join("");
+  }
+  $("#c-add").onclick = async function () {
+    $("#cerr").textContent = "";
+    try { await A.addColaborador($("#c-nome").value, $("#c-whats").value); $("#c-nome").value = ""; $("#c-whats").value = ""; await carregaColabs(); } catch (x) { $("#cerr").textContent = x.message; }
+  };
+  async function carregar() {
+    var fim = new Date(ini); fim.setDate(fim.getDate() + 7);
+    try { rows = await A.listar(ini, fim); bloq = await A.bloqueios(ini, fim); } catch (x) { $("#semana").innerHTML = '<div class="alert">Erro ao carregar: ' + e(x.message) + "</div>"; return; }
+    var h = "";
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(ini); d.setDate(d.getDate() + i);
+      var dia = rows.filter(function (r) { return iso(new Date(r.inicio)) === iso(d); });
+      h += '<div class="card" style="margin-bottom:12px"><h3>' + DIAS[d.getDay()] + " " + String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + ' <span class="mut" style="font:500 .85rem Inter">' + dia.filter(function (r) { return r.status === "livre"; }).length + " livres · " + dia.filter(function (r) { return r.status === "reservado"; }).length + " reservados</span></h3>";
+      if (!dia.length) h += '<p class="note" style="margin:0">Sem horários criados.</p>';
+      else h += '<table class="tbl"><tbody>' + dia.map(function (r) {
+        var t = new Date(r.inicio), sv = A.servico(r.servico);
+        return "<tr><td><b>" + hhmm(t) + '</b><div class="note">' + r.duracao_min + " min</div></td><td>" +
+          (r.status === "livre" ? '<span class="pill l">Livre</span>' + indisp(r) : '<span class="pill r">Reservado</span> <b>' + e(r.cliente_nome) + '</b><div class="note">' + e(sv ? sv.nome : r.servico) + " · " + e(r.cliente_whatsapp) + " · atende: <b>" + e(r.atendente || "sem preferência") + "</b> · origem: <b>" + (r.origem === "colaborador" ? "do colaborador (" + PCT.colaborador + "%)" : "da clínica (" + PCT.clinica + "%)") + "</b> · reservado por " + (r.reservado_por === "cliente" ? "o próprio cliente (site)" : "<b>" + e(r.colaborador || "equipe") + "</b>") + (r.obs ? " · " + e(r.obs) : "") + "</div>") +
+          '</td><td style="text-align:right;white-space:nowrap">' + (r.status === "livre"
+            ? '<button class="btn sm" data-res="' + e(r.id) + '">Reservar</button> <button class="btn sm sec" data-exc="' + e(r.id) + '" title="Excluir horário">✕</button>'
+            : '<a class="btn sm sec" href="' + A.whats("").replace(/\?text=.*/, "").replace(C.whatsapp, r.cliente_whatsapp.indexOf("55") === 0 ? r.cliente_whatsapp : "55" + r.cliente_whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a> <button class="btn sm bad" data-des="' + e(r.id) + '">Desmarcar</button>') + "</td></tr>";
+      }).join("") + "</tbody></table>";
+      h += "</div>";
+    }
+    $("#semana").innerHTML = h;
+    $("#semana").querySelectorAll("[data-res]").forEach(function (b) { b.onclick = function () { alvo = b.dataset.res; $("#r-n").value = $("#r-w").value = $("#r-o").value = ""; $("#r-s").value = ""; $("#r-a").value = ""; $("#r-g").value = "clinica"; $("#rerr").textContent = ""; slotAlvo = rows.filter(function (r) { return r.id === alvo; })[0]; $("#md").classList.add("on"); }; });
+    $("#semana").querySelectorAll("[data-des]").forEach(function (b) { b.onclick = async function () { if (confirm("Desmarcar esta reserva? O horário volta a ficar livre para os clientes.")) { await A.desmarcar(b.dataset.des); carregar(); } }; });
+    $("#semana").querySelectorAll("[data-exc]").forEach(function (b) { b.onclick = async function () { if (confirm("Excluir este horário livre?")) { await A.excluir(b.dataset.exc); carregar(); } }; });
+  }
+  $("#r-no").onclick = function () { $("#md").classList.remove("on"); };
+  $("#r-ok").onclick = async function () {
+    var n = $("#r-n").value.trim(), w = $("#r-w").value, s = $("#r-s").value, col = $("#r-c").value;
+    if (!col) { $("#rerr").textContent = colabs.length ? "Escolha quem está reservando." : "Cadastre ao menos um colaborador (aba Colaboradores) antes de reservar."; return; }
+    if (n.length < 2 || A.digits(w).length < 10 || !s) { $("#rerr").textContent = "Preencha nome, WhatsApp com DDD e serviço."; return; }
+    var origem = $("#r-g").value;
+    if (origem === "colaborador" && !$("#r-a").value) { $("#rerr").textContent = "Para cliente do colaborador, escolha em 'Quem vai atender' o colaborador que trouxe o cliente."; return; }
+    var aid = $("#r-a").value, anome = aid ? (colabs.filter(function (c) { return c.id === aid; })[0] || {}).nome : null;
+    if (aid && slotAlvo && bloq.some(function (b) { return b.colaborador_id === aid && new Date(b.inicio).getTime() === new Date(slotAlvo.inicio).getTime(); }) && !confirm(anome + " marcou que NÃO está disponível nesse horário. Reservar mesmo assim?")) return;
+    localStorage.setItem("recover_ultimo_colab", col);
+    try { await A.reservarEquipe(alvo, { nome: n, whatsapp: w, servico: s, colaborador: col, atendente_id: aid || null, atendente: anome || null, origem: origem, obs: $("#r-o").value.trim() }); $("#md").classList.remove("on"); carregar(); } catch (x) { $("#rerr").textContent = x.message; }
+  };
+  $("#prev").onclick = function () { ini.setDate(ini.getDate() - 7); carregar(); };
+  $("#next").onclick = function () { ini.setDate(ini.getDate() + 7); carregar(); };
+  $("#hoje").onclick = function () { ini = segunda(new Date()); carregar(); };
+  $("#gerar").onclick = async function () {
+    var err = $("#gerr"); err.textContent = "";
+    var d1 = new Date($("#g-ini").value + "T00:00"), d2 = new Date($("#g-fim").value + "T00:00"), dur = +$("#g-dur").value, vagas = Math.max(1, +$("#g-vagas").value || 1);
+    var h1 = $("#g-h1").value.split(":").map(Number), h2 = $("#g-h2").value.split(":").map(Number);
+    var dias = [].slice.call(document.querySelectorAll("#g-dias input:checked")).map(function (c) { return +c.value; });
+    if (isNaN(d1) || isNaN(d2) || d2 < d1 || !dur || dur < 10 || !dias.length) { err.textContent = "Confira as datas, a duração e os dias da semana."; return; }
+    if ((d2 - d1) / 864e5 > 92) { err.textContent = "Crie no máximo ~3 meses por vez."; return; }
+    var out = [], existentes = await A.listar(d1, new Date(d2.getTime() + 864e5)), ja = {};
+    existentes.forEach(function (r) { var k = new Date(r.inicio).getTime(); ja[k] = (ja[k] || 0) + 1; });
+    for (var d = new Date(d1); d <= d2; d.setDate(d.getDate() + 1)) {
+      if (dias.indexOf(d.getDay()) < 0) continue;
+      var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h1[0], h1[1]), fim = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h2[0], h2[1]);
+      for (; t < fim; t = new Date(t.getTime() + dur * 60000)) { for (var v = (ja[t.getTime()] || 0); v < vagas; v++) out.push(new Date(t)); }
+    }
+    if (!out.length) { err.textContent = "Nenhum horário novo para criar (já existem)."; return; }
+    try { await A.gerar(out, dur); ini = segunda(d1); await carregar(); err.textContent = ""; alert(out.length + " horários criados."); } catch (x) { err.textContent = x.message; }
+  };
+  iniciar();
+})();
+</script>
+</body>
+</html>
