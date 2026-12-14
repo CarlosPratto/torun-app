@@ -369,6 +369,7 @@ async function getTreinos(aid,de,ate){
   const{data:t,error}=await sb.from("treinos").select("*").eq("aluno_id",aid).gte("data",de).lte("data",ate).order("data").order("id");
   if(error)throw error;
   const{data:r}=await sb.from("registros").select("*").eq("aluno_id",aid).gte("data",de).lte("data",ate);
+  try{const{data:rc}=await sb.from("recordes").select("*").eq("aluno_id",aid);REFS[aid]=refsOf(rc)}catch(e){}
   const byT={};(r||[]).forEach(x=>{if(x.treino_id)byT[x.treino_id]=x});
   return{treinos:t||[],regs:r||[],byT};
 }
@@ -1117,6 +1118,7 @@ function encaixar(ts,dias,semPlano){const D=[...dias].sort((a,b)=>a-b),m=D.lengt
 const MARCAS=[["5 km",5],["10 km",10],["Meia maratona",21.0975],["Maratona",42.195]];
 const PCTS=[60,65,70,75,80,85,90,95,100,105,110];
 function bestOf(recs){const b={};(recs||[]).forEach(r=>{if(!b[r.prova]||r.tempo_seg<b[r.prova].tempo_seg)b[r.prova]=r});return Object.values(b).sort((a,c)=>a.distancia_km-c.distancia_km)}
+const REFS={};
 function refsOf(recs){
   const R=recs||[],tst={};R.filter(r=>r.teste).forEach(r=>{if(!tst[r.prova]||r.data>tst[r.prova].data||(r.data===tst[r.prova].data&&r.id>tst[r.prova].id))tst[r.prova]=r});
   const T=Object.values(tst).sort((a,b)=>b.data.localeCompare(a.data)).map(r=>({...r,prova:"Teste "+r.prova,rot:`Teste ${r.prova} · ${fmtT(r.tempo_seg)} (${fmtD(r.data)})`}));
@@ -1641,7 +1643,7 @@ async function vAvaliacoes(){
   document.querySelectorAll("[data-avcli]").forEach(b=>b.onclick=async()=>{const id=b.dataset.avcli;$("avCliBox").innerHTML=await avCard(id,true);bindAvCard(id,true,vAvaliacoes);$("avCliBox").scrollIntoView({behavior:"smooth"})});
   document.querySelectorAll("[data-avconv]").forEach(b=>b.onclick=async()=>{const a=cache.alunos.find(x=>x.id===b.dataset.avconv);
     if(!confirm(`Transformar ${a.nome} em aluno da consultoria? Ele passa a ver os treinos e aparece em Alunos.`))return;
-    const{error}=await sb.from("perfis").update({tipo:"consultoria",ativo:true}).eq("id",a.id);if(error)return alert(error.message);await loadAlunos();vAvaliacoes()});
+    const{error}=await sb.rpc("treinador_atualizar_perfil",{p_id:a.id,p_campos:{tipo:"consultoria",ativo:true}});if(error)return alert(error.message);await loadAlunos();vAvaliacoes()});
   $("cfOk").onclick=async()=>{const n=id=>{const v=num($(id).value);return v==null||v<0?0:v};
     const upd={preco_simples:n("cfS"),preco_completa:n("cfC"),desconto_pct:Math.min(100,n("cfD")),reav_semanas:Math.max(1,Math.round(n("cfR")||6)),gold_meses:Math.max(1,Math.round(n("cfG")||2)),pix_chave:$("cfP").value.trim()||null,pix_nome:$("cfPn").value.trim()||null,atualizado_em:new Date().toISOString()};
     const{error}=await sb.from("config_avaliacao").update(upd).eq("id",1);if(error)return msg(error.message,1);AVCFG=null;msg("Salvo.")};
@@ -2038,7 +2040,7 @@ function expContratar(a,after){
    <label for="xV">Primeiro vencimento</label><input id="xV" type="date" value="${hoje()}">
    <div class="btns"><button class="btn b1" id="xOk">Confirmar</button><button class="btn b3" id="xNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
   $("xNo").onclick=closeDlg;
-  $("xOk").onclick=async()=>{const{error}=await sb.from("perfis").update({tipo:"consultoria",ativo:true,plano:$("xP").value,proximo_venc:$("xV").value||hoje()}).eq("id",a.id);
+  $("xOk").onclick=async()=>{const{error}=await sb.rpc("treinador_atualizar_perfil",{p_id:a.id,p_campos:{tipo:"consultoria",ativo:true,plano:$("xP").value,proximo_venc:$("xV").value||hoje()}});
     if(error)return msg(error.message,1);closeDlg();await loadAlunos();after&&after()};
   openDlg()}
 async function vExperiencia(){
@@ -2067,7 +2069,7 @@ async function vExperiencia(){
   document.querySelectorAll("[data-xlib]").forEach(b=>b.onclick=()=>expLiberar(b.dataset.xlib,vExperiencia));
   document.querySelectorAll("[data-xcon]").forEach(b=>b.onclick=()=>expContratar(cache.alunos.find(x=>x.id===b.dataset.xcon),vExperiencia));
   document.querySelectorAll("[data-xenc]").forEach(b=>b.onclick=()=>{const a=cache.alunos.find(x=>x.id===b.dataset.xenc);
-    confirmar(`Encerrar a experiência de ${a.nome}? Ele perde o acesso aos treinos (os dados continuam salvos).`,async()=>{await sb.from("perfis").update({ativo:false}).eq("id",a.id);await loadAlunos();vExperiencia()})});
+    confirmar(`Encerrar a experiência de ${a.nome}? Ele perde o acesso aos treinos (os dados continuam salvos).`,async()=>{await sb.rpc("treinador_atualizar_perfil",{p_id:a.id,p_campos:{ativo:false}});await loadAlunos();vExperiencia()})});
   document.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.ver;view="treinos";coachSub="treinos";semana=segunda(hoje());renderCoach()});
 }
 function expBanner(){if(me.tipo!=="experiencia"||!me.exp_fim)return"";const d=expDias(me);
@@ -2137,10 +2139,10 @@ async function vAlunos(){
   document.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.vp;view="treinos";coachSub="provas";renderCoach()});
   document.querySelectorAll("[data-pg]").forEach(b=>b.onclick=async()=>{const a=cache.alunos.find(x=>x.id===b.dataset.pg),novo=addMes(a.proximo_venc||hoje(),1);
     if(!confirm(`Confirmar pagamento de ${a.nome}?\nO próximo vencimento passa de ${fmtDA(a.proximo_venc)} para ${fmtDA(novo)}.`))return;
-    const{error}=await sb.from("perfis").update({proximo_venc:novo}).eq("id",a.id);if(error)return alert(error.message);
+    const{error}=await sb.rpc("treinador_atualizar_perfil",{p_id:a.id,p_campos:{proximo_venc:novo}});if(error)return alert(error.message);
     await sb.from("pagamentos").insert({aluno_id:a.id,referencia:a.proximo_venc,status:"aprovado",obs:"Registrado pelo treinador"});await loadAlunos();renderCoach()});
   document.querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>openRelatorio(b.dataset.rel));
-  document.querySelectorAll("[data-lib]").forEach(b=>b.onclick=async()=>{await sb.from("perfis").update({ativo:true}).eq("id",b.dataset.lib);await loadAlunos();renderCoach()});
+  document.querySelectorAll("[data-lib]").forEach(b=>b.onclick=async()=>{await sb.rpc("treinador_atualizar_perfil",{p_id:b.dataset.lib,p_campos:{ativo:true}});await loadAlunos();renderCoach()});
   document.querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>{alunoSel=b.dataset.ver;view="treinos";coachSub="treinos";semana=segunda(hoje());renderCoach()});
   document.querySelectorAll("[data-ea]").forEach(b=>b.onclick=()=>{const a=cache.alunos.find(x=>x.id===b.dataset.ea);
     $("dlgBox").innerHTML=`<h2>Editar aluno</h2><label for="eN">Nome</label><input id="eN" value="${esc(a.nome)}">
@@ -2152,8 +2154,9 @@ async function vAlunos(){
      <p class="muted" style="font-size:13px">${[idade(a.nascimento)!=null?idade(a.nascimento)+" anos (nasc. "+fmtDA(a.nascimento)+")":"Sem data de nascimento",a.peso_kg?n1(+a.peso_kg)+" kg":"",a.altura_cm?n1(+a.altura_cm)+" cm":""].filter(Boolean).join(" · ")}</p>
      <div class="btns"><button class="btn b1" id="eOk">Salvar</button><button class="btn bd" id="eOff">Desativar acesso</button><button class="btn b3" id="eNo">Cancelar</button></div><div class="msg" id="msg"></div>`;
     $("eNo").onclick=closeDlg;
-    $("eOk").onclick=async()=>{const{error}=await sb.from("perfis").update({nome:$("eN").value.trim()||a.nome,plano:$("eP").value,proximo_venc:$("eV").value||null,liberado:$("eL").checked,tipo:$("eT").value,dias_treino:lerDias()}).eq("id",a.id);if(error)return msg(error.message,1);closeDlg();await loadAlunos();renderCoach()};
-    $("eOff").onclick=async()=>{await sb.from("perfis").update({ativo:false}).eq("id",a.id);closeDlg();await loadAlunos();renderCoach()};
+    $("eOk").onclick=async()=>{const{error}=await sb.rpc("treinador_atualizar_perfil",{p_id:a.id,p_campos:{nome:$("eN").value.trim()||a.nome,plano:$("eP").value,proximo_venc:$("eV").value||null,liberado:$("eL").checked,tipo:$("eT").value}});if(error)return msg(error.message,1);
+      const e2=(await sb.from("perfis").update({dias_treino:lerDias()}).eq("id",a.id)).error;if(e2)return msg(e2.message,1);closeDlg();await loadAlunos();renderCoach()};
+    $("eOff").onclick=async()=>{await sb.rpc("treinador_atualizar_perfil",{p_id:a.id,p_campos:{ativo:false}});closeDlg();await loadAlunos();renderCoach()};
     openDlg()});
 }
 /* ================= montagem do treino em blocos ================= */
@@ -2166,12 +2169,14 @@ function prTot(b){const m=prModo(b.tipo);let d=null,s=null;
   else if(m==="rod"){d=b.dist_m||(b.tempo&&b.ritmo?Math.round(b.tempo/b.ritmo*1000):null);s=b.tempo||(b.dist_m&&b.ritmo?Math.round(b.ritmo*b.dist_m/1000):null)}
   else if(m==="fk"){const n=b.re||1;if(b.fk==="dist"&&(b.a||b.b))d=n*((b.a||0)+(b.b||0));if(b.fk==="tempo"&&(b.a||b.b))s=n*((b.a||0)+(b.b||0))}
   return{d,s}}
-function prTxt(b){const m=prModo(b.tipo),p=[];
+function refDe(b,aid){const rs=REFS[aid];if(!b.pct||!rs||!rs.length)return null;return(b.marca&&rs.find(x=>x.prova===b.marca))||rs[0]}
+function ritmoDe(b,aid){if(b.ritmo)return b.ritmo;const r=refDe(b,aid);return r?Math.round(ritmoPct(r,b.pct)):null}
+function prTxt(b,aid){const m=prModo(b.tipo),p=[];
   if(m==="fk"){const x=fkTxt(b.fk||"dist",b.re,b.a,b.b);if(x)p.push(""+x)}
   else if(m==="int"){if(b.se||b.re)p.push(`${b.se?b.se+" × ":""}${b.re||1}${b.dist_m?" × "+fDm(b.dist_m):""}`);else if(b.dist_m)p.push(""+fDm(b.dist_m));
     if(b.iv)p.push("em "+fmtT(b.iv));if(b.pa)p.push("pausa "+fmtT(b.pa))}
   else if(m==="rod"){if(b.dist_m)p.push(""+fDm(b.dist_m));if(b.tempo)p.push("tempo "+fmtT(b.tempo))}
-  if(m!=="fk"&&m!=="nada"){if(b.pct)p.push(`Intensidade ${b.pct}%${b.marca?" do "+esc(b.marca):""}`);if(b.ritmo)p.push(`Ritmo ${fmtT(b.ritmo)}/km · ${kmhT(b.ritmo)} km/h`);
+  if(m!=="fk"&&m!=="nada"){const rf=b.marca?null:refDe(b,aid),rt=ritmoDe(b,aid);if(b.pct)p.push(`Intensidade ${b.pct}%${b.marca?" do "+esc(b.marca):rf?" do "+esc(rf.prova):""}`);if(rt)p.push(`Ritmo ${fmtT(rt)}/km · ${kmhT(rt)} km/h`);
     const t=prTot(b);if(m==="int"&&(b.se||b.re)&&t.d)p.push(""+fDm(t.d)+" total")}
   return p}
 function blocosDe(t){
@@ -2192,7 +2197,7 @@ function blocosHtml(t){
   return bs.map(b=>{
     if(b.k==="aq"||b.k==="dq")return `<div class="blk"><b>${BL_NOME[b.k]}${b.min?" · "+b.min+" min":""}</b>${b.tx?`<p class="desc">${esc(b.tx)}</p>`:""}</div>`;
     if(b.k==="fo")return (b.itens||[]).length||b.nome||b.obs?`<div class="blk"><b>${BL_NOME.fo}${b.nome?" · "+esc(b.nome):""}</b>${(b.itens||[]).length?`<ul class="fo">${itensTxt(b.itens,pesoDe(t.aluno_id))}</ul>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`:"";
-    const p=prTxt(b),nm=b.nome&&b.nome!==t.titulo?esc(b.nome):"";
+    const p=prTxt(b,t.aluno_id),nm=b.nome&&b.nome!==t.titulo?esc(b.nome):"";
     return `<div class="${so1?"":"blk"}">${so1?(nm?`<b>${nm}</b>`:""):`<b>${BL_NOME.pr}${nm?" · "+nm:""}</b>`}${p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`}).join("")}
 
 async function openTreino(t,pl){

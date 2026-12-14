@@ -418,6 +418,19 @@ select _t.check('PUBLIC sem EXECUTE em funcoes SECURITY DEFINER chamaveis via RP
                 and has_function_privilege('anon', p.oid, 'EXECUTE')), 'PHASE12');
 
 -- =====================================================================
+-- FASE 7 (R3): colunas sensiveis de perfis so via RPC do treinador
+-- =====================================================================
+set local role authenticated;
+select _t.claims('aaaaaaaa-0000-0000-0000-00000000000a');
+select _t.throws('aluno nao da UPDATE direto em perfis.proximo_venc', $q$update public.perfis set proximo_venc = current_date + 365 where id = 'aaaaaaaa-0000-0000-0000-00000000000a'$q$, 'PHASE7');
+select _t.throws('aluno nao da UPDATE direto em perfis.ativo', $q$update public.perfis set ativo = true where id = 'aaaaaaaa-0000-0000-0000-00000000000a'$q$, 'PHASE7');
+select _t.throws('aluno nao da UPDATE direto em perfis.tipo', $q$update public.perfis set tipo = 'consultoria' where id = 'aaaaaaaa-0000-0000-0000-00000000000a'$q$, 'PHASE7');
+select _t.nothrows('aluno ainda edita o proprio peso', $q$update public.perfis set peso_kg = 70 where id = 'aaaaaaaa-0000-0000-0000-00000000000a'$q$, 'PHASE7');
+select _t.throws('aluno nao executa treinador_atualizar_perfil', $q$select public.treinador_atualizar_perfil('aaaaaaaa-0000-0000-0000-00000000000a', '{"liberado":true}'::jsonb)$q$, 'PHASE7');
+reset role;
+select _t.noclaims();
+
+-- =====================================================================
 -- Relatorio
 -- =====================================================================
 \o
@@ -426,7 +439,7 @@ select _t.check('PUBLIC sem EXECUTE em funcoes SECURITY DEFINER chamaveis via RP
 select lpad(id::text, 3) as "#", phase,
        case when passed then 'ok'
             when phase = 'NOW' then 'FAIL  <-- REGRESSAO'
-            when phase = 'PHASE12' then 'FAIL (esperado ate fases 1+2)'
+            when phase in ('PHASE12','PHASE7') then 'FAIL (esperado ate fases 1+2)'
             else 'FAIL (aberto)' end as resultado,
        name
 from _t.res order by id;
@@ -441,7 +454,7 @@ do $$
 declare n_now int; n_ph int;
 begin
   select count(*) into n_now from _t.res where phase = 'NOW' and not passed;
-  select count(*) into n_ph  from _t.res where phase in ('PHASE12') and not passed;
+  select count(*) into n_ph  from _t.res where phase in ('PHASE12','PHASE7') and not passed;
   if n_now > 0 then
     raise exception 'RLS: % caso(s) NOW falharam (regressao).', n_now;
   end if;
