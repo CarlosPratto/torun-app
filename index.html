@@ -362,6 +362,7 @@ async function getTreinos(aid,de,ate){
   const{data:t,error}=await sb.from("treinos").select("*").eq("aluno_id",aid).gte("data",de).lte("data",ate).order("data").order("id");
   if(error)throw error;
   const{data:r}=await sb.from("registros").select("*").eq("aluno_id",aid).gte("data",de).lte("data",ate);
+  try{const{data:rc}=await sb.from("recordes").select("*").eq("aluno_id",aid);REFS[aid]=refsOf(rc)}catch(e){}
   const byT={};(r||[]).forEach(x=>{if(x.treino_id)byT[x.treino_id]=x});
   return{treinos:t||[],regs:r||[],byT};
 }
@@ -1076,6 +1077,7 @@ function lerTempo(id){const g=k=>{const e=$(id+"_"+k);return e&&e.value.trim()!=
 const MARCAS=[["5 km",5],["10 km",10],["Meia maratona",21.0975],["Maratona",42.195]];
 const PCTS=[60,65,70,75,80,85,90,95,100,105,110];
 function bestOf(recs){const b={};(recs||[]).forEach(r=>{if(!b[r.prova]||r.tempo_seg<b[r.prova].tempo_seg)b[r.prova]=r});return Object.values(b).sort((a,c)=>a.distancia_km-c.distancia_km)}
+const REFS={};
 function refsOf(recs){
   const R=recs||[],tst={};R.filter(r=>r.teste).forEach(r=>{if(!tst[r.prova]||r.data>tst[r.prova].data||(r.data===tst[r.prova].data&&r.id>tst[r.prova].id))tst[r.prova]=r});
   const T=Object.values(tst).sort((a,b)=>b.data.localeCompare(a.data)).map(r=>({...r,prova:"Teste "+r.prova,rot:`Teste ${r.prova} · ${fmtT(r.tempo_seg)} (${fmtD(r.data)})`}));
@@ -2120,12 +2122,14 @@ function prTot(b){const m=prModo(b.tipo);let d=null,s=null;
   else if(m==="rod"){d=b.dist_m||(b.tempo&&b.ritmo?Math.round(b.tempo/b.ritmo*1000):null);s=b.tempo||(b.dist_m&&b.ritmo?Math.round(b.ritmo*b.dist_m/1000):null)}
   else if(m==="fk"){const n=b.re||1;if(b.fk==="dist"&&(b.a||b.b))d=n*((b.a||0)+(b.b||0));if(b.fk==="tempo"&&(b.a||b.b))s=n*((b.a||0)+(b.b||0))}
   return{d,s}}
-function prTxt(b){const m=prModo(b.tipo),p=[];
+function refDe(b,aid){const rs=REFS[aid];if(!b.pct||!rs||!rs.length)return null;return(b.marca&&rs.find(x=>x.prova===b.marca))||rs[0]}
+function ritmoDe(b,aid){if(b.ritmo)return b.ritmo;const r=refDe(b,aid);return r?Math.round(ritmoPct(r,b.pct)):null}
+function prTxt(b,aid){const m=prModo(b.tipo),p=[];
   if(m==="fk"){const x=fkTxt(b.fk||"dist",b.re,b.a,b.b);if(x)p.push(""+x)}
   else if(m==="int"){if(b.se||b.re)p.push(`${b.se?b.se+" × ":""}${b.re||1}${b.dist_m?" × "+fDm(b.dist_m):""}`);else if(b.dist_m)p.push(""+fDm(b.dist_m));
     if(b.iv)p.push("em "+fmtT(b.iv));if(b.pa)p.push("pausa "+fmtT(b.pa))}
   else if(m==="rod"){if(b.dist_m)p.push(""+fDm(b.dist_m));if(b.tempo)p.push("tempo "+fmtT(b.tempo))}
-  if(m!=="fk"&&m!=="nada"){if(b.pct)p.push(`Intensidade ${b.pct}%${b.marca?" do "+esc(b.marca):""}`);if(b.ritmo)p.push(`Ritmo ${fmtT(b.ritmo)}/km · ${kmhT(b.ritmo)} km/h`);
+  if(m!=="fk"&&m!=="nada"){const rf=b.marca?null:refDe(b,aid),rt=ritmoDe(b,aid);if(b.pct)p.push(`Intensidade ${b.pct}%${b.marca?" do "+esc(b.marca):rf?" do "+esc(rf.prova):""}`);if(rt)p.push(`Ritmo ${fmtT(rt)}/km · ${kmhT(rt)} km/h`);
     const t=prTot(b);if(m==="int"&&(b.se||b.re)&&t.d)p.push(""+fDm(t.d)+" total")}
   return p}
 function blocosDe(t){
@@ -2146,7 +2150,7 @@ function blocosHtml(t){
   return bs.map(b=>{
     if(b.k==="aq"||b.k==="dq")return `<div class="blk"><b>${BL_NOME[b.k]}${b.min?" · "+b.min+" min":""}</b>${b.tx?`<p class="desc">${esc(b.tx)}</p>`:""}</div>`;
     if(b.k==="fo")return (b.itens||[]).length||b.nome||b.obs?`<div class="blk"><b>${BL_NOME.fo}${b.nome?" · "+esc(b.nome):""}</b>${(b.itens||[]).length?`<ul class="fo">${itensTxt(b.itens,pesoDe(t.aluno_id))}</ul>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`:"";
-    const p=prTxt(b),nm=b.nome&&b.nome!==t.titulo?esc(b.nome):"";
+    const p=prTxt(b,t.aluno_id),nm=b.nome&&b.nome!==t.titulo?esc(b.nome):"";
     return `<div class="${so1?"":"blk"}">${so1?(nm?`<b>${nm}</b>`:""):`<b>${BL_NOME.pr}${nm?" · "+nm:""}</b>`}${p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`}).join("")}
 
 async function openTreino(t,pl){
