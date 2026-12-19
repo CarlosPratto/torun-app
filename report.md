@@ -1,11 +1,11 @@
-# Relatório de auditoria – To Run RP10s (torun-app) · estado atual
+# Relatório de auditoria – To Run RP10s (torun-app) · estado final
 
-Data: 2026-12-11 · Revisão 2 (após as correções das PRs #1, #2 e #3 em `main`).
+Data: 2026-12-14 · Revisão 3 (estado final, após as PRs #1 a #4 em `main` e as migrações aplicadas no Supabase).
 Escopo: repositório (`index.html`, `vercel.json`, `supabase/`, `tests/`) + projeto Supabase em produção (somente leitura: políticas RLS, funções, permissões de coluna, buckets e *advisors*). Nada foi alterado pela auditoria.
 
 ## Resumo
 
-Dos 10 itens do primeiro relatório, **7 estão resolvidos, 2 parciais e 1 é informativo**. O furo crítico (A1: aluno estender a mensalidade sem pagar) foi fechado. Restam endurecimentos de baixo risco e configurações de painel que não consigo verificar daqui.
+Dos 10 itens do primeiro relatório, **8 estão resolvidos, 1 segue aberto (senhas vazadas) e 1 é informativo**. O furo crítico (A1: aluno estender a mensalidade sem pagar) foi fechado e a proteção de colunas de `perfis` (R3) está ativa em produção. Restam configurações de painel e endurecimentos de baixo risco.
 
 | # | Item original | Severidade | Estado |
 |---|---------------|-----------|--------|
@@ -16,7 +16,7 @@ Dos 10 itens do primeiro relatório, **7 estão resolvidos, 2 parciais e 1 é in
 | A5 | Senhas vazadas desligado; mínimo de 6 caracteres | Média | ⚠️ Aberto |
 | A6 | Tabelas `bkp_*` em `public` | Baixa | ✅ Movidas para `backup_privado` |
 | A7 | `search_path` mutável | Baixa | ✅ Corrigido |
-| A8 | Políticas RLS a revisar | Baixa | ✅ Resolvido (R2 era falso positivo; R3 corrigido no repo) |
+| A8 | Políticas RLS a revisar | Baixa | ✅ Resolvido (R2 era falso positivo; R3 aplicado em produção) |
 | A9 | Tipos de arquivo do bucket `avaliacoes` | Baixa | ✅ Corrigido |
 | A10 | `config.js` público | Info | ✅ Esperado (sem `service_role`) |
 
@@ -27,11 +27,11 @@ Dos 10 itens do primeiro relatório, **7 estão resolvidos, 2 parciais e 1 é in
 - **A3** – `vercel.json` agora define CSP (`default-src 'self'`, `connect-src` restrito ao projeto Supabase, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri`/`form-action 'self'`), HSTS (2 anos), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` e `Permissions-Policy`.
 - **A4** – `supabase-js@2.120.0` com `integrity` (SHA-384) e `crossorigin="anonymous"`.
 - **A6/A7** – backups em `backup_privado` (ainda aparecem como INFO "RLS sem política", o que é o comportamento desejado); todas as funções com `search_path=public`.
-- **A8 (parte)** – `perfis_editar` com `WITH CHECK`; `registros_aluno` agora valida que `treino_id` pertence ao aluno e que `recorde_id` pertence ao aluno.
+- **A8 / R3** – `perfis_editar` com `WITH CHECK`; `registros_aluno` valida `treino_id` e `recorde_id` do aluno. Em 2026-12-14 foi aplicado o `revoke update (ativo, liberado, plano, proximo_venc, tipo) on public.perfis from authenticated` (conferido no banco): `authenticated` só atualiza direto `nome`, `nascimento`, `peso_kg`, `altura_cm` e `dias_treino`; o treinador altera os demais campos pela RPC `treinador_atualizar_perfil`, que valida `e_treinador()` e aceita só `nome, plano, proximo_venc, liberado, tipo, ativo`.
 - **A9** – bucket `avaliacoes` com tipos de arquivo explícitos.
-- **Extras positivos** – migrações versionadas em `supabase/migrations/` (baseline + fases 1, 2, 4 e 6), testes de RLS em `tests/rls/`, e `docs/CONFIGURACAO_PAINEL.md` com os passos manuais.
+- **Extras positivos** – migrações versionadas em `supabase/migrations/` (baseline + fases 1, 2, 4, 6 e 7), testes de RLS em `tests/rls/`, e `docs/CONFIGURACAO_PAINEL.md` com os passos manuais.
 
-## Itens ainda em aberto
+## Itens em aberto (R2 e R3 já resolvidos, abaixo)
 
 ### R1 – Proteção contra senhas vazadas desligada (Média)
 O *advisor* `auth_leaked_password_protection` continua ativo. Configuração no painel (Auth → Passwords); pode exigir plano Pro. Se indisponível, ao menos subir o mínimo de senha no servidor e no front (hoje 6 caracteres em `index.html`, fluxos de cadastro e redefinição). Recomenda-se também **MFA para a conta do treinador**, que enxerga todos os dados de saúde, vídeos e comprovantes.
@@ -39,8 +39,8 @@ O *advisor* `auth_leaked_password_protection` continua ativo. Configuração no 
 ### R2 – Políticas de DELETE em `avaliacoes` (Resolvido: era falso positivo)
 Revisão posterior mostrou que `avaliacoes_del_pago` e `avaliacoes_del_restrita` são políticas **RESTRICTIVE** (combinadas com AND) e, junto de `avaliacoes_aluno_del` (PERMISSIVE, com `aluno_id = auth.uid()`), já exigem dono. O relatório anterior as tratou como permissivas por engano. Nenhuma mudança necessária.
 
-### R3 – Permissões de coluna em `perfis` (Corrigido no repositório; aplicar a migração)
-Migração `supabase/migrations/20261211050000_fase7_perfis_colunas.sql`: cria a RPC `treinador_atualizar_perfil` (SECURITY DEFINER, exige `e_treinador()`, aceita só `nome, plano, proximo_venc, liberado, tipo, ativo`) e revoga UPDATE de `ativo, liberado, plano, proximo_venc, tipo` para `authenticated`. O front passou a usar a RPC nas 7 chamadas do treinador. Testes novos (`PHASE7`) em `tests/rls/rls_tests.sql`. **Ordem de deploy:** publicar o front (merge) primeiro e aplicar a migração logo depois, senão as ações do treinador falham até o front novo entrar.
+### R3 – Permissões de coluna em `perfis` (Resolvido e aplicado)
+Migração `20261211050000_fase7_perfis_colunas.sql` (RPC `treinador_atualizar_perfil` + revoke de UPDATE nas 5 colunas sensíveis). Aplicada em produção em duas etapas, para não quebrar o painel do treinador: a função primeiro (`fase7a`) e o `revoke` só depois do deploy do front no `main` (`fase7b`, 2026-12-14). Os triggers `protege_ativo`/`protege_tipo` continuam como segunda camada. Os casos de teste `PHASE7` em `tests/rls/rls_tests.sql` foram escritos mas **ainda não foram executados** (sem Postgres no ambiente da auditoria): rodar em uma branch de desenvolvimento do Supabase.
 
 ### R4 – Comprovantes: reuso de arquivo e repetição de prazo provisório (Baixa)
 Não há unicidade em `pagamentos.arquivo`: o mesmo arquivo pode ser reenviado em meses diferentes (a conferência é visual, pelo treinador). Se o treinador recusa, o aluno pode reenviar e ganhar novos 3 dias provisórios, repetidamente. **Sugestão:** índice único em `pagamentos(arquivo)` e limite de recusas/envios por período.
@@ -54,6 +54,9 @@ Confirmar manualmente (ver `docs/CONFIGURACAO_PAINEL.md`): MFA do treinador; CAP
 ### R7 – LGPD e operação (Baixa/Produto)
 O app trata dados de saúde (sono, dor, FC, peso), vídeos e comprovantes. Faltam: política de privacidade e consentimento no cadastro, rotina de exportação/exclusão de dados do aluno, prazo de retenção de vídeos e cota de armazenamento por aluno (bucket de 50 MB por arquivo, sem limite total).
 
+## Correção funcional feita durante a revisão
+- **Ritmo invisível para o atleta:** treinos importados de planejamentos guardam só a porcentagem; o ritmo só aparecia no editor do treinador porque era calculado ali. A tela do atleta agora calcula ritmo e km/h a partir da % e das marcas/testes dele (mesma conta do editor) e mostra a marca de referência. Atleta sem marcas cadastradas continua vendo só a %. Entrou no PR #4. Conferido pelo usuário em produção.
+
 ## Melhorias não ligadas a segurança (continuam válidas)
 - Dividir o `index.html` (~2.300 linhas) em módulos com bundler; isso também viabiliza a CSP estrita (R5).
 - Adicionar `package.json`, lint e CI que rodem `tests/rls/rls_tests.sql` a cada PR; incluir casos para R2–R4.
@@ -64,7 +67,7 @@ O app trata dados de saúde (sono, dor, FC, peso), vídeos e comprovantes. Falta
 
 ## Ordem sugerida
 1. R1 + MFA do treinador + R6 (painel; poucos minutos).
-2. R2 e R3 (uma migração curta, com testes em `tests/rls`).
+2. Executar os testes `tests/rls/rls_tests.sql` (incluindo `PHASE7`) em uma branch de desenvolvimento.
 3. R4 (índice único e limite de reenvio).
 4. R5 e as melhorias estruturais (módulos, CI, PWA) conforme o roadmap.
 5. R7 antes de crescer a base de alunos.
