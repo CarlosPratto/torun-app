@@ -242,73 +242,86 @@ function trSimple(s,l){return MAP[l][s]||s}
 function tdur(s,l){ // "2 semanas e 3 dias"
   var one={es:{semana:"semana",dia:"día"},en:{semana:"week",dia:"day"}}[l];
   return s.replace(/(\d+) (semanas?|dias?)/g,function(_,n,w){var k=w.indexOf("semana")===0?"semana":"dia",pl=+n!==1;
-    var base=one[k];return n+" "+(l==="es"?base+(pl?"s":""):base+(pl?"s":""))}).replace(/ e /g,l==="es"?" y ":" and ");
+    return n+" "+one[k]+(pl?"s":"")}).replace(/ e /g,l==="es"?" y ":" and ");
 }
-function L(k){return MAP[lang][k]||k}
 
-function conv(s){ // traduz uma string inteira; devolve null se nada mudou
+/* l = idioma de destino ("es" ou "en"); devolve null se nada mudou */
+function conv(s,l){
   if(!s||!/[A-Za-zÀ-ÿ]/.test(s))return null;
-  var cands=[[s.match(/^\s*/)[0],s.match(/\s*$/)[0]],[s.match(/^[\s·.]*/)[0],s.match(/[\s·.]*$/)[0]]];
+  var cands=[[s.match(/^\s*/)[0],s.match(/\s*$/)[0]],[s.match(/^[\s·.]*/)[0],s.match(/[\s·.]*$/)[0]],[s.match(/^[\s·.]*/)[0],s.match(/[\s·.:]*$/)[0]]];
   for(var c=0;c<cands.length;c++){
     var lead=cands[c][0],trail=cands[c][1],t=s.slice(lead.length,s.length-trail.length);if(!t)continue;
-    var r=whole(t);if(r!==null)return lead+r+trail;
+    var r=whole(t,l);if(r!==null)return lead+r+trail;
   }
   return null;
 }
-function whole(t){
-  var r=one(t);
+function whole(t,l){
+  var r=one(t,l);
   if(r===null&&t.indexOf(" · ")>0){ // partes separadas por " · " (ex.: "6,7 km · 40 min · 5:58/km · PSE 6 · Bem")
-    var parts=t.split(" · "),ch=false,out=parts.map(function(p){var x=one(p);if(x===null)return p;ch=true;return x});
+    var parts=t.split(" · "),ch=false,out=parts.map(function(p){var x=one(p,l);if(x===null)return p;ch=true;return x});
     if(ch)r=out.join(" · ");
   }
+  if(r===null&&t.indexOf("; ")>0){
+    var pp=t.split("; "),c3=false,o3=pp.map(function(p){var x=whole(p,l);if(x===null)return p;c3=true;return x});
+    if(c3)r=o3.join("; ");
+  }
+  if(r===null&&t.indexOf("; ")>0){
+    var pp=t.split("; "),c3=false,o3=pp.map(function(p){var x=whole(p,l);if(x===null)return p;c3=true;return x});
+    if(c3)r=o3.join("; ");
+  }
   if(r===null&&/\n/.test(t)){ // quebras de linha dentro do texto
-    var seg=t.split(/(\s*\n\s*)/),ch2=false,o2=seg.map(function(p){if(/^\s*$/.test(p))return p;var x=one(p);if(x===null)return p;ch2=true;return x});if(ch2)r=o2.join("");
+    var seg=t.split(/(\s*\n\s*)/),ch2=false,o2=seg.map(function(p){if(/^\s*$/.test(p))return p;var x=one(p,l);if(x===null)return p;ch2=true;return x});if(ch2)r=o2.join("");
   }
   return r;
 }
-function one(t){
-  var d=MAP[lang][t];if(d!==undefined)return d;
-  // unidades: min -> min, h, seg -> sec
+function one(t,l){
+  var M=MAP[l],d=M[t];if(d!==undefined)return d;
+  var Lk=function(k){return M[k]||k};
   for(var i=0;i<P.length;i++){var m=t.match(P[i][0]);if(!m)continue;
-    var rep=P[i][lang==="es"?1:2],f=P[i][1];
-    if(typeof f==="function")return f(m,L,lang);
-    return t.replace(P[i][0],rep);}
-  var u={es:{"seg":"seg"},en:{"seg":"sec"}}[lang];if(u&&u[t])return u[t];
+    var f=P[i][1];
+    if(typeof f==="function")return f(m,Lk,l);
+    return t.replace(P[i][0],P[i][l==="es"?1:2]);}
   return null;
 }
+function dec(x,l){return l==="en"?x.replace(/(\d),(\d{1,2})(?!\d)/g,"$1.$2"):x}
 
 /* ---------- aplicação no DOM ---------- */
 var ATTR=["placeholder","title","aria-label"];
 function skip(n){for(var e=n.nodeType===1?n:n.parentNode;e;e=e.parentNode){if(e.nodeType===1&&(e.hasAttribute("data-notr")||e.nodeName==="SCRIPT"||e.nodeName==="STYLE"))return true}return false}
-function dec(x){return lang==="en"?x.replace(/(\d),(\d{1,2})(?!\d)/g,"$1.$2"):x}
-function doText(n){if(skip(n)||n.__o===n.data||(n.parentNode&&n.parentNode.nodeName==="TEXTAREA"))return;var r=conv(n.data);r=dec(r===null?n.data:r);if(r!==n.data){n.__o=r;n.data=r}}
-function doEl(el){
+function doText(n,l,force){if(skip(n)||(!force&&n.__o===n.data)||(n.parentNode&&n.parentNode.nodeName==="TEXTAREA"))return;var r=conv(n.data,l);r=dec(r===null?n.data:r,l);if(r!==n.data){n.__o=r;n.data=r}}
+function doEl(el,l){
   if(el.nodeType!==1||skip(el))return;
-  ATTR.forEach(function(a){var v=el.getAttribute&&el.getAttribute(a);if(v){var r=conv(v);if(r!==null&&r!==v)el.setAttribute(a,r)}});
+  ATTR.forEach(function(a){var v=el.getAttribute&&el.getAttribute(a);if(v){var r=conv(v,l);if(r!==null&&r!==v)el.setAttribute(a,r)}});
 }
-function walk(root){
-  if(!api.enabled||lang==="pt")return;
-  if(root.nodeType===3){doText(root);return}
+function walk(root,l,force){
+  if(root.nodeType===3){doText(root,l,force);return}
   if(root.nodeType!==1)return;
-  doEl(root);var all=root.querySelectorAll("*");for(var i=0;i<all.length;i++)doEl(all[i]);
-  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode())doText(n);
+  doEl(root,l);var all=root.querySelectorAll("*");for(var i=0;i<all.length;i++)doEl(all[i],l);
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode())doText(n,l,force);
 }
 var api={
-  lang:lang,enabled:true,locale:function(){return LOC[lang]},
-  t:function(s){var r=lang==="pt"?null:conv(s);return r===null?s:r},
+  lang:lang,enabled:true,locale:function(l){return LOC[l||lang]},LANGS:LANGS,
+  /* traduz um texto do app (pt -> l). Sem l, usa o idioma da tela. */
+  tl:function(s,l){l=l||lang;if(l==="pt"||typeof s!=="string")return s;var r=conv(s,l);return dec(r===null?s:r,l)},
+  t:function(s){return api.tl(s,lang)},
+  /* traduz uma parte da tela, uma vez, para o idioma l (ex.: relatório do treinador) */
+  applyTo:function(root,l){if(l&&l!=="pt"&&root)walk(root,l,true)},
+  /* acrescenta pares [pt, es, en] ao dicionário */
+  addPatterns:function(rows){P.unshift.apply(P,rows)},
+  addPairs:function(rows){rows.forEach(function(r){if(r[0]){MAP.es[r[0]]=r[1];MAP.en[r[0]]=r[2]}})},
   picker:function(){return '<select id="langSel" data-notr aria-label="Idioma / Language" class="langsel">'+LANGS.map(function(l){return '<option value="'+l[0]+'"'+(l[0]===lang?" selected":"")+'>'+l[1]+'</option>'}).join("")+'</select>'},
   set:function(l){try{localStorage.setItem(KEY,l)}catch(e){}location.reload()},
-  off:function(){api.enabled=false},on:function(){api.enabled=true;walk(document.body)}
+  off:function(){api.enabled=false},on:function(){api.enabled=true;if(lang!=="pt")walk(document.body,lang)}
 };
 window.TORUN_I18N=api;
 document.documentElement.lang=LOC[lang];
 document.addEventListener("change",function(e){if(e.target&&e.target.id==="langSel")api.set(e.target.value)});
 if(lang!=="pt"){
   var start=function(){
-    walk(document.body);
-    new MutationObserver(function(ms){ms.forEach(function(m){
-      if(m.type==="childList")m.addedNodes.forEach(walk);
-      else if(m.type==="characterData")doText(m.target);
+    walk(document.body,lang);
+    new MutationObserver(function(ms){if(!api.enabled)return;ms.forEach(function(m){
+      if(m.type==="childList")m.addedNodes.forEach(function(n){walk(n,lang)});
+      else if(m.type==="characterData")doText(m.target,lang);
     })}).observe(document.body,{childList:true,subtree:true,characterData:true});
   };
   if(document.body)start();else document.addEventListener("DOMContentLoaded",start);

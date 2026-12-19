@@ -167,6 +167,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <script>if(location.pathname!=="/"&&!/^\/recover(\/|$)/.test(location.pathname))history.replaceState(null,"","/"+location.search+location.hash)</script>
 <script src="/config.js"></script>
 <script src="/i18n.js"></script>
+<script src="/i18n-av.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script>
 {
@@ -1424,6 +1425,7 @@ const AV_VIS=["halux","rotQ","ampB","simB","rotT","estab","core","pisada"];
 const AV_VST={bom:["Bom",100],atencao:["Atenção",60],corrigir:["Corrigir",25]};
 const AV_PERNA={D:"Perna direita",E:"Perna esquerda"};
 const AV_SLOTS=[...["D","E"].flatMap(p=>["contato","abs","apoio","prop"].map(f=>({id:p+"-"+f,perna:p,fase:f}))),{id:"V-voo",perna:"V",fase:"voo"},{id:"D-fro",perna:"D",fase:"fro"},{id:"E-fro",perna:"E",fase:"fro"},{id:"D-fre",perna:"D",fase:"fre"},{id:"E-fre",perna:"E",fase:"fre"}];
+if(window.TORUN_I18N&&TORUN_I18N.avInit)TORUN_I18N.avInit({AV_TX,AV_FASES});
 const avFase=f=>AV_FASES.find(x=>x.f===f)||AV_FASES[0];
 const avSlotNome=id=>{const[p,f]=id.split("-");return p==="V"?"Voo (ponto mais alto)":`${AV_PERNA[p]||""} · ${avFase(f).nome}`};
 const AV_M={
@@ -1882,7 +1884,8 @@ async function avAnalisar(id,after){
   tempUI();visUI();abreSlot(st.slot);
   openDlg();
 }
-async function avAbrir(id,coach,after){
+async function avAbrir(id,coach,after,lang){
+  const RL=coach?(lang||"pt"):(window.TORUN_I18N?TORUN_I18N.lang:"pt"),TL=s=>window.TORUN_I18N&&RL!=="pt"?TORUN_I18N.tl(s,RL):s;
   const{data:a}=await sb.from("avaliacoes").select("*").eq("id",id).single();if(!a)return;
   const al=coach?cache.alunos.find(x=>x.id===a.aluno_id):me,Q=avQuadros(a),TX=avTextos(a),T=a.temporais||{},TV=T.valores||{},VI=a.visual||{};
   const qs=AV_SLOTS.map(s=>Q[s.id]).filter(q=>q&&q.fase!=="voo"),urls=await Promise.all(qs.map(q=>avUrl(q.frame_path)));
@@ -1915,18 +1918,21 @@ async function avAbrir(id,coach,after){
      return `<h3 style="margin:18px 0 4px">Referências científicas</h3><ol class="avRefs">${us.map(r=>`<li>${esc(AV_REF[r][1])}</li>`).join("")}</ol>`})()}
    ${a.modelo==="completa"&&a.origem==="compra"&&a.analisada_em?`<div class="avPix" style="margin-top:16px"><b style="font-size:18px">Reavaliação${+cfg.desconto_pct?` com ${cfg.desconto_pct}% de desconto`:""}</b><small>Libera a partir de ${fmtDt(new Date(new Date(a.analisada_em).getTime()+cfg.reav_semanas*7*864e5))}. Envie um vídeo novo pelo app para comparar a evolução.</small></div>`:""}
    <p class="muted" style="font-size:12px;margin-top:14px">As faixas ideais são referências de treino baseadas nesses estudos: não existe um valor único "correto" para todo corredor. Medidas feitas com vídeo de celular (2D), cuja confiabilidade é boa quando se observa a média de vários passos (Dingenen et al., 2018). Não é um diagnóstico.</p></div>
-   <div class="btns noprint"><button class="btn b1" id="avPdf">Enviar relatório (PDF)</button>${urls.some(Boolean)?`<button class="btn b2" id="avZap">Compartilhar imagens</button>`:""}<button class="btn b3" id="avPr">Imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>`;
+   <div class="btns noprint"><button class="btn b1" id="avPdf">Enviar relatório (PDF)</button>${urls.some(Boolean)?`<button class="btn b2" id="avZap">Compartilhar imagens</button>`:""}<button class="btn b3" id="avPr">Imprimir</button>${coach?`<button class="btn b2" id="avEd">Editar análise</button>`:""}<button class="btn b3" id="avCl">Fechar</button></div>
+   ${coach&&window.TORUN_I18N?`<div class="noprint" data-notr style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="avLg" style="margin:0;font-weight:700">Idioma do relatório / Report language</label><select id="avLg" class="langsel">${TORUN_I18N.LANGS.map(([k,v])=>`<option value="${k}"${k===RL?" selected":""}>${esc(v)}</option>`).join("")}</select><small class="muted" style="flex-basis:100%">Traduz o relatório, o PDF e a mensagem do WhatsApp. Textos digitados por você (mensagem, observações) não são traduzidos.</small></div>`:""}`;
+  if(RL!=="pt"&&window.TORUN_I18N)TORUN_I18N.applyTo($("dlgBox"),RL);
+  if($("avLg"))$("avLg").onchange=e=>avAbrir(id,coach,after,e.target.value);
   $("avCl").onclick=closeDlg;$("avPr").onclick=()=>window.print();
-  $("avPdf").onclick=async()=>{const bt=$("avPdf"),t0=bt.textContent;bt.disabled=true;bt.textContent="Gerando PDF…";
-    try{const blob=await avPdfGerar(avPdfBlocos(a,al,sc,simp,TV,tv,qs,VI,vis,badK,okK,ruins,TX,onde),urls);
+  $("avPdf").onclick=async()=>{const bt=$("avPdf"),t0=bt.textContent;bt.disabled=true;bt.textContent=TL("Gerando PDF…");
+    try{const blob=await avPdfGerar(avTrBlocos(avPdfBlocos(a,al,sc,simp,TV,tv,qs,VI,vis,badK,okK,ruins,TX,onde),RL),urls,TL("Avaliação da corrida"));
       const pn=(al&&al.nome?al.nome:"atleta").split(" ")[0].normalize("NFD").replace(/[^A-Za-z0-9]/g,"");
-      await avPdfEnviar(blob,`Avaliacao_${pn}_${(a.analisada_em||a.criado_em||"").slice(0,10)}.pdf`,avTextoZap(al&&al.nome,a,badK))}
+      await avPdfEnviar(blob,`Avaliacao_${pn}_${(a.analisada_em||a.criado_em||"").slice(0,10)}.pdf`,avTextoZap(al&&al.nome,a,badK,RL))}
     catch(e){alert("Não foi possível gerar o PDF: "+(e&&e.message||e))}
     bt.disabled=false;bt.textContent=t0};
   if(coach)$("avEd").onclick=()=>avAnalisar(a.id,after);
   if($("avZap"))$("avZap").onclick=async()=>{const pn=(al&&al.nome?al.nome:"atleta").split(" ")[0].toLowerCase();
     try{const fs=[];for(let i=0;i<qs.length;i++)if(urls[i])fs.push([await (await fetch(urls[i])).blob(),`avaliacao_${pn}_${i+1}.jpg`]);
-      avCompartilhar(fs,avTextoZap(al&&al.nome,a,badK))}catch(e){alert("Não foi possível baixar as imagens.")}};
+      avCompartilhar(fs,avTextoZap(al&&al.nome,a,badK,RL))}catch(e){alert("Não foi possível baixar as imagens.")}};
   openDlg();
 }
 function avMedias(a){const Q=avQuadros(a),m={};
@@ -1986,10 +1992,10 @@ async function avPdfGerar(B,urls,rod){
     else if(b.t==="h3"){y+=26;cabe(70+(nx.t==="img"?imH(nx.i):nx.t==="box"?260:nx.t==="score"?200:70));texto(b.s,`italic 800 36px ${F}`,ROXO,48);y+=6}
     else if(b.t==="p")texto(b.s,`400 28px ${F}`,TX,40);
     else if(b.t==="small")texto(b.s,`400 22px ${F}`,MUT,32);
-    else if(b.t==="score"){y+=20;cabe(230);const bw=(CW-24)/2;[["Pontuação geral",b.sc+"/100"],["Nota",b.nota]].forEach(([l,v],i)=>{const x=M+i*(bw+24);c.fillStyle="#f1ecfa";c.fillRect(x,y,bw,130);
+    else if(b.t==="score"){y+=20;cabe(230);const bw=(CW-24)/2;[[(b.lab||["Pontuação geral","Nota"])[0],b.sc+"/100"],[(b.lab||["Pontuação geral","Nota"])[1],b.nota]].forEach(([l,v],i)=>{const x=M+i*(bw+24);c.fillStyle="#f1ecfa";c.fillRect(x,y,bw,130);
         c.fillStyle=MUT;c.font=`400 24px ${F}`;c.fillText(l,x+28,y+42);c.fillStyle=ROXO;c.font=`italic 800 56px ${F}`;c.fillText(v,x+28,y+108)});y+=150;
       c.fillStyle="#e6dff3";c.fillRect(M,y,CW,16);c.fillStyle=VERDE;c.fillRect(M,y,CW*Math.max(0,Math.min(100,b.sc))/100,16);y+=40;
-      texto(`${b.ok} pontos dentro do ideal e ${b.bad} para melhorar.`,`600 28px ${F}`,TX,40)}
+      texto(b.txt||`${b.ok} pontos dentro do ideal e ${b.bad} para melhorar.`,`600 28px ${F}`,TX,40)}
     else if(b.t==="rows"){for(const r of b.rows){const ls=linhas(r.l,`400 26px ${F}`,CW*0.5),ss=r.sub?linhas(r.sub,`400 22px ${F}`,CW*0.5):[],h=Math.max(58,ls.length*36+ss.length*30+22);cabe(h);
         if(r.dot)dot(r.dot,M+10,y+30);let yy=y+38;c.fillStyle=TX;c.font=`400 26px ${F}`;ls.forEach(l=>{c.fillText(l,M+32,yy);yy+=36});c.fillStyle=MUT;c.font=`400 22px ${F}`;ss.forEach(l=>{c.fillText(l,M+32,yy-6);yy+=30});
         c.textAlign="right";c.fillStyle=TX;c.font=`700 26px ${F}`;c.fillText(r.v,M+CW*0.78,y+38);c.fillStyle=MUT;c.font=`400 24px ${F}`;c.fillText(r.r,M+CW,y+38);c.textAlign="left";
@@ -2023,11 +2029,20 @@ async function avPdfEnviar(blob,nome,texto){
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:texto});return}catch(e){if(e.name==="AbortError")return}}
   const u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);
   alert("PDF baixado. Agora é só anexar no WhatsApp do atleta.")}
-function avTextoZap(nome,a,badK){
-  const pn=nome?" "+nome.split(" ")[0]:"",nota=a.nota==null?"":String(a.nota).replace(".",",");
-  return `Olá${pn}! Segue a sua avaliação da corrida.`+(nota?`\nNota geral: ${nota}`:"")+
-   `\n\nÉ uma avaliação detalhada: tem pontos que já estão bons, alguns para prestar atenção e outros a melhorar.`+
-   `\n\nNo relatório cada ponto está explicado. Qualquer dúvida, me chama!`}
+const AV_ZAP={
+ pt:["Olá","Segue a sua avaliação da corrida.","Nota geral","É uma avaliação detalhada: tem pontos que já estão bons, alguns para prestar atenção e outros a melhorar.","No relatório cada ponto está explicado. Qualquer dúvida, me chama!"],
+ es:["Hola","Te envío tu evaluación de la carrera.","Nota general","Es una evaluación detallada: hay puntos que ya están bien, algunos para prestar atención y otros para mejorar.","En el informe cada punto está explicado. ¡Cualquier duda, escríbeme!"],
+ en:["Hi","Here is your running analysis.","Overall score","It is a detailed analysis: some points are already good, some need attention and others need improvement.","Each point is explained in the report. Any questions, just message me!"]};
+function avTextoZap(nome,a,badK,L){
+  const z=AV_ZAP[L]||AV_ZAP.pt,pn=nome?" "+nome.split(" ")[0]:"",nota=a.nota==null?"":(L==="en"?String(a.nota):String(a.nota).replace(".",","));
+  return `${z[0]}${pn}! ${z[1]}`+(nota?`\n${z[2]}: ${nota}`:"")+`\n\n${z[3]}`+`\n\n${z[4]}`}
+function avTrBlocos(B,L){
+  if(!L||L==="pt"||!window.TORUN_I18N)return B;
+  const t=s=>typeof s==="string"?TORUN_I18N.tl(s,L):s,K=["s","title","sub","ref"];
+  return B.map(b=>{const o={...b};if(typeof o.s==="string")o.s=o.s.replace(/ {2}· {2}/g," · ");K.forEach(k=>{if(typeof o[k]==="string")o[k]=t(o[k])});
+    if(b.t==="score"){o.txt=`${b.ok} ${t("pontos dentro do ideal e")} ${b.bad} ${t("para melhorar")}.`;o.lab=[t("Pontuação geral"),t("Nota")];o.nota=L==="en"?String(b.nota).replace(",","."):b.nota}
+    if(b.rows)o.rows=b.rows.map(r=>({...r,l:t(r.l),v:t(r.v),sub:t(r.sub),r:L==="en"&&typeof r.r==="string"?r.r.replace(/(\d),(\d)/g,"$1.$2").replace(/ a /g," to "):r.r}));
+    if(b.lines)o.lines=b.lines.map(x=>[t(x[0]),t(x[1])]);return o})}
 
 /* ================= período de experiência ================= */
 let alunosSub="alunos";
