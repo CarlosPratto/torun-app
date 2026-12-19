@@ -1,11 +1,11 @@
-# Relatório de auditoria – To Run RP10s (torun-app) · estado final
+# Relatório de auditoria – To Run RP10s (torun-app) · estado atual
 
-Data: 2026-12-14 · Revisão 3 (estado final, após as PRs #1 a #4 em `main` e as migrações aplicadas no Supabase).
+Data: 2026-12-19 · Revisão 4 (estado atual, após as PRs #1 a #4 e #19 em `main` e as migrações aplicadas no Supabase). A revisão 4 acrescenta a mudança de idiomas (PR #19) e um novo item (R8); os demais itens seguem como na revisão 3.
 Escopo: repositório (`index.html`, `vercel.json`, `supabase/`, `tests/`) + projeto Supabase em produção (somente leitura: políticas RLS, funções, permissões de coluna, buckets e *advisors*). Nada foi alterado pela auditoria.
 
 ## Resumo
 
-Dos 10 itens do primeiro relatório, **8 estão resolvidos, 1 segue aberto (senhas vazadas) e 1 é informativo**. O furo crítico (A1: aluno estender a mensalidade sem pagar) foi fechado e a proteção de colunas de `perfis` (R3) está ativa em produção. Restam configurações de painel e endurecimentos de baixo risco.
+Dos 10 itens do primeiro relatório, **8 estão resolvidos, 1 segue aberto (senhas vazadas) e 1 é informativo**. O furo crítico (A1: aluno estender a mensalidade sem pagar) foi fechado e a proteção de colunas de `perfis` (R3) está ativa em produção. Restam configurações de painel e endurecimentos de baixo risco. A entrada de idiomas (PR #19) não mexeu no banco nem em permissões.
 
 | # | Item original | Severidade | Estado |
 |---|---------------|-----------|--------|
@@ -51,11 +51,18 @@ O JS do app é um bloco inline, então a CSP não bloqueia XSS por script inline
 ### R6 – Configurações de painel não verificáveis daqui (Média)
 Confirmar manualmente (ver `docs/CONFIGURACAO_PAINEL.md`): MFA do treinador; CAPTCHA/Turnstile no cadastro (o link público `?experiencia` é alvo natural de abuso); SMTP próprio; *Redirect URLs* do Auth restritas ao domínio de produção; expiração/rotatividade de sessão; backups automáticos/PITR do projeto.
 
+### R8 – Arquivos do repositório publicados no site (Baixa/Média, a confirmar)
+O `vercel.json` só reescreve rotas que não existem como arquivo; arquivos da raiz do repositório costumam ser servidos como estão. Provavelmente ficam acessíveis por link: `report.md` (esta auditoria), `supabase.sql`, `docs/`, `tests/` e `supabase/migrations/`. Isso não expõe segredos (`config.js` só tem a chave pública), mas entrega um mapa do banco e das fraquezas conhecidas a quem procurar. **Confirmar:** abrir `/report.md` e `/supabase.sql` no site. **Correção:** `.vercelignore` com esses arquivos/pastas, ou mover o site para uma pasta `public/`. Mantidos públicos de propósito: `index.html`, `config.js`, `i18n.js`, `i18n-av.js`.
+
 ### R7 – LGPD e operação (Baixa/Produto)
-O app trata dados de saúde (sono, dor, FC, peso), vídeos e comprovantes. Faltam: política de privacidade e consentimento no cadastro, rotina de exportação/exclusão de dados do aluno, prazo de retenção de vídeos e cota de armazenamento por aluno (bucket de 50 MB por arquivo, sem limite total).
+O app trata dados de saúde (sono, dor, FC, peso), vídeos e comprovantes. Se forem ligados Strava ou Garmin (em estudo), entram dados de atividade e frequência cardíaca de terceiros e a política de privacidade passa a ser obrigatória. Faltam: política de privacidade e consentimento no cadastro, rotina de exportação/exclusão de dados do aluno, prazo de retenção de vídeos e cota de armazenamento por aluno (bucket de 50 MB por arquivo, sem limite total).
 
 ## Correção funcional feita durante a revisão
 - **Ritmo invisível para o atleta:** treinos importados de planejamentos guardam só a porcentagem; o ritmo só aparecia no editor do treinador porque era calculado ali. A tela do atleta agora calcula ritmo e km/h a partir da % e das marcas/testes dele (mesma conta do editor) e mostra a marca de referência. Atleta sem marcas cadastradas continua vendo só a %. Entrou no PR #4. Conferido pelo usuário em produção.
+
+## Funcionalidade nova desde a revisão 3
+- **Idiomas (PR #19):** seletor Português / Español / English para o atleta (`i18n.js`) e avaliação da corrida traduzida (`i18n-av.js`); o treinador escolhe o idioma do relatório (tela, PDF e texto de WhatsApp). Impacto em segurança: baixo. O idioma fica só em `localStorage`; a tradução roda no navegador, sem serviço externo nem alteração de banco; os novos scripts vêm do próprio domínio (já permitido pela CSP). Os textos digitados pelo treinador não são traduzidos. Testado só com navegador automatizado e dados de exemplo.
+- **Em estudo (nada implementado):** envio de treinos ao relógio Garmin e leitura de treinos feitos (Garmin/Strava). Depende de aprovação e de custo/regras de cada programa de desenvolvedores (o Strava passou a cobrar e restringe uso por treinadores; o Garmin exige empresa e pode estar com novos pedidos pausados). Exigirá uma função no Supabase para guardar os tokens (nunca no front).
 
 ## Melhorias não ligadas a segurança (continuam válidas)
 - Dividir o `index.html` (~2.300 linhas) em módulos com bundler; isso também viabiliza a CSP estrita (R5).
@@ -68,7 +75,7 @@ O app trata dados de saúde (sono, dor, FC, peso), vídeos e comprovantes. Falta
 ## Ordem sugerida
 1. R1 + MFA do treinador + R6 (painel; poucos minutos).
 2. Executar os testes `tests/rls/rls_tests.sql` (incluindo `PHASE7`) em uma branch de desenvolvimento.
-3. R4 (índice único e limite de reenvio).
+3. R8 (conferir e tirar arquivos internos do site) e R4 (índice único e limite de reenvio).
 4. R5 e as melhorias estruturais (módulos, CI, PWA) conforme o roadmap.
 5. R7 antes de crescer a base de alunos.
 
