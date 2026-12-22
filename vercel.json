@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!recover(?:/|$)).*)",
+      "source": "/((?!(?:recover|inscricao)(?:/|$)).*)",
       "destination": "/index.html"
     }
   ],

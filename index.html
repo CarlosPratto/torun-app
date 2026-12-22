@@ -168,6 +168,9 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <script src="/config.js"></script>
 <script src="/i18n.js"></script>
 <script src="/i18n-av.js"></script>
+<script src="/inscricao/form.js"></script>
+<script src="/interessados.js"></script>
+<script>{const s=document.createElement("style");s.textContent=INTERESSADOS_CSS;document.head.append(s)}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script>
 {
@@ -2046,7 +2049,7 @@ function avTrBlocos(B,L){
 
 /* ================= período de experiência ================= */
 let alunosSub="alunos";
-const expSegHtml=()=>`<div class="seg" id="aSub" style="margin:0 0 14px"><button data-s="alunos" aria-pressed="${alunosSub==="alunos"}">Alunos</button><button data-s="exp" aria-pressed="${alunosSub==="exp"}">Experiência</button></div>`;
+const expSegHtml=()=>`<div class="seg" id="aSub" style="margin:0 0 14px"><button data-s="alunos" aria-pressed="${alunosSub==="alunos"}">Alunos</button><button data-s="exp" aria-pressed="${alunosSub==="exp"}">Experiência</button><button data-s="leads" aria-pressed="${alunosSub==="leads"}">Interessados</button></div>`;
 function bindExpSeg(){if($("aSub"))$("aSub").onclick=e=>{const b=e.target.closest("button");if(!b)return;alunosSub=b.dataset.s;renderCoach()}}
 const appLink=()=>location.origin+location.pathname.replace(/index\.html$/,"");
 const expLink=()=>location.origin+location.pathname.replace(/index\.html$/,"")+"?experiencia";
@@ -2103,6 +2106,13 @@ function renderExpFim(){
    <div class="btns"><button class="btn b3" id="re">Já contratei</button><button class="btn b3" id="out">Sair</button></div></div></div>`;
   $("re").onclick=start;$("out").onclick=()=>sb.auth.signOut()}
 /* ================= treinador ================= */
+/* interessados: tela em /interessados.js */
+const LEADS_API={
+  async listar(){const L=[];for(let i=0;;i+=1000){const{data,error}=await sb.from("interessados").select("id,criado_em,idioma,nome,whatsapp,pais,objetivo,origem,colaborador,promo,etapa,ficha,status,motivo,plano,virou_em,obs").order("criado_em",{ascending:false}).order("id").range(i,i+999);if(error)throw error;L.push(...data);if(data.length<1000)return L}},
+  async salvar(id,c){const{data,error}=await sb.from("interessados").update(c).eq("id",id).select("id");if(error||!data.length)throw error||new Error("nada salvo")},
+  async excluir(id){const{data,error}=await sb.from("interessados").delete().eq("id",id).select("id");if(error||!data.length)throw error||new Error("nada excluído")}};
+async function vLeads(){await vInteressados($("main"),LEADS_API,{openDlg,closeDlg,box:$("dlgBox"),linkBase:location.origin+"/inscricao",antes:expSegHtml(),depois:bindExpSeg});
+  if(!$("aSub"))$("main").insertAdjacentHTML("afterbegin",expSegHtml()),bindExpSeg()}
 async function loadAlunos(){
   const{data}=await sb.from("perfis").select("*").eq("papel","aluno").order("nome");
   cache.alunos=data||[];
@@ -2110,7 +2120,7 @@ async function loadAlunos(){
 }
 async function renderCoach(){
   const nav=[["alunos","Alunos","alu"],["treinos","Treinos","sem"],["avaliacoes","Avaliação","ava"],["planos","Planos","pla"],["blocos","Blocos","blo"],["materiais","Materiais","mat"]];
-  if(view==="alunos"){shell("Painel do treinador",`${cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao").length} alunos ativos`,`<div class="loading">Carregando…</div>`,nav);if(alunosSub==="exp")await vExperiencia();else await vAlunos()}
+  if(view==="alunos"){shell("Painel do treinador",`${cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao").length} alunos ativos`,`<div class="loading">Carregando…</div>`,nav);if(alunosSub==="exp")await vExperiencia();else if(alunosSub==="leads")await vLeads();else await vAlunos()}
   else if(view==="treinos"){
     const at=cache.alunos.filter(a=>a.ativo&&a.tipo!=="avaliacao");
     shell("Treinos","",`<section class="card"><label for="sA" style="margin-top:0">Aluno</label><select id="sA">${at.length?at.map(a=>`<option value="${a.id}" ${a.id===alunoSel?"selected":""}>${esc(a.nome)}</option>`).join(""):`<option>Nenhum aluno ativo</option>`}</select>
