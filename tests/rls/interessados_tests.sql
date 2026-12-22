@@ -25,7 +25,15 @@ do $$ declare r public.interessados; begin
   update public.interessados set status='aluno',plano='Gold',virou_em=current_date; 
   begin update public.interessados set nome='x y'; raise exception 'FALHA nome editavel'; exception when insufficient_privilege then null; end;
 end $$;
+create temp table cv(c uuid); grant all on cv to anon, authenticated;
+insert into cv select public.interessado_convidar(id) from public.interessados;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1"}',true), set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000a1',true) \g /dev/null
+do $$ begin begin perform public.interessado_convidar(gen_random_uuid()); raise exception 'FALHA aluno convidou'; exception when raise_exception then if sqlerrm like 'FALHA%' then raise; end if; end; end $$;
 set local role anon;
+do $$ declare j jsonb; begin j:=public.interessado_convite((select c from cv));
+  if j->>'nome'<>'Ana Teste' or j->'dias'<>'[1, 3]'::jsonb or j ? 'whatsapp' or j ? 'lesao' then raise exception 'FALHA convite %',j; end if;
+  if public.interessado_convite(gen_random_uuid()) is not null then raise exception 'FALHA convite falso'; end if;
+  begin perform public.interessado_convidar(gen_random_uuid()); raise exception 'FALHA anon convidou'; exception when insufficient_privilege then null; end; end $$;
 select public.interessado_iniciar('{"nome":"Ana Teste","whatsapp":"5547900000001","pais":"Brasil","objetivo":"maratona","origem":"google","promo":false}') \g /dev/null
 do $$ begin if public.interessado_completar((select t from tk),'{}',true) then raise exception 'FALHA token antigo'; end if; end $$;
 reset role;

@@ -29,6 +29,7 @@ var D=[
 ["Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.","Completa al menos una. Sirven para calcular los ritmos de tus entrenamientos.","Fill in at least one. They are used to calculate the paces of your workouts."],
 ["Meia maratona (21 km)","Media maratón (21 km)","Half marathon (21 km)"],["Maratona (42 km)","Maratón (42 km)","Marathon (42 km)"],
 ["Meia maratona","Media maratón","Half marathon"],["Maratona","Maratón","Marathon"],
+["Ainda não tenho marca","Todavía no tengo marca","I don't have a time yet"],["Este convite venceu. Preencha o cadastro normalmente.","Esta invitación venció. Completa el registro normalmente.","This invite has expired. Please fill in the sign-up as usual."],
 ["Dias que você pode treinar","Días en que puedes entrenar","Days you can train"],
 ["Marque todos os dias da semana em que você consegue correr. Os treinos serão montados só nesses dias.","Marca todos los días de la semana en que puedes correr. Los entrenamientos se armarán solo en esos días.","Select every day of the week you can run. Workouts will be planned only on those days."],
 ["seg","seg","sec"],["Seg","Lun","Mon"],["Ter","Mar","Tue"],["Qua","Mié","Wed"],["Qui","Jue","Thu"],["Sex","Vie","Fri"],["Sáb","Sáb","Sat"],["Dom","Dom","Sun"],

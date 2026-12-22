@@ -1,6 +1,6 @@
 /* Tela "Interessados" (só treinador): funil, filtros, origem por colaborador e lista de promoção.
    vInteressados(el, api, ui)
-   api.listar() | api.salvar(id, campos) | api.excluir(id)     ui: {openDlg, closeDlg, box, linkBase, demo} */
+   api.listar() | api.salvar(id, campos) | api.excluir(id) | api.convidar(id) -> código     ui: {openDlg, closeDlg, box, linkBase, demo} */
 (function(){
 "use strict";
 const X=window.INSCRICAO_TEXTOS||{},PT=()=>X.pt;
@@ -18,6 +18,10 @@ const MSG={
  pt:n=>[`Oi, ${n}! Aqui é o Carlos, da To Run RP10s. Recebi o seu formulário, obrigado! Me conta: você já tem alguma prova em vista?`,""],
  es:n=>[`¡Hola, ${n}! Soy Carlos, de To Run RP10s. Recibí tu formulario, ¡gracias! Cuéntame: ¿ya tienes alguna carrera en mente?`,`Oi, ${n}! Sou o Carlos, da To Run RP10s. Recebi o seu formulário, obrigado! Me conta: já tem alguma corrida em mente?`],
  en:n=>[`Hi, ${n}! This is Carlos, from To Run RP10s. I got your form, thank you! Tell me: do you already have a race in mind?`,`Oi, ${n}! Aqui é o Carlos, da To Run RP10s. Recebi o seu formulário, obrigado! Me conta: você já tem uma prova em mente?`]};
+const CONV={
+ pt:(n,u)=>[`${n}, seja bem-vindo à To Run RP10s! Crie a sua conta no app por este link: ${u}\nSeu nome, marcas e dias de treino já vão preenchidos. Falta só o e-mail e a senha.`,""],
+ es:(n,u)=>[`${n}, ¡bienvenido a To Run RP10s! Crea tu cuenta en la app con este enlace: ${u}\nTu nombre, tus marcas y tus días de entrenamiento ya están completos. Solo faltan el correo y la contraseña.`,`${n}, bem-vindo à To Run RP10s! Crie sua conta no app com este link. Seu nome, suas marcas e seus dias de treino já estão preenchidos. Só faltam o e-mail e a senha.`],
+ en:(n,u)=>[`${n}, welcome to To Run RP10s! Create your account in the app with this link: ${u}\nYour name, personal bests and training days are already filled in. You only need to add your email and password.`,`${n}, bem-vindo à To Run RP10s! Crie sua conta no app com este link. Seu nome, recordes e dias de treino já estão preenchidos. Você só precisa colocar e-mail e senha.`]};
 const F={per:"0",st:"",obj:"",idi:"",ori:"",promo:false,txt:""};
 const origemDe=r=>r.colaborador?"c:"+r.colaborador:r.origem;
 const origemTxt=k=>k.startsWith("c:")?"Colaborador: "+k.slice(2):PT().origem[k]||k;
@@ -48,16 +52,17 @@ window.vInteressados=async function(el,api,ui){
   function lista(){const A=filtra(),ok=A.filter(r=>r.promo);
     q("#iLst").innerHTML=`<p class="muted" style="margin:14px 0 4px">${A.length} ${A.length===1?"pessoa":"pessoas"}</p>`+(A.length?A.map(r=>`<div class="iP"><div class="iH"><b>${esc(r.nome)}</b><span class="tag ${ST[r.status][1]}">${ST[r.status][0]}</span></div>
       <span class="muted">${esc(PT().objetivo[r.objetivo]||r.objetivo)} · ${esc(origemTxt(origemDe(r)))}<br>${dia(r.criado_em)} · ${esc(r.pais)}${r.etapa<2?" · parou no passo 1":""}${r.promo?" · aceita promoções":""}</span>
-      <div class="btns" style="margin-top:8px"><button class="btn b1" data-z="${r.id}">WhatsApp</button><button class="btn b3" data-f="${r.id}">Ver e mudar</button></div></div>`).join(""):`<p class="empty">Nenhuma pessoa com esses filtros.</p>`);
+      <div class="btns" style="margin-top:8px"><button class="btn b1" data-z="${r.id}">WhatsApp</button><button class="btn b3" data-f="${r.id}">Ver e mudar</button>${r.status==="aluno"?`<button class="btn b2" data-c="${r.id}">Convidar para o app</button>`:""}</div></div>`).join(""):`<p class="empty">Nenhuma pessoa com esses filtros.</p>`);
     q("#iProm").innerHTML=`<h2>Lista para promoção</h2><p style="margin:0"><b>${ok.length}</b> ${ok.length===1?"pessoa":"pessoas"} dos filtros acima ${ok.length===1?"aceitou":"aceitaram"} receber promoções.</p>
       <p class="muted" style="margin:6px 0 0">Crie a lista de transmissão no WhatsApp com esses números. A mensagem só chega para quem tem o seu número salvo.</p>
       <div class="btns"><button class="btn b1" id="iCop" ${ok.length?"":"disabled"}>Copiar contatos</button>${ui.demo?"":`<button class="btn b3" id="iCsv" ${ok.length?"":"disabled"}>Baixar planilha</button>`}</div><p class="msg" id="iMsg"></p>`;
-    q("#iLst").onclick=e=>{const b=e.target.closest("button");if(!b)return;const r=L.find(z=>z.id===(b.dataset.z||b.dataset.f));if(r)b.dataset.z?zap(r):ficha(r)};
+    q("#iLst").onclick=e=>{const b=e.target.closest("button");if(!b)return;const r=L.find(z=>z.id===(b.dataset.z||b.dataset.f||b.dataset.c));if(r)b.dataset.z?zap(r):b.dataset.c?convida(r,b):ficha(r)};
     q("#iCop").onclick=()=>copia(ok.map(r=>r.nome+"\t+"+r.whatsapp).join("\n"),q("#iMsg"),"Contatos copiados.");
     if(q("#iCsv"))q("#iCsv").onclick=()=>{const c="\ufeff"+[["Nome","WhatsApp","Idioma","País","Objetivo","Situação","Origem"].map(cel).join(";")].concat(ok.map(r=>[r.nome,fone(r.whatsapp).replace("+",""),IDI[r.idioma],r.pais,PT().objetivo[r.objetivo],ST[r.status][0],origemTxt(origemDe(r))].map(cel).join(";"))).join("\r\n");
       const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv;charset=utf-8"}));a.download="lista-promocao.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}
   async function copia(t,m,okT){try{await navigator.clipboard.writeText(t);m.textContent=okT;m.className="msg"}catch(e){m.innerHTML=`Copie daqui:<textarea readonly>${esc(t)}</textarea>`}}
-  function zap(r){const n=r.nome.split(" ")[0],[t,tr]=(MSG[r.idioma]||MSG.pt)(n);
+  async function convida(r,b){b.disabled=true;try{const c=await api.convidar(r.id);zap(r,(CONV[r.idioma]||CONV.pt)(r.nome.split(" ")[0],ui.appBase+"/?convite="+c))}catch(e){b.textContent="Não deu. Tente de novo"}b.disabled=false}
+  function zap(r,pronta){const n=r.nome.split(" ")[0],[t,tr]=pronta||(MSG[r.idioma]||MSG.pt)(n);
     ui.box.innerHTML=`<h2>Falar com ${esc(n)}</h2><label for="zT">Mensagem${r.idioma!=="pt"?" em "+IDI[r.idioma].toLowerCase():""}</label><textarea id="zT">${esc(t)}</textarea>${tr?`<p class="muted"><b>Tradução:</b> ${esc(tr)}</p>`:""}
       <div class="btns"><a class="btn b1" id="zA" target="_blank" rel="noopener">Abrir o WhatsApp</a><button class="btn b3" id="zX">Fechar</button></div>${r.status==="novo"?`<p class="muted">Ao abrir, a situação passa para "Em conversa".</p>`:""}`;
     const A=ui.box.querySelector("#zA"),T=ui.box.querySelector("#zT"),h=()=>{A.href=`https://wa.me/${r.whatsapp}?text=${encodeURIComponent(T.value)}`};h();T.oninput=h;

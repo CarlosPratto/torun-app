@@ -218,6 +218,18 @@ const ICON={
 };
 
 const EXP_LINK=/[?&]experiencia\b/.test(location.search);let cadTipo=EXP_LINK?"experiencia":"consultoria";let sb=null,me=null,view="hoje",semana=segunda(hoje()),alunoSel=null,coachSub="treinos",authMode=EXP_LINK?"cad":"login",cache={alunos:[]};
+/* convite de quem veio do formulário: /?convite=<código> preenche o cadastro */
+const CONVITE=(/[?&]convite=([0-9a-f-]{36})\b/i.exec(location.search)||[])[1]||null;let convDados=null;if(CONVITE)authMode="cad";
+async function preencheConvite(){
+  if(!CONVITE||authMode!=="cad"||!$("aN"))return;
+  if(!convDados){const{data}=await sb.rpc("interessado_convite",{p_convite:CONVITE});convDados=data||{};if(!data&&authMode==="cad"&&$("msg"))msg("Este convite venceu. Preencha o cadastro normalmente.");if(!$("aN"))return}
+  const d=convDados;if(d.nome&&!$("aN").value)$("aN").value=d.nome;
+  if(cadTipo==="avaliacao")return;
+  ["k5","k10","k21","k42"].forEach((k,i)=>{const m=/^(?:(\d{1,2}):)?(\d{1,2}):(\d\d)$/.exec((d.marcas||{})[k]||"");if(!m)return;let h=+(m[1]||0),mi=+m[2];if(!$("mk"+i+"_h")){mi+=h*60;h=0}
+    const p=(x,v)=>{const e=$("mk"+i+"_"+x);if(e&&!e.value)e.value=v};if(h)p("h",h);p("m",mi);p("s",m[3])});
+  if(d.nome&&!Object.keys(d.marcas||{}).length&&$("aSem")){$("aSem").checked=true;$("aSem").onchange()}
+  if(!lerDias().length)(d.dias||[]).forEach(i=>{const e=$("dt"+i);if(e)e.checked=true});
+}
 
 /* ================= início ================= */
 if(!cfg.supabaseUrl||cfg.supabaseUrl.startsWith("COLE")||!window.supabase){
@@ -249,6 +261,7 @@ async function start(){
     const dm=session.user.user_metadata&&session.user.user_metadata.dias;
     if(Array.isArray(dm)){const d=[...new Set(dm.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].sort();
       if(d.length){const{error:e2}=await sb.from("perfis").update({dias_treino:d}).eq("id",me.id);if(!e2)me.dias_treino=d}}}
+  if(me.papel!=="treinador"&&!me.nascimento){const nb=session.user.user_metadata&&session.user.user_metadata.nascimento;if(/^\d{4}-\d\d-\d\d$/.test(nb||"")){const{error:e3}=await sb.from("perfis").update({nascimento:nb}).eq("id",me.id);if(!e3)me.nascimento=nb}}
   if(me.papel==="treinador"){view="alunos";await loadAlunos()}
   else if(me.tipo==="avaliacao"){view="aval"}
   else if(me.tipo==="experiencia"&&me.ativo&&me.exp_fim&&hoje()>me.exp_fim){return renderExpFim()}
@@ -268,12 +281,14 @@ function renderAuth(){
    <label for="aN">Nome completo</label><input id="aN" autocomplete="name">`:""}
    <label for="aE">E-mail</label><input id="aE" type="email" autocomplete="email" inputmode="email">
    ${m!=="esq"?`<label for="aP">Senha</label><input id="aP" type="password" autocomplete="${m==="cad"?"new-password":"current-password"}"${m==="cad"?` minlength="10"`:""}>`:""}
-   ${m==="cad"&&cadTipo!=="avaliacao"?`<h3 style="margin-top:18px;font-size:19px">Suas melhores marcas</h3><p class="muted" style="margin:4px 0 0">Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.</p>${marcasInputs()}<h3 style="margin-top:18px;font-size:19px">Dias que você pode treinar</h3><p class="muted" style="margin:4px 0 0">Marque todos os dias da semana em que você consegue correr. Os treinos serão montados só nesses dias.</p>${diasInputs([])}`:""}`}
+   ${m==="cad"&&cadTipo!=="avaliacao"?`<h3 style="margin-top:18px;font-size:19px">Suas melhores marcas</h3><p class="muted" style="margin:4px 0 0">Preencha pelo menos uma. Elas servem para calcular os ritmos dos seus treinos.</p><label class="chk"><input type="checkbox" id="aSem">Ainda não tenho marca</label><div id="aMk">${marcasInputs()}</div><h3 style="margin-top:18px;font-size:19px">Dias que você pode treinar</h3><p class="muted" style="margin:4px 0 0">Marque todos os dias da semana em que você consegue correr. Os treinos serão montados só nesses dias.</p>${diasInputs([])}`:""}`}
    <button class="btn b1 full" style="margin-top:16px" id="aGo">${{login:"Entrar",cad:"Criar conta",esq:"Enviar link",nova:"Salvar nova senha"}[m]}</button>
    <div class="msg" id="msg"></div>
    <div class="btns" style="justify-content:space-between">
      ${m==="login"?`<button class="lnk" style="color:var(--mut)" id="toCad">Criar conta</button><button class="lnk" style="color:var(--mut)" id="toEsq">Esqueci a senha</button>`:m!=="nova"?`<button class="lnk" style="color:var(--mut)" id="toLog">Voltar para o login</button>`:""}
    </div>${window.TORUN_I18N?`<div style="text-align:center;margin-top:14px">${TORUN_I18N.picker()}</div>`:""}</div></div>`;
+  if($("aSem"))$("aSem").onchange=()=>{$("aMk").style.display=$("aSem").checked?"none":""};
+  if(m==="cad"&&CONVITE)preencheConvite();
   if($("toCad"))$("toCad").onclick=()=>{authMode="cad";renderAuth()};
   if($("aT"))$("aT").onclick=e=>{const b=e.target.closest("button");if(!b)return;const keep={n:$("aN").value,e:$("aE").value,p:$("aP").value};cadTipo=b.dataset.t;renderAuth();$("aN").value=keep.n;$("aE").value=keep.e;$("aP").value=keep.p};
   if($("toEsq"))$("toEsq").onclick=()=>{authMode="esq";renderAuth()};
@@ -284,9 +299,9 @@ function renderAuth(){
     try{
       if(m==="login"){const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error;start()}
       else if(m==="cad"){const n=$("aN").value.trim();if(!n)throw new Error("Coloque seu nome.");if((p||"").length<10)throw new Error("A senha precisa ter pelo menos 10 caracteres.");
-        const marcas=cadTipo!=="avaliacao"?lerMarcas():[];if(cadTipo!=="avaliacao"&&!marcas.length)throw new Error("Preencha pelo menos uma das suas melhores marcas.");
+        const semMarca=!!($("aSem")&&$("aSem").checked);const marcas=cadTipo!=="avaliacao"&&!semMarca?lerMarcas():[];if(cadTipo!=="avaliacao"&&!semMarca&&!marcas.length)throw new Error("Preencha pelo menos uma das suas melhores marcas.");
         const dias=cadTipo!=="avaliacao"?lerDias():[];if(cadTipo!=="avaliacao"&&!dias.length)throw new Error("Marque pelo menos um dia da semana em que você pode treinar.");
-        const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n,marcas,dias,tipo:cadTipo},emailRedirectTo:location.origin}});if(error)throw error;
+        const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{nome:n,marcas,dias,tipo:cadTipo,...(convDados&&convDados.nascimento?{nascimento:convDados.nascimento}:{})},emailRedirectTo:location.origin}});if(error)throw error;
         if(data.session){start()}else{msg("Conta criada! Confira seu e-mail (e a caixa de spam) para confirmar o cadastro e depois entre.");$("aGo").style.display="none"}}
       else if(m==="esq"){const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin});if(error)throw error;msg("Pronto! Enviamos um link para o seu e-mail.")}
       else if(m==="nova"){if((p||"").length<10)throw new Error("A senha precisa ter pelo menos 10 caracteres.");const{error}=await sb.auth.updateUser({password:p});if(error)throw error;authMode="login";start()}
@@ -2110,8 +2125,9 @@ function renderExpFim(){
 const LEADS_API={
   async listar(){const L=[];for(let i=0;;i+=1000){const{data,error}=await sb.from("interessados").select("id,criado_em,idioma,nome,whatsapp,pais,objetivo,origem,colaborador,promo,etapa,ficha,status,motivo,plano,virou_em,obs").order("criado_em",{ascending:false}).order("id").range(i,i+999);if(error)throw error;L.push(...data);if(data.length<1000)return L}},
   async salvar(id,c){const{data,error}=await sb.from("interessados").update(c).eq("id",id).select("id");if(error||!data.length)throw error||new Error("nada salvo")},
+  async convidar(id){const{data,error}=await sb.rpc("interessado_convidar",{p_id:id});if(error||!data)throw error||new Error("sem convite");return data},
   async excluir(id){const{data,error}=await sb.from("interessados").delete().eq("id",id).select("id");if(error||!data.length)throw error||new Error("nada excluído")}};
-async function vLeads(){await vInteressados($("main"),LEADS_API,{openDlg,closeDlg,box:$("dlgBox"),linkBase:location.origin+"/inscricao",antes:expSegHtml(),depois:bindExpSeg});
+async function vLeads(){await vInteressados($("main"),LEADS_API,{openDlg,closeDlg,box:$("dlgBox"),linkBase:location.origin+"/inscricao",appBase:location.origin,antes:expSegHtml(),depois:bindExpSeg});
   if(!$("aSub"))$("main").insertAdjacentHTML("afterbegin",expSegHtml()),bindExpSeg()}
 async function loadAlunos(){
   const{data}=await sb.from("perfis").select("*").eq("papel","aluno").order("nome");

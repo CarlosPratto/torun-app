@@ -25,7 +25,9 @@ create table if not exists public.interessados (
   motivo text check (motivo is null or char_length(motivo) <= 200),
   plano text check (plano is null or plano in ('Silver','Gold')),
   virou_em date,
-  obs text check (obs is null or char_length(obs) <= 1000)
+  obs text check (obs is null or char_length(obs) <= 1000),
+  convite uuid unique,
+  convite_em timestamptz
 );
 create index if not exists interessados_criado on public.interessados (criado_em desc);
 alter table public.interessados enable row level security;
@@ -80,6 +82,30 @@ begin
   return n = 1;
 end $$;
 
+-- Convite para o app: o treinador gera o link de quem virou aluno (vale 30 dias).
+create or replace function public.interessado_convidar(p_id uuid)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v uuid;
+begin
+  if not public.e_treinador() then raise exception 'sem_permissao'; end if;
+  update public.interessados set convite = case when convite_em > now() - interval '30 days' then convite else gen_random_uuid() end, convite_em = now()
+   where id = p_id and status = 'aluno' returning convite into v;
+  if v is null then raise exception 'nao_e_aluno'; end if;
+  return v;
+end $$;
+
+-- Quem tem o link recebe so o necessario para preencher o cadastro (sem telefone e sem dados de saude).
+create or replace function public.interessado_convite(p_convite uuid)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('nome', nome, 'idioma', idioma, 'marcas', coalesce(ficha->'marcas','{}'::jsonb),
+         'dias', coalesce(ficha->'dias','[]'::jsonb), 'nascimento', ficha->>'nascimento')
+  from public.interessados where convite = p_convite and convite_em > now() - interval '30 days' and status = 'aluno';
+$$;
+
+revoke all on function public.interessado_convidar(uuid) from public, anon;
+revoke all on function public.interessado_convite(uuid) from public;
+grant execute on function public.interessado_convidar(uuid) to authenticated;
+grant execute on function public.interessado_convite(uuid) to anon, authenticated;
 revoke all on function public.interessado_iniciar(jsonb) from public;
 revoke all on function public.interessado_completar(uuid, jsonb, boolean) from public;
 grant execute on function public.interessado_iniciar(jsonb) to anon, authenticated;

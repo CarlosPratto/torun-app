@@ -1,6 +1,7 @@
 /* Formulário de inscrição (público), em pt/es/en.
    mountInscricao(raiz, api, opcoes)
    api.iniciar(dados) -> token   |   api.completar(token, ficha) -> true
+   Dias: 0 = segunda ... 6 = domingo, igual a perfis.dias_treino.
    Os valores gravados são códigos fixos; só o texto na tela muda de idioma. */
 (function(){
 "use strict";
@@ -18,7 +19,7 @@ pt:{h:"Vamos montar o seu treino",sub:"Responda e o Carlos fala com você pelo W
  objetivo:{comecar:"Começar a correr",primeira:"Correr a primeira prova",melhorar:"Melhorar meu tempo em 5 ou 10 km",meia:"Meia maratona (21 km)",maratona:"Maratona (42 km)",outro:"Outro"},
  origem:{instagram:"Instagram",amigo:"Indicação de amigo",colaborador:"Colaborador da To Run",google:"Google",outro:"Outro"},
  tempo:{zero:"Ainda não corro",m6:"Menos de 6 meses",a1:"6 meses a 1 ano",a2:"1 a 2 anos",a5:"2 a 5 anos",mais:"Mais de 5 anos"},
- dia:["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"],horario:{cedo:"Início da manhã",manha:"Fim da manhã",tarde:"Tarde",noite:"Noite",varia:"Varia"},
+ dia:["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"],horario:{cedo:"Início da manhã",manha:"Fim da manhã",tarde:"Tarde",noite:"Noite",varia:"Varia"},
  local:{rua:"Rua",pista:"Pista",esteira:"Esteira",academia:"Academia",gramado:"Gramado",morro:"Morro",gps:"Tenho relógio com GPS"},prova:{k5:"5 km",k10:"10 km",k21:"21 km",k42:"42 km"}},
 es:{h:"Vamos a armar tu entrenamiento",sub:"Responde y Carlos te escribe por WhatsApp.",p1:"Paso 1 de 2: tu contacto",p2:"Paso 2 de 2: tu entrenamiento",
  nome:"Nombre completo",zap:"WhatsApp",pais:"País",outroPais:"Otro país",ddi:"Empieza con el código del país, por ejemplo +49",obj:"¿Cuál es tu objetivo?",ori:"¿Cómo conociste la asesoría?",
@@ -33,7 +34,7 @@ es:{h:"Vamos a armar tu entrenamiento",sub:"Responde y Carlos te escribe por Wha
  objetivo:{comecar:"Empezar a correr",primeira:"Correr mi primera carrera",melhorar:"Mejorar mi tiempo en 5 o 10 km",meia:"Media maratón (21 km)",maratona:"Maratón (42 km)",outro:"Otro"},
  origem:{instagram:"Instagram",amigo:"Recomendación de un amigo",colaborador:"Colaborador de To Run",google:"Google",outro:"Otro"},
  tempo:{zero:"Todavía no corro",m6:"Menos de 6 meses",a1:"6 meses a 1 año",a2:"1 a 2 años",a5:"2 a 5 años",mais:"Más de 5 años"},
- dia:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],horario:{cedo:"Temprano",manha:"Media mañana",tarde:"Tarde",noite:"Noche",varia:"Varía"},
+ dia:["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"],horario:{cedo:"Temprano",manha:"Media mañana",tarde:"Tarde",noite:"Noche",varia:"Varía"},
  local:{rua:"Calle",pista:"Pista",esteira:"Cinta",academia:"Gimnasio",gramado:"Césped",morro:"Cuestas",gps:"Tengo reloj con GPS"},prova:{k5:"5 km",k10:"10 km",k21:"21 km",k42:"42 km"}},
 en:{h:"Let's build your training plan",sub:"Answer and Carlos will message you on WhatsApp.",p1:"Step 1 of 2: your contact",p2:"Step 2 of 2: your training",
  nome:"Full name",zap:"WhatsApp",pais:"Country",outroPais:"Another country",ddi:"Start with your country code, for example +49",obj:"What is your goal?",ori:"How did you hear about the coaching?",
@@ -48,7 +49,7 @@ en:{h:"Let's build your training plan",sub:"Answer and Carlos will message you o
  objetivo:{comecar:"Start running",primeira:"Run my first race",melhorar:"Improve my 5 or 10 km time",meia:"Half marathon (21 km)",maratona:"Marathon (42 km)",outro:"Other"},
  origem:{instagram:"Instagram",amigo:"A friend",colaborador:"To Run partner",google:"Google",outro:"Other"},
  tempo:{zero:"I don't run yet",m6:"Less than 6 months",a1:"6 months to 1 year",a2:"1 to 2 years",a5:"2 to 5 years",mais:"More than 5 years"},
- dia:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],horario:{cedo:"Early morning",manha:"Late morning",tarde:"Afternoon",noite:"Evening",varia:"It varies"},
+ dia:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],horario:{cedo:"Early morning",manha:"Late morning",tarde:"Afternoon",noite:"Evening",varia:"It varies"},
  local:{rua:"Road",pista:"Track",esteira:"Treadmill",academia:"Gym",gramado:"Grass",morro:"Hills",gps:"I have a GPS watch"},prova:{k5:"5 km",k10:"10 km",k21:"21 km",k42:"42 km"}}};
 const PAISES=[["Brasil","55"],["Argentina","54"],["Uruguai","598","Uruguay"],["Paraguai","595","Paraguay"],["Chile","56"],["Peru","51","Perú"],["Colômbia","57","Colombia"],["México","52"],["Espanha","34","España","Spain"],["Portugal","351"],["Estados Unidos","1","Estados Unidos","United States"],["Outro",""]];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -79,7 +80,7 @@ window.mountInscricao=function(raiz,api,op){
     <div id="men" ${men?"":"hidden"}><label class="q" for="f_resp">${x.resp}</label><span class="aj">${x.respA}</span><input id="f_resp" maxlength="80" value="${esc(v.resp)}">${err("resp")}</div>
     <span class="q">${x.exp}</span>${ops("tempo",x.tempo)}${err("exp")}
     <span class="q">${x.marcas}</span><span class="aj">${x.marcasA}</span><div class="mk5">${Object.entries(x.prova).map(([k,n])=>`<div><label for="f_${k}">${n}</label><input id="f_${k}" data-m="${k}" inputmode="text" maxlength="8" value="${esc(v.m[k]||"")}"></div>`).join("")}</div>${err("marca")}
-    <span class="q">${x.dias}</span>${ops("dias",Object.fromEntries([1,2,3,4,5,6,0].map(d=>["d"+d,x.dia[d]])),true)}${err("dias")}
+    <span class="q">${x.dias}</span>${ops("dias",Object.fromEntries(x.dia.map((n,d)=>["d"+d,n])),true)}${err("dias")}
     <span class="q">${x.hora}</span>${ops("hora",x.horario,true)}
     <span class="q">${x.onde}</span>${ops("onde",x.local,true)}
     <label class="q" for="f_les">${x.les}</label><span class="aj">${x.lesA}</span><textarea id="f_les" maxlength="600">${esc(v.les)}</textarea>
@@ -127,7 +128,7 @@ window.mountInscricao=function(raiz,api,op){
   function envia2(){const x=t().e,o={},i=idade(v.nasc);if(i==null||i<5||i>100)o.nasc=x.nasc;else if(i<18&&v.resp.trim().length<2)o.resp=x.resp;if(!v.tempo)o.exp=x.exp;
     if(Object.values(v.m).some(z=>z.trim()&&!TEMPO.test(z.trim())))o.marca=x.marca;if(!v.dias.length)o.dias=x.dias;if(!v.aut)o.aut=x.aut;if(erros(o))return;
     const m={};Object.entries(v.m).forEach(([k,z])=>{if(z.trim())m[k]=z.trim()});
-    manda(async()=>{const ok=await api.completar(token,{nascimento:v.nasc,responsavel:i<18?v.resp.trim():"",tempo:v.tempo,marcas:m,dias:v.dias.map(d=>+d.slice(1)),horarios:v.hora,locais:v.onde,lesao:v.les.trim()});if(!ok)throw new Error("rede");passo=3})}
+    manda(async()=>{const ok=await api.completar(token,{nascimento:v.nasc,responsavel:i<18?v.resp.trim():"",tempo:v.tempo,marcas:m,dias:v.dias.map(d=>+d.slice(1)).sort(),horarios:v.hora,locais:v.onde,lesao:v.les.trim()});if(!ok)throw new Error("rede");passo=3})}
   draw();
 };
 window.INSCRICAO_TEXTOS=T;
