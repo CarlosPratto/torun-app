@@ -7,7 +7,7 @@
 "use strict";
 const T={
 pt:{h:"Vamos montar o seu treino",sub:"Responda e o Carlos fala com você pelo WhatsApp.",p1:"Passo 1 de 2: seu contato",p2:"Passo 2 de 2: seu treino",
- nome:"Nome completo",zap:"WhatsApp",pais:"País",outroPais:"Outro país",ddi:"Comece com o código do país, por exemplo +49",obj:"Qual é o seu objetivo?",ori:"Como você conheceu a consultoria?",
+ nome:"Nome completo",zap:"WhatsApp",pais:"País",outroPais:"Outro país",ddi:"Comece com o código do país, por exemplo +49",obj:"Qual é o seu objetivo?",ori:"Como você conheceu a consultoria?",pla:"Qual plano você quer?",plano:{Silver:"Silver",Gold:"Gold",duvida:"Ainda não sei"},
  promo:"Quero receber dicas e promoções pelo WhatsApp. (opcional, dá para sair quando quiser)",seguir:"Continuar",
  priv:"Usamos seus dados só para falar com você sobre a consultoria e montar o seu treino. Para corrigir ou apagar, é só pedir pelo WhatsApp.",
  nasc:"Data de nascimento",resp:"Nome do responsável",respA:"Você tem menos de 18 anos: um responsável precisa autorizar.",exp:"Há quanto tempo você corre?",marcas:"Suas melhores marcas",marcasA:"Se souber. Exemplo: 25:30 ou 1:52:10",
@@ -22,7 +22,7 @@ pt:{h:"Vamos montar o seu treino",sub:"Responda e o Carlos fala com você pelo W
  dia:["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"],horario:{cedo:"Início da manhã",manha:"Fim da manhã",tarde:"Tarde",noite:"Noite",varia:"Varia"},
  local:{rua:"Rua",pista:"Pista",esteira:"Esteira",academia:"Academia",gramado:"Gramado",morro:"Morro",gps:"Tenho relógio com GPS"},prova:{k5:"5 km",k10:"10 km",k21:"21 km",k42:"42 km"}},
 es:{h:"Vamos a armar tu entrenamiento",sub:"Responde y Carlos te escribe por WhatsApp.",p1:"Paso 1 de 2: tu contacto",p2:"Paso 2 de 2: tu entrenamiento",
- nome:"Nombre completo",zap:"WhatsApp",pais:"País",outroPais:"Otro país",ddi:"Empieza con el código del país, por ejemplo +49",obj:"¿Cuál es tu objetivo?",ori:"¿Cómo conociste la asesoría?",
+ nome:"Nombre completo",zap:"WhatsApp",pais:"País",outroPais:"Otro país",ddi:"Empieza con el código del país, por ejemplo +49",obj:"¿Cuál es tu objetivo?",ori:"¿Cómo conociste la asesoría?",pla:"¿Qué plan quieres?",plano:{Silver:"Silver",Gold:"Gold",duvida:"Todavía no sé"},
  promo:"Quiero recibir consejos y promociones por WhatsApp. (opcional, puedes salir cuando quieras)",seguir:"Continuar",
  priv:"Usamos tus datos solo para hablar contigo sobre la asesoría y armar tu entrenamiento. Para corregirlos o borrarlos, pídelo por WhatsApp.",
  nasc:"Fecha de nacimiento",resp:"Nombre del responsable",respA:"Tienes menos de 18 años: un adulto responsable debe autorizar.",exp:"¿Hace cuánto corres?",marcas:"Tus mejores marcas",marcasA:"Si las sabes. Ejemplo: 25:30 o 1:52:10",
@@ -37,7 +37,7 @@ es:{h:"Vamos a armar tu entrenamiento",sub:"Responde y Carlos te escribe por Wha
  dia:["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"],horario:{cedo:"Temprano",manha:"Media mañana",tarde:"Tarde",noite:"Noche",varia:"Varía"},
  local:{rua:"Calle",pista:"Pista",esteira:"Cinta",academia:"Gimnasio",gramado:"Césped",morro:"Cuestas",gps:"Tengo reloj con GPS"},prova:{k5:"5 km",k10:"10 km",k21:"21 km",k42:"42 km"}},
 en:{h:"Let's build your training plan",sub:"Answer and Carlos will message you on WhatsApp.",p1:"Step 1 of 2: your contact",p2:"Step 2 of 2: your training",
- nome:"Full name",zap:"WhatsApp",pais:"Country",outroPais:"Another country",ddi:"Start with your country code, for example +49",obj:"What is your goal?",ori:"How did you hear about the coaching?",
+ nome:"Full name",zap:"WhatsApp",pais:"Country",outroPais:"Another country",ddi:"Start with your country code, for example +49",obj:"What is your goal?",ori:"How did you hear about the coaching?",pla:"Which plan do you want?",plano:{Silver:"Silver",Gold:"Gold",duvida:"Not sure yet"},
  promo:"I want to receive tips and offers on WhatsApp. (optional, leave anytime)",seguir:"Continue",
  priv:"We only use your data to talk to you about the coaching and build your plan. To correct or delete it, just ask on WhatsApp.",
  nasc:"Date of birth",resp:"Parent or guardian's name",respA:"You are under 18: a parent or guardian must authorize this.",exp:"How long have you been running?",marcas:"Your personal bests",marcasA:"If you know them. Example: 25:30 or 1:52:10",
@@ -60,7 +60,7 @@ function idiomaInicial(){try{const s=localStorage.getItem("torun_lang");if(T[s])
 window.mountInscricao=function(raiz,api,op){
   op=op||{};
   let L=op.idioma||idiomaInicial(),passo=1,token=null,busy=false;
-  const v={nome:"",pais:L==="pt"?0:L==="es"?1:10,zap:"",objetivo:"",origem:op.colaborador?"colaborador":"",promo:false,site:"",nasc:"",resp:"",tempo:"",m:{},dias:[],hora:[],les:"",onde:[],aut:false};
+  const v={nome:"",pais:L==="pt"?0:L==="es"?1:10,zap:"",objetivo:"",plano:op.plano||"",origem:op.colaborador?"colaborador":"",promo:false,site:"",nasc:"",resp:"",tempo:"",m:{},dias:[],hora:[],les:"",onde:[],aut:false};
   const q=s=>raiz.querySelector(s);
   const t=()=>T[L];
   const ops=(nome,map,multi)=>`<div class="ops" role="group" aria-label="${esc(nome)}" data-ops="${nome}" ${multi?"data-multi":""}>${Object.entries(map).map(([k,x])=>{const on=multi?v[nome].includes(k):v[nome]===k;return `<button type="button" data-k="${k}" aria-pressed="${on}">${esc(x)}</button>`}).join("")}</div>`;
@@ -71,6 +71,7 @@ window.mountInscricao=function(raiz,api,op){
     <label class="q" for="f_zap">${x.zap}</label><div class="tel"><select id="f_pais" aria-label="${x.pais}">${PAISES.map((p,i)=>`<option value="${i}" ${i===+v.pais?"selected":""}>${p[1]?esc(nomePais(p))+" +"+p[1]:x.outroPais}</option>`).join("")}</select>
     <input id="f_zap" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="22" value="${esc(v.zap)}"></div>${out?`<span class="aj">${x.ddi}</span>`:""}${err("zap")}
     <span class="q">${x.obj}</span>${ops("objetivo",x.objetivo)}${err("obj")}
+    <span class="q">${x.pla}</span>${ops("plano",x.plano)}
     ${op.colaborador?"":`<span class="q">${x.ori}</span>${ops("origem",x.origem)}${err("ori")}`}
     <label class="aut"><input type="checkbox" id="f_promo" ${v.promo?"checked":""}><span>${x.promo}</span></label>
     <div class="hp" aria-hidden="true"><label>Site<input id="f_site" tabindex="-1" autocomplete="off"></label></div>
@@ -124,7 +125,7 @@ window.mountInscricao=function(raiz,api,op){
     try{await f();draw(true)}catch(e){b.disabled=false;b.textContent=s;erros({geral:/muitas/.test(e&&e.message||"")?t().e.muitas:t().e.rede})}busy=false}
   function envia1(){const x=t().e,o={},n=numero();if(v.nome.trim().length<2)o.nome=x.nome;if(!n)o.zap=x.zap;if(!v.objetivo)o.obj=x.obj;if(!v.origem)o.ori=x.ori;if(erros(o))return;
     manda(async()=>{if(v.site){passo=3;return}
-      token=await api.iniciar({idioma:L,nome:v.nome.trim(),whatsapp:n,pais:PAISES[v.pais][0],objetivo:v.objetivo,origem:v.origem,colaborador:op.colaborador||"",promo:v.promo});if(!token)throw new Error("rede");passo=2})}
+      token=await api.iniciar({idioma:L,nome:v.nome.trim(),whatsapp:n,pais:PAISES[v.pais][0],objetivo:v.objetivo,plano:v.plano,origem:v.origem,colaborador:op.colaborador||"",promo:v.promo});if(!token)throw new Error("rede");passo=2})}
   function envia2(){const x=t().e,o={},i=idade(v.nasc);if(i==null||i<5||i>100)o.nasc=x.nasc;else if(i<18&&v.resp.trim().length<2)o.resp=x.resp;if(!v.tempo)o.exp=x.exp;
     if(Object.values(v.m).some(z=>z.trim()&&!TEMPO.test(z.trim())))o.marca=x.marca;if(!v.dias.length)o.dias=x.dias;if(!v.aut)o.aut=x.aut;if(erros(o))return;
     const m={};Object.entries(v.m).forEach(([k,z])=>{if(z.trim())m[k]=z.trim()});

@@ -49,7 +49,7 @@ const P=new URLSearchParams(location.search),lang=P.get("lang");
 mountInscricao(document.getElementById("ins"),{
   iniciar:p=>rpc("interessado_iniciar",{p}),
   completar:(t,f)=>rpc("interessado_completar",{p_token:t,p_ficha:f,p_autoriza:true})
-},{whatsapp:C.whatsapp,colaborador:(P.get("ref")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,40),idioma:/^(pt|es|en)$/.test(lang||"")?lang:null});
+},{whatsapp:C.whatsapp,colaborador:(P.get("ref")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,40),idioma:/^(pt|es|en)$/.test(lang||"")?lang:null,plano:{silver:"Silver",gold:"Gold"}[(P.get("plano")||"").toLowerCase()]||""});
 }
 </script>
 </body>

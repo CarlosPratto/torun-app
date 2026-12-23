@@ -22,7 +22,8 @@ const CONV={
  pt:(n,u)=>[`${n}, seja bem-vindo à To Run RP10s! Crie a sua conta no app por este link: ${u}\nSeu nome, marcas e dias de treino já vão preenchidos. Falta só o e-mail e a senha.`,""],
  es:(n,u)=>[`${n}, ¡bienvenido a To Run RP10s! Crea tu cuenta en la app con este enlace: ${u}\nTu nombre, tus marcas y tus días de entrenamiento ya están completos. Solo faltan el correo y la contraseña.`,`${n}, bem-vindo à To Run RP10s! Crie sua conta no app com este link. Seu nome, suas marcas e seus dias de treino já estão preenchidos. Só faltam o e-mail e a senha.`],
  en:(n,u)=>[`${n}, welcome to To Run RP10s! Create your account in the app with this link: ${u}\nYour name, personal bests and training days are already filled in. You only need to add your email and password.`,`${n}, bem-vindo à To Run RP10s! Crie sua conta no app com este link. Seu nome, recordes e dias de treino já estão preenchidos. Você só precisa colocar e-mail e senha.`]};
-const F={per:"0",st:"",obj:"",idi:"",ori:"",promo:false,txt:""};
+const QUER={Silver:"Silver",Gold:"Gold",duvida:"Ainda não sabe"};
+const F={per:"0",st:"",obj:"",pla:"",idi:"",ori:"",promo:false,txt:""};
 const origemDe=r=>r.colaborador?"c:"+r.colaborador:r.origem;
 const origemTxt=k=>k.startsWith("c:")?"Colaborador: "+k.slice(2):PT().origem[k]||k;
 
@@ -31,7 +32,7 @@ window.vInteressados=async function(el,api,ui){
   try{L=await api.listar()}catch(e){el.innerHTML=`<section class="card"><p class="muted">Não foi possível carregar os interessados. Toque em Atualizar.</p></section>`;return}
   const q=s=>el.querySelector(s);
   const noPer=()=>F.per==="0"?L:L.filter(r=>Date.now()-new Date(r.criado_em)<+F.per*864e5);
-  const filtra=()=>noPer().filter(r=>(!F.st||r.status===F.st)&&(!F.obj||r.objetivo===F.obj)&&(!F.idi||r.idioma===F.idi)&&(!F.ori||origemDe(r)===F.ori)&&(!F.promo||r.promo)&&
+  const filtra=()=>noPer().filter(r=>(!F.st||r.status===F.st)&&(!F.obj||r.objetivo===F.obj)&&(!F.pla||r.plano_interesse===F.pla)&&(!F.idi||r.idioma===F.idi)&&(!F.ori||origemDe(r)===F.ori)&&(!F.promo||r.promo)&&
     (!F.txt||(r.nome+" "+r.whatsapp).toLowerCase().includes(F.txt.toLowerCase())));
   const cont=(a,s)=>a.filter(r=>r.status===s).length;
   function topo(){const P=noPer(),n=P.length,al=cont(P,"aluno"),max=Math.max(1,...Object.keys(ST).map(s=>cont(P,s)));
@@ -46,19 +47,19 @@ window.vInteressados=async function(el,api,ui){
   const opt=(id,rot,pares,val)=>`<div><label for="${id}">${rot}</label><select id="${id}"><option value="">Todos</option>${pares.map(([k,t])=>`<option value="${esc(k)}" ${val===k?"selected":""}>${esc(t)}</option>`).join("")}</select></div>`;
   function filtros(){const os=[...new Set(L.map(origemDe))].map(k=>[k,origemTxt(k)]);
     return `<section class="card"><h2>Pessoas</h2><input id="iTxt" type="search" placeholder="Buscar por nome ou número" aria-label="Buscar" value="${esc(F.txt)}">
-      <div class="g2">${opt("iSt","Situação",Object.entries(ST).map(([k,a])=>[k,a[0]]),F.st)}${opt("iObj","Objetivo",Object.entries(PT().objetivo),F.obj)}${opt("iIdi","Idioma",Object.entries(IDI),F.idi)}${opt("iOri","Origem",os,F.ori)}</div>
+      <div class="g2">${opt("iSt","Situação",Object.entries(ST).map(([k,a])=>[k,a[0]]),F.st)}${opt("iObj","Objetivo",Object.entries(PT().objetivo),F.obj)}${opt("iPla","Plano que quer",Object.entries(QUER),F.pla)}${opt("iIdi","Idioma",Object.entries(IDI),F.idi)}${opt("iOri","Origem",os,F.ori)}</div>
       <label class="chk"><input type="checkbox" id="iPro" ${F.promo?"checked":""}>Só quem aceitou promoções</label><div id="iLst"></div></section>
       <section class="card" id="iProm"></section>`}
   function lista(){const A=filtra(),ok=A.filter(r=>r.promo);
     q("#iLst").innerHTML=`<p class="muted" style="margin:14px 0 4px">${A.length} ${A.length===1?"pessoa":"pessoas"}</p>`+(A.length?A.map(r=>`<div class="iP"><div class="iH"><b>${esc(r.nome)}</b><span class="tag ${ST[r.status][1]}">${ST[r.status][0]}</span></div>
-      <span class="muted">${esc(PT().objetivo[r.objetivo]||r.objetivo)} · ${esc(origemTxt(origemDe(r)))}<br>${dia(r.criado_em)} · ${esc(r.pais)}${r.etapa<2?" · parou no passo 1":""}${r.promo?" · aceita promoções":""}</span>
+      <span class="muted">${esc(PT().objetivo[r.objetivo]||r.objetivo)} · ${esc(origemTxt(origemDe(r)))}${QUER[r.plano_interesse]?"<br>Plano que quer: <b>"+QUER[r.plano_interesse]+"</b>":""}<br>${dia(r.criado_em)} · ${esc(r.pais)}${r.etapa<2?" · parou no passo 1":""}${r.promo?" · aceita promoções":""}</span>
       <div class="btns" style="margin-top:8px"><button class="btn b1" data-z="${r.id}">WhatsApp</button><button class="btn b3" data-f="${r.id}">Ver e mudar</button>${r.status==="aluno"?`<button class="btn b2" data-c="${r.id}">Convidar para o app</button>`:""}</div></div>`).join(""):`<p class="empty">Nenhuma pessoa com esses filtros.</p>`);
     q("#iProm").innerHTML=`<h2>Lista para promoção</h2><p style="margin:0"><b>${ok.length}</b> ${ok.length===1?"pessoa":"pessoas"} dos filtros acima ${ok.length===1?"aceitou":"aceitaram"} receber promoções.</p>
       <p class="muted" style="margin:6px 0 0">Crie a lista de transmissão no WhatsApp com esses números. A mensagem só chega para quem tem o seu número salvo.</p>
       <div class="btns"><button class="btn b1" id="iCop" ${ok.length?"":"disabled"}>Copiar contatos</button>${ui.demo?"":`<button class="btn b3" id="iCsv" ${ok.length?"":"disabled"}>Baixar planilha</button>`}</div><p class="msg" id="iMsg"></p>`;
     q("#iLst").onclick=e=>{const b=e.target.closest("button");if(!b)return;const r=L.find(z=>z.id===(b.dataset.z||b.dataset.f||b.dataset.c));if(r)b.dataset.z?zap(r):b.dataset.c?convida(r,b):ficha(r)};
     q("#iCop").onclick=()=>copia(ok.map(r=>r.nome+"\t+"+r.whatsapp).join("\n"),q("#iMsg"),"Contatos copiados.");
-    if(q("#iCsv"))q("#iCsv").onclick=()=>{const c="\ufeff"+[["Nome","WhatsApp","Idioma","País","Objetivo","Situação","Origem"].map(cel).join(";")].concat(ok.map(r=>[r.nome,fone(r.whatsapp).replace("+",""),IDI[r.idioma],r.pais,PT().objetivo[r.objetivo],ST[r.status][0],origemTxt(origemDe(r))].map(cel).join(";"))).join("\r\n");
+    if(q("#iCsv"))q("#iCsv").onclick=()=>{const c="\ufeff"+[["Nome","WhatsApp","Idioma","País","Objetivo","Plano que quer","Situação","Origem"].map(cel).join(";")].concat(ok.map(r=>[r.nome,fone(r.whatsapp).replace("+",""),IDI[r.idioma],r.pais,PT().objetivo[r.objetivo],QUER[r.plano_interesse]||"",ST[r.status][0],origemTxt(origemDe(r))].map(cel).join(";"))).join("\r\n");
       const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv;charset=utf-8"}));a.download="lista-promocao.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}
   async function copia(t,m,okT){try{await navigator.clipboard.writeText(t);m.textContent=okT;m.className="msg"}catch(e){m.innerHTML=`Copie daqui:<textarea readonly>${esc(t)}</textarea>`}}
   async function convida(r,b){b.disabled=true;try{const c=await api.convidar(r.id);zap(r,(CONV[r.idioma]||CONV.pt)(r.nome.split(" ")[0],ui.appBase+"/?convite="+c))}catch(e){b.textContent="Não deu. Tente de novo"}b.disabled=false}
@@ -70,9 +71,9 @@ window.vInteressados=async function(el,api,ui){
     A.onclick=async e=>{if(ui.demo)e.preventDefault();if(r.status==="novo"){try{await api.salvar(r.id,{status:"conversa"});r.status="conversa"}catch(z){}}ui.closeDlg();draw()};ui.openDlg();ui.box.scrollTop=0}
   function ficha(r){const f=r.ficha||null,x=PT(),li=(k,t)=>t?`<tr><td class="muted">${k}</td><td>${esc(t)}</td></tr>`:"";
     const nas=f&&/^\d{4}-\d\d-\d\d$/.test(f.nascimento||"")?f.nascimento.split("-").reverse().join("/"):"";
-    ui.box.innerHTML=`<h2>${esc(r.nome)}</h2><p class="muted" style="margin:0">${esc(fone(r.whatsapp))} · ${esc(IDI[r.idioma])}</p>
+    ui.box.innerHTML=`<h2>${esc(r.nome)}</h2><p class="muted" style="margin:0">${esc(fone(r.whatsapp))} · ${esc(IDI[r.idioma])}${QUER[r.plano_interesse]?"<br>Plano que quer: <b>"+QUER[r.plano_interesse]+"</b>":""}</p>
       <label for="fS">Situação</label><select id="fS">${Object.entries(ST).map(([k,a])=>`<option value="${k}" ${r.status===k?"selected":""}>${a[0]}</option>`).join("")}</select>
-      <div id="fA"><label for="fPl">Plano</label><select id="fPl"><option value="">Escolha</option>${Object.keys(PRECO).map(p=>`<option ${r.plano===p?"selected":""}>${p}</option>`).join("")}</select></div>
+      <div id="fA"><label for="fPl">Plano</label><select id="fPl"><option value="">Escolha</option>${Object.keys(PRECO).map(p=>`<option ${(r.plano||r.plano_interesse)===p?"selected":""}>${p}</option>`).join("")}</select></div>
       <div id="fN"><label for="fM">Por que não fechou?</label><select id="fM"><option value="">Escolha</option>${MOT.map(p=>`<option ${r.motivo===p?"selected":""}>${p}</option>`).join("")}</select></div>
       <label for="fO">Anotações</label><textarea id="fO" maxlength="1000">${esc(r.obs||"")}</textarea>
       <label class="chk"><input type="checkbox" id="fP" ${r.promo?"checked":""} ${r.promo?"":"disabled"}>Aceita promoções</label><p class="muted" style="margin:4px 0 0">${r.promo?"Desmarque se a pessoa pedir para sair.":"Só a própria pessoa pode aceitar, pelo formulário."}</p>
@@ -90,7 +91,7 @@ window.vInteressados=async function(el,api,ui){
     q("#iPer").onclick=e=>{const b=e.target.closest("button");if(b){F.per=b.dataset.p;draw()}};
     el.querySelectorAll(".iBar").forEach(b=>b.onclick=()=>{F.st=F.st===b.dataset.st?"":b.dataset.st;draw()});
     q("#iTxt").oninput=e=>{F.txt=e.target.value;lista()};
-    [["#iSt","st"],["#iObj","obj"],["#iIdi","idi"],["#iOri","ori"]].forEach(([s,k])=>q(s).onchange=e=>{F[k]=e.target.value;if(k==="st")draw();else lista()});
+    [["#iSt","st"],["#iObj","obj"],["#iPla","pla"],["#iIdi","idi"],["#iOri","ori"]].forEach(([s,k])=>q(s).onchange=e=>{F[k]=e.target.value;if(k==="st")draw();else lista()});
     q("#iPro").onchange=e=>{F.promo=e.target.checked;lista()};
     q("#iRefB").onclick=()=>{const c=q("#iRef").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g,"-").replace(/[^a-z0-9_-]/g,"").slice(0,40),m=q("#iRefM");
       if(!c){m.textContent="Escreva o nome do colaborador.";m.className="msg err";return}const u=ui.linkBase+"?ref="+c;copia(u,m,"Copiado: "+u)}}

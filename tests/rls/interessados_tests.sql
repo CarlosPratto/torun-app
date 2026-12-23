@@ -39,5 +39,13 @@ do $$ begin if public.interessado_completar((select t from tk),'{}',true) then r
 reset role;
 do $$ declare r public.interessados; begin select * into r from public.interessados;
   if r.status<>'aluno' or r.promo or r.promo_em is not null or r.vezes<>2 or r.origem<>'instagram' then raise exception 'FALHA repeticao %',r; end if; end $$;
+set local role anon;
+do $$ begin
+  perform public.interessado_iniciar('{"nome":"Caio","whatsapp":"5547900000003","pais":"Brasil","objetivo":"meia","origem":"google","plano":"Gold"}');
+  perform public.interessado_iniciar('{"nome":"Caio","whatsapp":"5547900000003","pais":"Brasil","objetivo":"meia","origem":"google"}');
+  begin perform public.interessado_iniciar('{"nome":"Caio","whatsapp":"5547900000004","pais":"Brasil","objetivo":"meia","origem":"google","plano":"Ouro"}'); raise exception 'FALHA plano'; exception when raise_exception then if sqlerrm like 'FALHA%' then raise; end if; end;
+end $$;
+reset role;
+do $$ begin if (select plano_interesse from public.interessados where whatsapp='5547900000003') is distinct from 'Gold' or (select plano_interesse from public.interessados where whatsapp='5547900000001') is not null then raise exception 'FALHA plano gravado'; end if; end $$;
 \echo TODOS OS TESTES DE INTERESSADOS OK
 rollback;
