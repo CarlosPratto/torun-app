@@ -138,6 +138,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .res{background:var(--roxo2);color:#fff;border-radius:14px;padding:14px;margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .res small{display:block;font-size:12px;color:#cfc3ea}.res b{font:800 italic 22px Poppins,sans-serif;color:var(--verde);white-space:nowrap}
 .tempo{display:flex;align-items:center;gap:6px}.tempo input{width:64px;text-align:center;padding:11px 6px}.tempo span{color:var(--mut);font-size:14px}
+/* campo de tempo ao lado de outro: em tela estreita vai para a linha de baixo, sem cortar "min" */
+.g2:has(.tempo){grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .mkrow{margin-bottom:4px}
 .mat{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--ln)}
 .mat:first-child{border-top:0}
