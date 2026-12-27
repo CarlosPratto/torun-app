@@ -153,6 +153,7 @@ var D=[
 ["Período de experiência","Período de prueba","Trial period"],["Sua experiência terminou","Tu período de prueba terminó","Your trial has ended"],
 ["Já contratei","Ya contraté","I've signed up"],
 /* materiais */
+["Ritmo: cadastre sua marca em Evolução","Ritmo: registra tu marca en Evolución","Pace: add your personal best in Progress"],
 ["Veja como fazer este treino","Mira cómo hacer este entrenamiento","See how to do this workout"],
 ["Rodagem com Fartlek","Rodaje con fartlek","Easy run with fartlek"],["Tiros curtos e médios","Series cortas y medias","Short and medium intervals"],["Tiros longos","Series largas","Long intervals"],["Treino de morro","Entrenamiento en cuesta","Hill workout"],["Circuitos","Circuitos","Circuits"],
 ["Abrir","Abrir","Open"],["Calculadora de ritmo","Calculadora de ritmo","Pace calculator"],["Velocidade","Velocidad","Speed"],

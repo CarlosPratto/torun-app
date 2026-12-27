@@ -425,10 +425,22 @@ function metaTreino(t){
   if(rep&&t.distancia_km)p.push(`${kmf(+t.distancia_km)} total`);
   return p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:"";
 }
+/* O treinador monta o treino em %; o aluno vê só o ritmo já calculado. semPct() tira a % de ritmo dos textos na tela do aluno (nada muda no banco). */
+const ehAluno=()=>!!me&&me.papel!=="treinador";
+function semPct(x){
+  if(!x||!ehAluno())return x||"";
+  return String(x).split(" · ").map(p=>{const q=p
+    .replace(/\s*\(ritmo (de …|de \.\.\.|km\/h)\)/gi,"")
+    .replace(/\bpace de \d+([.,]\d+)?\s?%/gi,"")
+    .replace(/\d+([.,]\d+)?\s?% d[eo] pace( médio)?/gi,"")
+    .replace(/\s+(a|ritmo) \d+([.,]\d+)?\s?%/gi,"")
+    .replace(/^\s*\d+([.,]\d+)?\s?%\s*(?=$|,)/,"")
+    .replace(/^[\s,;]+|[\s,;]+$/g,"");
+    return q!==p&&q?q[0].toUpperCase()+q.slice(1):q}).filter(Boolean).join(" · ")}
 function treinoHtml(t,reg,coach){
   return `<div class="treino"><div class="hd"><span class="tipo">${esc(t.tipo)}</span>${status(t,reg)}</div>
-   ${t.titulo?`<h3>${esc(t.titulo)}</h3>`:""}
-   ${t.descricao?`<p class="desc">${esc(t.descricao)}</p>`:""}
+   ${t.titulo?`<h3>${esc(semPct(t.titulo))}</h3>`:""}
+   ${t.descricao?`<p class="desc">${esc(semPct(t.descricao))}</p>`:""}
    ${blocosHtml(t)}${videosHtml(t)}
    ${reg?`<div class="log"><b>${reg.feito?"Registro do atleta":"Não realizado"}</b><br>
      ${reg.feito?`${reg.distancia_km?kmf(+reg.distancia_km)+" · ":""}${reg.duracao_min?reg.duracao_min+" min · ":""}${reg.distancia_km&&reg.duracao_min?pace(reg.duracao_min*60,+reg.distancia_km)+" · ":""}PSE ${reg.pse??"—"}${reg.sensacao?" · "+esc(reg.sensacao):""}`:""}
@@ -971,7 +983,7 @@ function openReg(t,reg){
   const ehTeste=/Teste/.test(t.tipo||"");let recT=null;
   const tb=blocosDe(t).find(b=>b.k==="pr"&&b.tipo==="Teste");R.tsKm=tb&&tb.dist_m?String(tb.dist_m/1000).replace(".",","):"";
   const box=$("dlgBox");
-  const draw=()=>{box.innerHTML=`<h2>Registrar treino</h2><p class="muted">${esc(t.tipo)}${t.titulo?" · "+esc(t.titulo):""} · ${fmtD(t.data)}</p>
+  const draw=()=>{box.innerHTML=`<h2>Registrar treino</h2><p class="muted">${esc(t.tipo)}${t.titulo?" · "+esc(semPct(t.titulo)):""} · ${fmtD(t.data)}</p>
    <label>Fez o treino?</label><div class="seg" id="rF"><button data-v="1" aria-pressed="${R.feito}">Sim, fiz</button><button data-v="0" aria-pressed="${!R.feito}">Não consegui</button></div>
    ${R.feito?`<div class="g2"><div><label for="rKm">Distância (km)</label><input id="rKm" inputmode="decimal" value="${esc(R.km)}"></div>
    <div><label for="rMin">Tempo (min)</label><input id="rMin" inputmode="numeric" value="${esc(R.min)}"></div></div>
@@ -2223,7 +2235,7 @@ function prTxt(b,aid){const m=prModo(b.tipo),p=[];
   else if(m==="int"){if(b.se||b.re)p.push(`${b.se?b.se+" × ":""}${b.re||1}${b.dist_m?" × "+fDm(b.dist_m):""}`);else if(b.dist_m)p.push(""+fDm(b.dist_m));
     if(b.iv)p.push("em "+fmtT(b.iv));if(b.pa)p.push("pausa "+fmtT(b.pa))}
   else if(m==="rod"){if(b.dist_m)p.push(""+fDm(b.dist_m));if(b.tempo)p.push("tempo "+fmtT(b.tempo))}
-  if(m!=="fk"&&m!=="nada"){const rf=b.marca?null:refDe(b,aid),rt=ritmoDe(b,aid);if(b.pct)p.push(`Intensidade ${b.pct}%${b.marca?" do "+esc(b.marca):rf?" do "+esc(rf.prova):""}`);if(rt)p.push(`Ritmo ${fmtT(rt)}/km · ${kmhT(rt)} km/h`);
+  if(m!=="fk"&&m!=="nada"){const rf=b.marca?null:refDe(b,aid),rt=ritmoDe(b,aid);if(b.pct&&ehAluno()){if(!rt)p.push("Ritmo: cadastre sua marca em Evolução")}else if(b.pct)p.push(`Intensidade ${b.pct}%${b.marca?" do "+esc(b.marca):rf?" do "+esc(rf.prova):""}`);if(rt)p.push(`Ritmo ${fmtT(rt)}/km · ${kmhT(rt)} km/h`);
     const t=prTot(b);if(m==="int"&&(b.se||b.re)&&t.d)p.push(""+fDm(t.d)+" total")}
   return p}
 function blocosDe(t){
@@ -2244,8 +2256,8 @@ function blocosHtml(t){
   return bs.map(b=>{
     if(b.k==="aq"||b.k==="dq")return `<div class="blk"><b>${BL_NOME[b.k]}${b.min?" · "+b.min+" min":""}</b>${b.tx?`<p class="desc">${esc(b.tx)}</p>`:""}</div>`;
     if(b.k==="fo")return (b.itens||[]).length||b.nome||b.obs?`<div class="blk"><b>${BL_NOME.fo}${b.nome?" · "+esc(b.nome):""}</b>${(b.itens||[]).length?`<ul class="fo">${itensTxt(b.itens,pesoDe(t.aluno_id))}</ul>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`:"";
-    const p=prTxt(b,t.aluno_id),nm=b.nome&&b.nome!==t.titulo?esc(b.nome):"";
-    return `<div class="${so1?"":"blk"}">${so1?(nm?`<b>${nm}</b>`:""):`<b>${BL_NOME.pr}${nm?" · "+nm:""}</b>`}${p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`}).join("")}
+    const p=prTxt(b,t.aluno_id),nm=b.nome&&b.nome!==t.titulo?esc(semPct(b.nome)):"",ob=semPct(b.obs);
+    return `<div class="${so1?"":"blk"}">${so1?(nm?`<b>${nm}</b>`:""):`<b>${BL_NOME.pr}${nm?" · "+nm:""}</b>`}${p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:""}${ob?`<p class="desc">${esc(ob)}</p>`:""}</div>`}).join("")}
 
 /* ---- vídeos explicativos: o botão aparece sozinho no fim de cada treino, pelo tipo dos blocos ----
    Os números e títulos são os mesmos da aba Materiais (tabela materiais). */
