@@ -1115,7 +1115,7 @@ async function vEvolucao(aid,el){
    ${Object.keys(best).length?`<table><thead><tr><th>Prova</th><th class="n">Tempo</th><th class="n">Ritmo</th><th class="n">Data</th></tr></thead><tbody>
    ${Object.values(best).sort((a,b)=>a.distancia_km-b.distancia_km).map(r=>`<tr><td><b>${esc(r.prova)}</b>${r.teste?` <span class="tag">teste</span>`:""}${r.local?`<br><span class="muted">${esc(r.local)}</span>`:""}</td><td class="n"><b>${fmtT(r.tempo_seg)}</b></td><td class="n">${pace(r.tempo_seg,+r.distancia_km)}</td><td class="n">${fmtD(r.data)}/${r.data.slice(2,4)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Nenhuma prova registrada ainda.</div>`}
    <div class="btns"><button class="btn b1" id="addRec">+ Registrar prova ou teste</button>${(recs||[]).length?`<button class="btn b3" id="allRec">Ver todas (${recs.length})</button>`:""}</div>
-  </section>${ritmosCard(recs)}${await relatoriosCard(aid,me.papel==="treinador")}`;
+  </section>${ehAluno()?"":ritmosCard(recs)}${await relatoriosCard(aid,me.papel==="treinador")}`;
   bindRitmos(recs);bindRelatorios(aid,el,()=>vEvolucao(aid,el));
   if(avc)bindAvCard(aid,false,()=>vEvolucao(aid,el));
   $("addRec").onclick=()=>openRec(aid,el);
