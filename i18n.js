@@ -153,6 +153,8 @@ var D=[
 ["Período de experiência","Período de prueba","Trial period"],["Sua experiência terminou","Tu período de prueba terminó","Your trial has ended"],
 ["Já contratei","Ya contraté","I've signed up"],
 /* materiais */
+["Veja como fazer este treino","Mira cómo hacer este entrenamiento","See how to do this workout"],
+["Rodagem com Fartlek","Rodaje con fartlek","Easy run with fartlek"],["Tiros curtos e médios","Series cortas y medias","Short and medium intervals"],["Tiros longos","Series largas","Long intervals"],["Treino de morro","Entrenamiento en cuesta","Hill workout"],["Circuitos","Circuitos","Circuits"],
 ["Abrir","Abrir","Open"],["Calculadora de ritmo","Calculadora de ritmo","Pace calculator"],["Velocidade","Velocidad","Speed"],
 ["Previsão de provas","Predicción de carreras","Race predictions"],["A partir do resultado de um teste","A partir del resultado de una prueba","Based on a test result"],
 ["Teste feito","Prueba realizada","Test taken"],["Teste de 1 km","Prueba de 1 km","1 km test"],["Teste de 3 km","Prueba de 3 km","3 km test"],["Teste de 12 minutos","Prueba de 12 minutos","12-minute test"],
@@ -193,6 +195,7 @@ D.forEach(function(r){MAP.es[r[0]]=r[1];MAP.en[r[0]]=r[2]});
 
 /* ---------- padrões com números / nomes: [regex, es, en] ($1.. = grupos) ---------- */
 var P=[
+[/^(▶ )?Vídeo (\d+): (.+)$/,function(m,L){return (m[1]||"")+"Video "+m[2]+": "+L(m[3])}],
 [/^(Rodagem|Longão|Regenerativo|Fartlek|Progressivos|Tempo run|Teste|Aceleração|Intervalado)( (ritmo )?[\d,.]+ ?(%|km|m|min)?)$/,function(m,L,l){return L(m[1])+(m[2]).replace(" ritmo ",l==="es"?" ritmo ":" pace ")}],
 [/^Bora, (.+)!$/,"¡Vamos, $1!","Let's go, $1!"],
 [/^Quase lá, (.+)!$/,"¡Casi listo, $1!","Almost there, $1!"],

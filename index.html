@@ -88,6 +88,7 @@ main{padding:16px 0 24px}
 select.langsel{width:auto;min-height:0;margin:0;font:500 13px Poppins,sans-serif;padding:5px 8px;border-radius:10px;border:1px solid #cfc3ea66;background:transparent;color:#cfc3ea}
 .auth select.langsel{color:var(--mut);border-color:var(--ln)}
 select.langsel option{color:#1a0f2e}
+.vids{display:grid;gap:8px;margin-top:8px}.vidP{display:block;width:100%;margin-top:10px;max-height:66vh;background:#000;border-radius:14px}
 .blk{margin-top:10px;padding-top:8px;border-top:1px dashed var(--ln)}
 .fo{margin:6px 0 0;padding-left:18px}.fo li{margin:2px 0}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
@@ -428,7 +429,7 @@ function treinoHtml(t,reg,coach){
   return `<div class="treino"><div class="hd"><span class="tipo">${esc(t.tipo)}</span>${status(t,reg)}</div>
    ${t.titulo?`<h3>${esc(t.titulo)}</h3>`:""}
    ${t.descricao?`<p class="desc">${esc(t.descricao)}</p>`:""}
-   ${blocosHtml(t)}
+   ${blocosHtml(t)}${videosHtml(t)}
    ${reg?`<div class="log"><b>${reg.feito?"Registro do atleta":"Não realizado"}</b><br>
      ${reg.feito?`${reg.distancia_km?kmf(+reg.distancia_km)+" · ":""}${reg.duracao_min?reg.duracao_min+" min · ":""}${reg.distancia_km&&reg.duracao_min?pace(reg.duracao_min*60,+reg.distancia_km)+" · ":""}PSE ${reg.pse??"—"}${reg.sensacao?" · "+esc(reg.sensacao):""}`:""}
      ${reg.cumpriu&&reg.cumpriu!=="100"?`<br>Cumpriu: ${reg.cumpriu==="parcial"?"parte do treino":"adaptou o treino"}`:""}
@@ -711,7 +712,7 @@ async function vPlano(id){
   if(!p){planoSel=null;return vPlanos()}
   if(planoSem>p.semanas)planoSem=p.semanas;
   const pl={...p,reload:()=>vPlano(id)},T=ts||[];
-  const card=t=>`<div class="treino"><div class="hd"><span class="tipo">${esc(t.tipo||"")}</span></div>${t.titulo?`<h3>${esc(t.titulo)}</h3>`:""}${t.descricao?`<p class="desc">${esc(t.descricao)}</p>`:""}${blocosHtml(t)}
+  const card=t=>`<div class="treino"><div class="hd"><span class="tipo">${esc(t.tipo||"")}</span></div>${t.titulo?`<h3>${esc(t.titulo)}</h3>`:""}${t.descricao?`<p class="desc">${esc(t.descricao)}</p>`:""}${blocosHtml(t)}${videosHtml(t)}
     <div class="btns"><button class="btn b3" data-pe="${t.id}">Editar</button><button class="btn b3" data-pc="${t.id}">Duplicar</button><button class="btn bd" data-pd="${t.id}">Apagar</button></div></div>`;
   $("main").innerHTML=`<section class="card"><button class="lnk" id="plVolta" style="padding:0">‹ Planejamentos · ${esc(p.categoria||"Variados")}</button>
     <h2 style="margin-top:8px">${esc(p.nome)}</h2><p class="muted" style="margin:0">${p.semanas} semanas · ${T.length} treinos${p.descricao?" · "+esc(p.descricao):""}</p>
@@ -2245,6 +2246,38 @@ function blocosHtml(t){
     if(b.k==="fo")return (b.itens||[]).length||b.nome||b.obs?`<div class="blk"><b>${BL_NOME.fo}${b.nome?" · "+esc(b.nome):""}</b>${(b.itens||[]).length?`<ul class="fo">${itensTxt(b.itens,pesoDe(t.aluno_id))}</ul>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`:"";
     const p=prTxt(b,t.aluno_id),nm=b.nome&&b.nome!==t.titulo?esc(b.nome):"";
     return `<div class="${so1?"":"blk"}">${so1?(nm?`<b>${nm}</b>`:""):`<b>${BL_NOME.pr}${nm?" · "+nm:""}</b>`}${p.length?`<div class="meta">${p.map(x=>`<span>${x}</span>`).join("")}</div>`:""}${b.obs?`<p class="desc">${esc(b.obs)}</p>`:""}</div>`}).join("")}
+
+/* ---- vídeos explicativos: o botão aparece sozinho no fim de cada treino, pelo tipo dos blocos ----
+   Os números e títulos são os mesmos da aba Materiais (tabela materiais). */
+const VIDEOS={1:["Rodagem","rodagem"],2:["Longão","longao"],3:["Fartlek por tempo","fartlek-tempo"],4:["Fartlek por distância","fartlek-distancia"],5:["Rodagem com Fartlek","rodagem-fartlek"],6:["Tiros curtos e médios","tiros-curtos-medios"],7:["Tiros longos","tiros-longos"],8:["Escadinha","escadinha"],9:["Treino de morro","morro"],10:["Progressivos","progressivos"],11:["Teste","teste"],12:["Academia completa","academia-completa"],13:["Halteres","halteres"],14:["Circuitos","circuitos"]};
+function videosDe(t){
+  const bs=blocosDe(t),pr=bs.filter(b=>b.k==="pr"),out=[],add=n=>{if(n&&!out.includes(n))out.push(n)};
+  // o vídeo 5 explica exatamente 1 km a 90% + 10 × (1 min + 2 min) + 1 km a 90%
+  const km90=b=>b&&b.tipo==="Rodagem"&&+b.dist_m===1000&&+b.pct===90;
+  const v5=pr.length===3&&km90(pr[0])&&km90(pr[2])&&pr[1].tipo==="Fartlek"&&pr[1].fk==="tempo"&&+pr[1].re===10&&+pr[1].a===60&&+pr[1].b===120;
+  const forca=x=>/academia completa/i.test(x)?12:/halteres/i.test(x)?13:/circuito/i.test(x)?14:0;
+  bs.forEach(b=>{
+    if(b.k==="fo")return add(forca(b.nome||t.titulo||""));
+    if(b.k!=="pr")return;
+    if(v5)return add(5);
+    const nm=b.nome||"";
+    if(b.tipo==="Rodagem")add(1);
+    else if(b.tipo==="Regenerativo"){if(pr.length===1)add(1)}
+    else if(b.tipo==="Longão")add(2);
+    else if(b.tipo==="Fartlek")add(b.fk==="dist"?4:3);
+    else if(b.tipo==="Tiros")add(/escadinha/i.test(nm)?8:!b.dist_m?0:+b.dist_m>=1000?7:6);
+    else if(b.tipo==="Morro")add(9);
+    else if(b.tipo==="Progressivos")add(10);
+    else if(b.tipo==="Teste")add(11);
+    else if(b.tipo==="Circuito")add(14);
+    else if(b.tipo==="Fortalecimento")add(forca(nm))});
+  return out}
+function videosHtml(t){const v=videosDe(t);
+  return v.length?`<div class="blk"><b>Veja como fazer este treino</b><div class="vids">${v.map(n=>`<a class="btn b2" href="/videos/${VIDEOS[n][1]}.mp4" target="_blank" rel="noopener" data-vid="${n}">▶ Vídeo ${n}: ${VIDEOS[n][0]}</a>`).join("")}</div></div>`:""}
+function fechaVideo(){const v=document.querySelector("#dlgBox video");if(v){v.pause();v.removeAttribute("src");v.load()}$("dlgBox").innerHTML="";closeDlg()}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-vid]");if(!a||!VIDEOS[a.dataset.vid])return;e.preventDefault();
+  const n=a.dataset.vid;$("dlgBox").innerHTML=`<h2>Vídeo ${n}: ${VIDEOS[n][0]}</h2><video class="vidP" src="/videos/${VIDEOS[n][1]}.mp4" controls autoplay playsinline></video><div class="btns"><button class="btn b3" id="vidX">Fechar</button></div>`;
+  $("vidX").onclick=fechaVideo;openDlg()});
 
 async function openTreino(t,pl){
   if(me.papel==="treinador")await carregaBib();
