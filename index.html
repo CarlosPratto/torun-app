@@ -1457,6 +1457,9 @@ const AV_VST={bom:["Bom",100],atencao:["Atenção",60],corrigir:["Corrigir",25]}
 const AV_PERNA={D:"Perna direita",E:"Perna esquerda"};
 const AV_SLOTS=[...["D","E"].flatMap(p=>["contato","abs","apoio","prop"].map(f=>({id:p+"-"+f,perna:p,fase:f}))),{id:"V-voo",perna:"V",fase:"voo"},{id:"D-fro",perna:"D",fase:"fro"},{id:"E-fro",perna:"E",fase:"fro"},{id:"D-fre",perna:"D",fase:"fre"},{id:"E-fre",perna:"E",fase:"fre"}];
 if(window.TORUN_I18N&&TORUN_I18N.avInit)TORUN_I18N.avInit({AV_TX,AV_FASES});
+/* ritmo digitado só com números: 530 vira 5:30 (o teclado numérico do iPhone não tem ":") */
+document.addEventListener("input",e=>{const el=e.target;if(!el||!el.matches||!el.matches("[data-pace]"))return;
+  const d=el.value.replace(/\D/g,"").slice(0,4),v=d.length>2?d.slice(0,-2)+":"+d.slice(-2):d;if(v!==el.value)el.value=v});
 const avFase=f=>AV_FASES.find(x=>x.f===f)||AV_FASES[0];
 const avSlotNome=id=>{const[p,f]=id.split("-");return p==="V"?"Voo (ponto mais alto)":`${AV_PERNA[p]||""} · ${avFase(f).nome}`};
 const AV_M={
@@ -1589,7 +1592,7 @@ async function avEnviar(aid,after){
      ${modelo==="completa"?`<label for="avF2">Vídeo de costas (opcional)</label><input id="avF2" type="file" accept="video/*">
      <label for="avF3">Vídeo de frente (opcional)</label><input id="avF3" type="file" accept="video/*">
      <p class="muted" style="font-size:13px;margin:2px 0 0">Com os 3 vídeos a análise fica completa: costas e frente mostram pelve, joelho, pisada e braços.</p>`:""}
-     <label for="avR">Ritmo em que estava correndo (min/km)</label><input id="avR" inputmode="numeric" placeholder="Ex.: 5:30">
+     <label for="avR">Ritmo em que estava correndo (min/km)</label><input id="avR" inputmode="numeric" data-pace placeholder="Ex.: 5:30">
      ${!pf||!pf.altura_cm?`<label for="avAlt">${coach?"Altura do atleta":"Sua altura"} (cm)</label><input id="avAlt" inputmode="numeric" placeholder="Ex.: 172">`:""}
      <label for="avO">Observação (opcional)</label><textarea id="avO" rows="2" placeholder="Ex.: sinto dor na canela direita"></textarea>
      <div class="btns"><button class="btn b1" id="avOk">Enviar</button><button class="btn b3" id="avVolta">Voltar</button></div><div class="msg" id="msg"></div>`;
@@ -1742,7 +1745,7 @@ async function avAnalisar(id,after){
    <h3 style="margin:18px 0 4px">2. Passadas (tempo)</h3>
    <p class="muted" style="font-size:13px;margin:0">No vídeo de lado, ande quadro a quadro e marque o momento em que cada pé toca e sai do chão. Marque pelo menos 3 passos seguidos de cada perna.</p>
    <div class="g2" style="margin-top:6px"><div><label for="avFt">Como o vídeo foi gravado</label><select id="avFt"><option value="1">Normal (30 ou 60 fps)</option><option value="4">Câmera lenta 120 fps</option><option value="8">Câmera lenta 240 fps</option></select></div>
-    <div><label for="avRt">Ritmo no vídeo (min/km)</label><input id="avRt" inputmode="numeric" placeholder="5:30" value="${T.ritmo_seg?fmtT(T.ritmo_seg):""}"></div></div>
+    <div><label for="avRt">Ritmo no vídeo (min/km)</label><input id="avRt" inputmode="numeric" data-pace placeholder="5:30" value="${T.ritmo_seg?fmtT(T.ritmo_seg):""}"></div></div>
    <div class="avMk"><button class="btn b2" data-mk="cD">Toca D</button><button class="btn b3" data-mk="sD">Sai D</button><button class="btn b2" data-mk="cE">Toca E</button><button class="btn b3" data-mk="sE">Sai E</button></div>
    <div id="avMarks"></div><div id="avTemp"></div>
    <h3 style="margin:18px 0 4px">3. Avaliação visual</h3><div id="avVis"></div>
