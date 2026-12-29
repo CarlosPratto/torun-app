@@ -1056,7 +1056,7 @@ async function vSemana(aid,el,coach){
    <p class="muted" style="text-align:center;margin:0 0 6px">${feitos} de ${plan.length} treinos feitos</p>
    ${volBox(vol4[3],vol4)}
    ${volIdealBox(vol4[3].plan,ciclo)}
-   ${coach?`<div class="btns" style="margin-top:4px"><button class="btn b2" id="cpW">Copiar esta semana</button><button class="btn b3" id="svPl">Salvar como planejamento</button></div>`:""}
+   ${coach?`<div class="btns" style="margin-top:4px"><button class="btn b2" id="cpW">Copiar esta semana</button><button class="btn b3" id="svPl">Salvar como planejamento</button><button class="btn bd" id="lpT">Limpar treinos…</button></div>`:""}
    ${DIAS.map((dn,i)=>{const d=addD(de,i),ts=treinos.filter(t=>t.data===d);
      return `<div class="day ${d===hoje()?"hoje":""}"><div class="dh"><b>${dn} · ${fmtD(d)}</b>${coach?`<button class="btn b3" style="min-height:38px;padding:4px 12px" data-add="${d}">+ Treino</button>`:""}</div>${(cps||[]).filter(c=>c.data===d).map(c=>`<div class="provaDia pri${c.prioridade}">Prova ${c.prioridade}: <b>${esc(c.nome)}</b>${c.distancia_km?" · "+kmf(+c.distancia_km):""}${c.meta_seg?" · meta "+fmtT(c.meta_seg):""}</div>`).join("")}
      ${ts.length?ts.map(t=>treinoHtml(t,byT[t.id],coach)).join(""):`<p class="muted" style="margin:6px 0 0">${coach?"Sem treino":"—"}</p>`}</div>`}).join("")}
@@ -1070,7 +1070,35 @@ async function vSemana(aid,el,coach){
     confirmar(`Apagar o treino de ${fmtD(t.data)} (${t.tipo})?`,async()=>{await sb.from("treinos").delete().eq("id",t.id);reloadSem(aid,el,coach)})});
   $("cpW").onclick=()=>openCopy(aid,treinos,el);
   $("svPl").onclick=()=>openSalvarComoPlano(aid);
+  $("lpT").onclick=()=>openLimpar(aid,el);
 }
+/* apagar vários treinos de uma vez: duplicados (planejamento aplicado duas vezes) ou um período inteiro */
+async function openLimpar(aid,el){
+  const nome=(cache.alunos.find(a=>a.id===aid)||{}).nome||"";
+  $("dlgBox").innerHTML=`<h2>Limpar treinos</h2><p class="muted" style="margin:0">${esc(nome)}</p>
+   <div class="g2"><div><label for="lpD">De</label><input id="lpD" type="date" value="${semana}"></div><div><label for="lpA">Até</label><input id="lpA" type="date" value="${addD(semana,27)}"></div></div>
+   <p id="lpInfo" class="muted" style="margin:10px 0">Carregando…</p>
+   <div class="btns"><button class="btn b1" id="lpDup" disabled>Remover duplicados</button><button class="btn bd" id="lpAll" disabled>Apagar todos do período</button><button class="btn b3" id="lpNo">Cancelar</button></div>
+   <p class="muted" style="font-size:12px;margin:8px 0 0">Duplicados: mesmo dia, tipo, título e blocos. Fica um só (o que já tem registro do atleta, se houver). Os registros do atleta nunca são apagados.</p><div class="msg" id="msg"></div>`;
+  $("lpNo").onclick=closeDlg;openDlg();
+  let T=[],dups=[],feitos=0,seq=0;
+  const apaga=async ids=>{for(let i=0;i<ids.length;i+=100){const{error}=await sb.from("treinos").delete().in("id",ids.slice(i,i+100));if(error){alert("Não foi possível apagar: "+error.message);break}}closeDlg();reloadSem(aid,el,true)};
+  const carrega=async()=>{const n=++seq,de=$("lpD").value,ate=$("lpA").value;
+    $("lpDup").disabled=$("lpAll").disabled=true;
+    if(!de||!ate||de>ate){$("lpInfo").textContent="Escolha as datas.";return}
+    const{data:ts,error}=await sb.from("treinos").select("id,data,tipo,titulo,blocos").eq("aluno_id",aid).gte("data",de).lte("data",ate).order("id");
+    if(n!==seq)return;if(error){$("lpInfo").textContent=error.message;return}
+    T=ts||[];const ids=T.map(t=>t.id),com=new Set();
+    for(let i=0;i<ids.length;i+=100){const{data:rg}=await sb.from("registros").select("treino_id").eq("aluno_id",aid).eq("feito",true).in("treino_id",ids.slice(i,i+100));(rg||[]).forEach(r=>com.add(r.treino_id))}
+    if(n!==seq)return;
+    feitos=T.filter(t=>com.has(t.id)).length;
+    const g={};T.forEach(t=>{const k=[t.data,t.tipo,t.titulo,JSON.stringify(t.blocos||[])].join("|");(g[k]=g[k]||[]).push(t)});
+    dups=[];Object.values(g).forEach(L=>{if(L.length<2)return;const keep=L.find(t=>com.has(t.id))||L[0];L.forEach(t=>{if(t!==keep)dups.push(t.id)})});
+    $("lpInfo").innerHTML=`<b>${T.length}</b> treinos no período · <b>${dups.length}</b> duplicados · <b>${feitos}</b> já feitos pelo atleta`;
+    $("lpDup").disabled=!dups.length;$("lpAll").disabled=!T.length};
+  $("lpD").onchange=carrega;$("lpA").onchange=carrega;carrega();
+  $("lpDup").onclick=()=>confirmar(`Apagar ${dups.length} treinos duplicados de ${nome}?`,()=>apaga(dups));
+  $("lpAll").onclick=()=>confirmar(`Apagar TODOS os ${T.length} treinos de ${nome} entre ${fmtDA($("lpD").value)} e ${fmtDA($("lpA").value)}?${feitos?` ${feitos} deles já foram feitos pelo atleta (o registro do atleta fica guardado, mas some do treino).`:""} Não dá para desfazer.`,()=>apaga(T.map(t=>t.id)))}
 function reloadSem(aid,el,coach){el.innerHTML=`<div class="loading">Carregando…</div>`;vSemana(aid,el,coach)}
 function confirmar(t,ok){
   $("dlgBox").innerHTML=`<h2>Confirmar</h2><p>${esc(t)}</p><div class="btns"><button class="btn bd" id="cOk">Apagar</button><button class="btn b3" id="cNo">Cancelar</button></div>`;
